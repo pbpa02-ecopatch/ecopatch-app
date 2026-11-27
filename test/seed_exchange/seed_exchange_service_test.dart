@@ -169,6 +169,7 @@ void main() {
       expect(body, contains('name="plant_name"'));
       expect(body, contains('name="image"'));
       expect(body, contains('filename="mint.png"'));
+      expect(body, contains('content-type: image/png'));
       expect(listing.title, 'Bibit Mint');
     });
 
