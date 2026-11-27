@@ -45,35 +45,37 @@ class SeedExchangePill extends StatelessWidget {
   }
 
   factory SeedExchangePill.status(SeedExchange listing) {
-    switch (listing.status) {
+    return SeedExchangePill(
+      label: listing.statusDisplay,
+      background: statusBackground(listing.status),
+      foreground: statusForeground(listing.status),
+      dot: true,
+    );
+  }
+
+  static Color statusBackground(String status) {
+    switch (status) {
       case 'available':
-        return SeedExchangePill(
-          label: listing.statusDisplay,
-          background: _greenBackground,
-          foreground: _greenForeground,
-          dot: true,
-        );
+        return _greenBackground;
       case 'requested':
-        return SeedExchangePill(
-          label: listing.statusDisplay,
-          background: _amberBackground,
-          foreground: _amberForeground,
-          dot: true,
-        );
+        return _amberBackground;
       case 'reserved':
-        return SeedExchangePill(
-          label: listing.statusDisplay,
-          background: _blueBackground,
-          foreground: _blueForeground,
-          dot: true,
-        );
+        return _blueBackground;
       default:
-        return SeedExchangePill(
-          label: listing.statusDisplay,
-          background: _mutedBackground,
-          foreground: AppColors.inkMuted,
-          dot: true,
-        );
+        return _mutedBackground;
+    }
+  }
+
+  static Color statusForeground(String status) {
+    switch (status) {
+      case 'available':
+        return _greenForeground;
+      case 'requested':
+        return _amberForeground;
+      case 'reserved':
+        return _blueForeground;
+      default:
+        return AppColors.inkMuted;
     }
   }
 

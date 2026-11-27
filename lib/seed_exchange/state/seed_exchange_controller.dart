@@ -26,6 +26,7 @@ class SeedExchangeController extends ChangeNotifier {
   bool _disposed = false;
 
   SeedExchangeFilter get filter => _filter;
+  SeedExchangeService get service => _service;
   List<SeedExchange> get listings => _listings;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
