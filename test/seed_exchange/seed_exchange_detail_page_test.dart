@@ -161,6 +161,102 @@ void main() {
     expect(find.text('Bibit Mint'), findsOneWidget);
   });
 
+  testWidgets('pemilik melihat aksi ubah dan hapus', (tester) async {
+    final owner = SeedExchange.fromJson(_listingJson(isOwner: true));
+    await _pumpDetail(tester, owner);
+
+    expect(find.text('Ubah'), findsOneWidget);
+    expect(find.text('Hapus'), findsOneWidget);
+  });
+
+  testWidgets('guest tidak melihat aksi ubah dan hapus', (tester) async {
+    final guest = SeedExchange.fromJson(_listingJson());
+    await _pumpDetail(tester, guest);
+
+    expect(find.text('Ubah'), findsNothing);
+    expect(find.text('Hapus'), findsNothing);
+  });
+
+  testWidgets('tombol ubah membuka form dengan data listing', (tester) async {
+    final service = _service(
+      (request) async => http.Response(
+        jsonEncode(_listingJson()),
+        200,
+        headers: _jsonHeaders,
+      ),
+    );
+    final listing = SeedExchange.fromJson(_listingJson(isOwner: true));
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Ubah'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah Listing'), findsWidgets);
+    expect(find.text('Bibit Mint'), findsOneWidget);
+    expect(find.text('Simpan perubahan'), findsOneWidget);
+  });
+
+  testWidgets('pemilik menghapus listing lewat dialog konfirmasi', (
+    tester,
+  ) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response('', 204);
+    });
+    final listing = SeedExchange.fromJson(_listingJson(isOwner: true));
+
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  result = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => SeedExchangeDetailPage(
+                        listing: listing,
+                        service: service,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Buka detail'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka detail'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hapus listing ini?'), findsOneWidget);
+    expect(
+      find.text('"Bibit Mint" (Depok) akan dihapus permanen.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(captured.method, 'DELETE');
+    expect(captured.url.path, '/api/seeds/1/');
+    expect(result, isTrue);
+    expect(find.text('Buka detail'), findsOneWidget);
+  });
+
   group('formatSeedExchangeDate', () {
     test('memakai bulan singkat Indonesia', () {
       expect(

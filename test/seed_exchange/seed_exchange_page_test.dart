@@ -204,4 +204,33 @@ void main() {
 
     expect(find.text('Bibit Mint'), findsOneWidget);
   });
+
+  testWidgets('tombol buat listing tersembunyi tanpa token', (tester) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+
+    expect(find.text('Buat listing'), findsNothing);
+  });
+
+  testWidgets('tombol buat listing membuka form saat punya token', (
+    tester,
+  ) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    controller.service.token = 'abc123';
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+
+    expect(find.text('Buat listing'), findsOneWidget);
+
+    await tester.tap(find.text('Buat listing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buat Listing'), findsWidgets);
+    expect(find.text('Detail bibit'), findsOneWidget);
+  });
 }
