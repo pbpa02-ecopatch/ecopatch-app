@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
+import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/utils/seed_exchange_format.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_pill.dart';
@@ -31,6 +32,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   late final SeedExchangeService _service;
   late SeedExchange _listing;
   bool _isRefreshing = false;
+  bool _isDeleting = false;
+  bool _changed = false;
   String? _error;
 
   @override
@@ -64,124 +67,257 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface100,
-      appBar: AppBar(
-        title: const Text('Detail Listing'),
+  Future<void> _edit() async {
+    final updated = await Navigator.of(context).push<SeedExchange>(
+      MaterialPageRoute<SeedExchange>(
+        builder: (_) => SeedExchangeFormPage(
+          listing: _listing,
+          service: _service,
+        ),
+      ),
+    );
+
+    if (!mounted || updated == null) return;
+    setState(() {
+      _listing = updated;
+      _changed = true;
+      _error = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Perubahan disimpan.')),
+    );
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus listing ini?'),
+        content: Text(
+          '"${_listing.title}" (${_listing.city}) akan dihapus permanen.',
+        ),
         actions: [
-          IconButton(
-            tooltip: 'Muat ulang',
-            onPressed: _isRefreshing ? null : _refresh,
-            icon: const Icon(Icons.refresh),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: AppColors.brand600,
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            if (_isRefreshing)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                  color: AppColors.brand600,
-                  backgroundColor: AppColors.surface300,
-                ),
-              ),
-            if (_error != null) ...[
-              _ErrorBanner(message: _error!, onRetry: _refresh),
-              const SizedBox(height: 12),
-            ],
-            _Hero(image: _listing.image),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                SeedExchangePill.status(_listing),
-                SeedExchangePill.itemType(_listing),
-                SeedExchangePill.transaction(_listing),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(_listing.title, style: AppTheme.heading(fontSize: 28)),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(
-                  Icons.place_outlined,
-                  size: 16,
-                  color: AppColors.inkMuted,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    _listing.plantName.isEmpty
-                        ? _listing.city
-                        : '${_listing.city} · ${_listing.plantName}',
-                    style: AppTheme.body(
-                      fontSize: 13,
-                      color: AppColors.inkMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _OwnerCard(listing: _listing),
-            const SizedBox(height: 12),
-            _StatusBanner(listing: _listing),
-            const SizedBox(height: 16),
-            _Section(
-              title: 'Catatan',
-              child: Text(
-                _listing.description.isEmpty
-                    ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
-                    : _listing.description,
-                style: AppTheme.body(
-                  fontSize: 14,
-                  color: _listing.description.isEmpty
-                      ? AppColors.inkMuted
-                      : AppColors.ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _Section(
-              title: 'Kontak pemilik',
-              child: _Contact(listing: _listing),
-            ),
-            const SizedBox(height: 12),
-            _Section(
-              title: 'Informasi listing',
-              child: Column(
-                children: [
-                  _InfoRow(
-                    label: 'Tanaman',
-                    value:
-                        _listing.plantName.isEmpty ? '-' : _listing.plantName,
-                  ),
-                  _InfoRow(label: 'Kota', value: _listing.city),
-                  _InfoRow(
-                    label: 'Diperbarui',
-                    value: formatSeedExchangeDate(_listing.updatedAt),
-                  ),
-                  _InfoRow(
-                    label: 'Ditambahkan',
-                    value: formatSeedExchangeDate(_listing.createdAt),
-                  ),
-                ],
-              ),
+    );
+
+    if (confirmed == true) await _delete();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _isDeleting = true;
+      _error = null;
+    });
+
+    try {
+      await _service.deleteListing(_listing.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Listing dihapus.')),
+      );
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isDeleting = false;
+        _error = error is ApiException
+            ? error.message
+            : 'Tidak bisa menghapus listing. Periksa koneksi lalu coba lagi.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<bool>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        Navigator.of(context).pop(_changed);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.surface100,
+        appBar: AppBar(
+          title: const Text('Detail Listing'),
+          actions: [
+            IconButton(
+              tooltip: 'Muat ulang',
+              onPressed: _isRefreshing ? null : _refresh,
+              icon: const Icon(Icons.refresh),
             ),
           ],
         ),
+        body: RefreshIndicator(
+          color: AppColors.brand600,
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [
+              if (_isRefreshing)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: LinearProgressIndicator(
+                    minHeight: 2,
+                    color: AppColors.brand600,
+                    backgroundColor: AppColors.surface300,
+                  ),
+                ),
+              if (_error != null) ...[
+                _ErrorBanner(message: _error!, onRetry: _refresh),
+                const SizedBox(height: 12),
+              ],
+              _Hero(image: _listing.image),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  SeedExchangePill.status(_listing),
+                  SeedExchangePill.itemType(_listing),
+                  SeedExchangePill.transaction(_listing),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(_listing.title, style: AppTheme.heading(fontSize: 28)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.place_outlined,
+                    size: 16,
+                    color: AppColors.inkMuted,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      _listing.plantName.isEmpty
+                          ? _listing.city
+                          : '${_listing.city} · ${_listing.plantName}',
+                      style: AppTheme.body(
+                        fontSize: 13,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _OwnerCard(listing: _listing),
+              const SizedBox(height: 12),
+              _StatusBanner(listing: _listing),
+              if (_listing.isOwner) ...[
+                const SizedBox(height: 12),
+                _OwnerActions(
+                  isDeleting: _isDeleting,
+                  onEdit: _edit,
+                  onDelete: _confirmDelete,
+                ),
+              ],
+              const SizedBox(height: 16),
+              _Section(
+                title: 'Catatan',
+                child: Text(
+                  _listing.description.isEmpty
+                      ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
+                      : _listing.description,
+                  style: AppTheme.body(
+                    fontSize: 14,
+                    color: _listing.description.isEmpty
+                        ? AppColors.inkMuted
+                        : AppColors.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Section(
+                title: 'Kontak pemilik',
+                child: _Contact(listing: _listing),
+              ),
+              const SizedBox(height: 12),
+              _Section(
+                title: 'Informasi listing',
+                child: Column(
+                  children: [
+                    _InfoRow(
+                      label: 'Tanaman',
+                      value:
+                          _listing.plantName.isEmpty ? '-' : _listing.plantName,
+                    ),
+                    _InfoRow(label: 'Kota', value: _listing.city),
+                    _InfoRow(
+                      label: 'Diperbarui',
+                      value: formatSeedExchangeDate(_listing.updatedAt),
+                    ),
+                    _InfoRow(
+                      label: 'Ditambahkan',
+                      value: formatSeedExchangeDate(_listing.createdAt),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _OwnerActions extends StatelessWidget {
+  const _OwnerActions({
+    required this.isDeleting,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final bool isDeleting;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: isDeleting ? null : onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Ubah'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: isDeleting ? null : onDelete,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              side: const BorderSide(color: AppColors.danger),
+            ),
+            icon: isDeleting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.danger,
+                    ),
+                  )
+                : const Icon(Icons.delete_outline, size: 18),
+            label: Text(isDeleting ? 'Menghapus...' : 'Hapus'),
+          ),
+        ),
+      ],
     );
   }
 }
