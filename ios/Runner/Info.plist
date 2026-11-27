@@ -41,6 +41,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>EcoPatch memakai kamera untuk memotret bibit yang akan kamu listing-kan.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>EcoPatch memakai foto pilihanmu sebagai foto listing Seed Exchange.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
