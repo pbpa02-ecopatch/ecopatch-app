@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_detail_page.dart';
+import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_card.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -83,15 +84,35 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     controller.resetFilters();
   }
 
-  void _openDetail(SeedExchangeController controller, SeedExchange listing) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+  Future<void> _openDetail(
+    SeedExchangeController controller,
+    SeedExchange listing,
+  ) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => SeedExchangeDetailPage(
           listing: listing,
           service: controller.service,
         ),
       ),
     );
+
+    if (!mounted || changed != true) return;
+    await controller.load(refresh: true);
+  }
+
+  Future<void> _openCreate(SeedExchangeController controller) async {
+    final created = await Navigator.of(context).push<SeedExchange>(
+      MaterialPageRoute<SeedExchange>(
+        builder: (_) => SeedExchangeFormPage(service: controller.service),
+      ),
+    );
+
+    if (!mounted || created == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Listing berhasil dibuat.')),
+    );
+    await controller.load(refresh: true);
   }
 
   Future<void> _pickOption({
@@ -131,6 +152,17 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
           const _Header(),
+          if (controller.service.token != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _openCreate(controller),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Buat listing'),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           _SearchField(
             controller: _searchController,
