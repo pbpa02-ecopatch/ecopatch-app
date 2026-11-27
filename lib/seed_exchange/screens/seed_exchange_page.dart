@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
+import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_detail_page.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_card.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -79,6 +81,17 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     _searchController.clear();
     setState(() {});
     controller.resetFilters();
+  }
+
+  void _openDetail(SeedExchangeController controller, SeedExchange listing) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SeedExchangeDetailPage(
+          listing: listing,
+          service: controller.service,
+        ),
+      ),
+    );
   }
 
   Future<void> _pickOption({
@@ -216,7 +229,10 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             _ResultHeader(total: controller.total),
             const SizedBox(height: 12),
             for (final listing in controller.listings) ...[
-              SeedExchangeCard(listing: listing),
+              SeedExchangeCard(
+                listing: listing,
+                onTap: () => _openDetail(controller, listing),
+              ),
               const SizedBox(height: 12),
             ],
             if (controller.isLoadingMore)
