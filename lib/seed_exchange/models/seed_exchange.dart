@@ -1,3 +1,15 @@
+/// Bagian list Seed Exchange, mengikuti tiga tab di web.
+enum SeedExchangeTab {
+  mine('Listing Saya', 'bibit, stek & biji'),
+  bookings('Booking Saya', 'status tukarmu'),
+  browse('Jelajahi', 'kebun tetangga');
+
+  const SeedExchangeTab(this.label, this.subtitle);
+
+  final String label;
+  final String subtitle;
+}
+
 /// Satu listing Seed Exchange dari `/api/seeds/`.
 class SeedExchange {
   const SeedExchange({
@@ -225,4 +237,29 @@ class SeedExchangeFilter {
 
   static bool _filled(String? value) =>
       value != null && value.trim().isNotEmpty;
+
+  /// Cocokkan listing dengan filter tanpa memanggil API.
+  ///
+  /// Dipakai tab Booking Saya, yang datanya disimpan lokal selama sesi.
+  bool matches(SeedExchange listing) {
+    if (_filled(itemType) && listing.itemType != itemType) return false;
+    if (_filled(plant) &&
+        !listing.plantName.toLowerCase().contains(plant!.toLowerCase())) {
+      return false;
+    }
+    if (_filled(city) && listing.city != city) return false;
+    if (_filled(transactionType) &&
+        listing.transactionType != transactionType) {
+      return false;
+    }
+    if (_filled(status) && listing.status != status) return false;
+    if (_filled(search)) {
+      final query = search!.trim().toLowerCase();
+      final haystack =
+          '${listing.title} ${listing.plantName} ${listing.description}'
+              .toLowerCase();
+      if (!haystack.contains(query)) return false;
+    }
+    return true;
+  }
 }

@@ -13,11 +13,26 @@ class SeedExchangeService {
 
   /// Listing yang dibooking lewat aplikasi ini selama sesi berjalan.
   ///
-  /// Serializer web belum mengirim `is_requester`, jadi set ini menjaga tombol
-  /// "Batalkan booking saya" tetap muncul setelah pengguna memesan.
-  final Set<int> _booked = <int>{};
+  /// Serializer web belum mengirim `is_requester`, jadi peta ini menjaga tombol
+  /// "Batalkan booking saya" dan tab Booking Saya tetap terisi setelah
+  /// pengguna memesan.
+  final Map<int, SeedExchange> _bookedListings = <int, SeedExchange>{};
 
-  bool hasBooked(int id) => _booked.contains(id);
+  bool hasBooked(int id) => _bookedListings.containsKey(id);
+
+  /// Snapshot listing yang sedang dibooking pengguna, terbaru lebih dulu.
+  List<SeedExchange> get bookedListings =>
+      _bookedListings.values.toList(growable: false).reversed.toList();
+
+  /// Simpan snapshot listing setelah booking atau saat detail dimuat ulang.
+  void rememberBooking(SeedExchange listing) {
+    _bookedListings[listing.id] = listing;
+  }
+
+  /// Buang snapshot saat booking dibatalkan atau listing dibuka kembali.
+  void forgetBooking(int id) {
+    _bookedListings.remove(id);
+  }
 
   /// Token pemilik akun. Null berarti hanya bisa membaca listing publik.
   String? get token => _client.token;
@@ -98,7 +113,7 @@ class SeedExchangeService {
   /// Booking oleh pengguna lain: `available` menjadi menunggu konfirmasi.
   Future<SeedExchange> book(int id) async {
     final listing = await _action(id, 'book');
-    _booked.add(id);
+    rememberBooking(listing);
     return listing;
   }
 
@@ -111,14 +126,14 @@ class SeedExchangeService {
   /// Pemilik menolak booking atau membuka listing kembali.
   Future<SeedExchange> reopen(int id) async {
     final listing = await _action(id, 'reopen');
-    _booked.remove(id);
+    forgetBooking(id);
     return listing;
   }
 
   /// Pemesan membatalkan booking selama masih menunggu konfirmasi.
   Future<SeedExchange> cancel(int id) async {
     final listing = await _action(id, 'cancel');
-    _booked.remove(id);
+    forgetBooking(id);
     return listing;
   }
 

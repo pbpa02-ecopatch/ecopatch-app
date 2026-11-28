@@ -15,6 +15,8 @@ class SeedExchangeController extends ChangeNotifier {
   final SeedExchangeService _service;
 
   SeedExchangeFilter _filter;
+  SeedExchangeTab _tab = SeedExchangeTab.browse;
+  final Map<SeedExchangeTab, int> _tabTotals = <SeedExchangeTab, int>{};
   List<SeedExchange> _listings = const [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
@@ -26,6 +28,7 @@ class SeedExchangeController extends ChangeNotifier {
   bool _disposed = false;
 
   SeedExchangeFilter get filter => _filter;
+  SeedExchangeTab get tab => _tab;
   SeedExchangeService get service => _service;
   List<SeedExchange> get listings => _listings;
   bool get isLoading => _isLoading;
@@ -33,6 +36,20 @@ class SeedExchangeController extends ChangeNotifier {
   String? get error => _error;
   bool get hasNext => _hasNext;
   int get total => _total;
+
+  /// Total terakhir yang diketahui untuk tiap tab, untuk badge angka.
+  int? totalFor(SeedExchangeTab tab) => _tabTotals[tab];
+
+  /// Jumlah booking yang tersimpan selama sesi berjalan.
+  int get bookedCount => _service.bookedListings.length;
+
+  /// Pindah tab. [force] memuat ulang walau tab-nya sama, misalnya setelah
+  /// membuat listing baru supaya Listing Saya langsung terisi.
+  Future<void> setTab(SeedExchangeTab tab, {bool force = false}) async {
+    if (tab == _tab && !force) return;
+    _tab = tab;
+    await load();
+  }
 
   /// Memuat halaman pertama. [refresh] mempertahankan list lama selama request
   /// berjalan agar pull-to-refresh tidak mengosongkan layar.
@@ -49,18 +66,58 @@ class SeedExchangeController extends ChangeNotifier {
     }
     _notify();
 
-    try {
-      final result = await _service.fetchListings(filter: _filter);
+    if (_tab == SeedExchangeTab.bookings) {
+      final items = _service.bookedListings
+          .where(_filter.matches)
+          .toList(growable: false);
       if (generation != _generation || _disposed) return;
-      _listings = result.results;
+      _listings = items;
+      _hasNext = false;
+      _total = items.length;
+      _tabTotals[SeedExchangeTab.bookings] = items.length;
+      _isLoading = false;
+      _notify();
+      return;
+    }
+
+    try {
+      var page = 1;
+      var result = await _service.fetchListings(filter: _filterForTab());
+      var visible = _visibleInTab(result.results);
+      // Lewati halaman yang seluruhnya tersaring supaya layar tidak kosong
+      // padahal masih ada listing lain di halaman berikutnya.
+      while (_tab == SeedExchangeTab.browse &&
+          visible.isEmpty &&
+          result.hasNext &&
+          page < _maxAutoPages) {
+        page += 1;
+        result = await _service.fetchListings(
+          filter: _filterForTab(),
+          page: page,
+        );
+        if (generation != _generation || _disposed) return;
+        visible = _visibleInTab(result.results);
+      }
+      if (generation != _generation || _disposed) return;
+      _page = page;
+      _listings = visible;
       _hasNext = result.hasNext;
-      _total = result.count;
+      _total = _tab == SeedExchangeTab.browse ? visible.length : result.count;
+      _tabTotals[_tab] = _total;
     } catch (error) {
       if (generation != _generation || _disposed) return;
-      _error = _messageFor(error);
-      if (!keepList) {
+      // Guest di web tetap melihat tab Listing Saya kosong, bukan galat.
+      if (_tab == SeedExchangeTab.mine && _service.token == null) {
+        _listings = const [];
         _hasNext = false;
         _total = 0;
+        _tabTotals[SeedExchangeTab.mine] = 0;
+      } else {
+        _error = _messageFor(error);
+        if (!keepList) {
+          _hasNext = false;
+          _total = 0;
+        }
       }
     } finally {
       if (generation == _generation && !_disposed) {
@@ -72,6 +129,7 @@ class SeedExchangeController extends ChangeNotifier {
 
   Future<void> loadMore() async {
     if (_isLoading || _isLoadingMore || !_hasNext) return;
+    if (_tab == SeedExchangeTab.bookings) return;
 
     final generation = _generation;
     _isLoadingMore = true;
@@ -79,15 +137,30 @@ class SeedExchangeController extends ChangeNotifier {
     _notify();
 
     try {
-      final result = await _service.fetchListings(
-        filter: _filter,
-        page: _page + 1,
+      var page = _page + 1;
+      var result = await _service.fetchListings(
+        filter: _filterForTab(),
+        page: page,
       );
+      var visible = _visibleInTab(result.results);
+      while (_tab == SeedExchangeTab.browse &&
+          visible.isEmpty &&
+          result.hasNext &&
+          page < _maxAutoPages) {
+        page += 1;
+        result = await _service.fetchListings(
+          filter: _filterForTab(),
+          page: page,
+        );
+        if (generation != _generation || _disposed) return;
+        visible = _visibleInTab(result.results);
+      }
       if (generation != _generation || _disposed) return;
-      _page += 1;
-      _listings = [..._listings, ...result.results];
+      _page = page;
+      _listings = [..._listings, ...visible];
       _hasNext = result.hasNext;
-      _total = result.count;
+      _total = _tab == SeedExchangeTab.browse ? _listings.length : result.count;
+      _tabTotals[_tab] = _total;
     } catch (error) {
       if (generation != _generation || _disposed) return;
       _error = _messageFor(error);
@@ -97,6 +170,22 @@ class SeedExchangeController extends ChangeNotifier {
         _notify();
       }
     }
+  }
+
+  SeedExchangeFilter _filterForTab() => _filter.copyWith(
+        mine: _tab == SeedExchangeTab.mine,
+      );
+
+  /// Batas halaman yang dilewati otomatis saat semua hasilnya tersaring.
+  static const int _maxAutoPages = 20;
+
+  /// Web tidak menampilkan listing sendiri maupun yang sudah tidak available
+  /// di tab Jelajahi, jadi saring juga di sisi aplikasi.
+  List<SeedExchange> _visibleInTab(List<SeedExchange> items) {
+    if (_tab != SeedExchangeTab.browse) return items;
+    return items
+        .where((listing) => listing.isAvailable && !listing.isOwner)
+        .toList(growable: false);
   }
 
   Future<void> retry() => load(refresh: _listings.isNotEmpty);
