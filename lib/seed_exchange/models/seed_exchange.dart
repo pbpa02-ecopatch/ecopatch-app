@@ -15,6 +15,7 @@ class SeedExchange {
     required this.owner,
     required this.ownerContact,
     required this.isOwner,
+    this.isRequester = false,
     this.image,
     this.createdAt,
     this.updatedAt,
@@ -37,6 +38,11 @@ class SeedExchange {
   /// Kontak pemilik; kosong untuk guest.
   final String ownerContact;
   final bool isOwner;
+
+  /// Pemesan listing ini. API belum mengirim `is_requester`, jadi nilainya
+  /// hanya terisi bila serializer web menambahkannya nanti.
+  final bool isRequester;
+
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -47,6 +53,9 @@ class SeedExchange {
 
   /// Listing sendiri tidak bisa dipesan.
   bool get canBook => isAvailable && !isOwner;
+
+  /// Pemesan masih boleh membatalkan selama menunggu konfirmasi.
+  bool get canCancelBooking => isRequester && isRequested;
 
   factory SeedExchange.fromJson(Map<String, dynamic> json) {
     return SeedExchange(
@@ -65,6 +74,7 @@ class SeedExchange {
       owner: json['owner'] as String? ?? '',
       ownerContact: json['owner_contact'] as String? ?? '',
       isOwner: json['is_owner'] as bool? ?? false,
+      isRequester: json['is_requester'] as bool? ?? false,
       createdAt: _date(json['created_at']),
       updatedAt: _date(json['updated_at']),
     );
