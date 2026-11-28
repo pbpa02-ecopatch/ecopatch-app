@@ -242,7 +242,21 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
                   onChanged: (value) =>
                       setState(() => _transactionType = value),
                 ),
-                const SizedBox(height: 14),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _SectionCard(
+              title: 'Lokasi & kontak',
+              children: [
+                Text(
+                  'Kota dipakai untuk filter di Jelajahi. Kontak pemilik '
+                  'dibagikan otomatis saat booking diterima.',
+                  style: AppTheme.body(
+                    fontSize: 12.5,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 _DropdownField(
                   label: 'Kota',
                   hint: 'Pilih kota',
@@ -373,6 +387,15 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            isEditing ? 'Komunitas · ubah listing' : 'Komunitas · listing baru',
+            style: AppTheme.body(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.brand600,
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Container(
@@ -539,15 +562,16 @@ class _PhotoPicker extends StatelessWidget {
         Text(
           picked?.filename ??
               (existingImage != null
-                  ? 'Foto saat ini'
-                  : 'Belum ada foto dipilih'),
+                  ? 'Ganti foto listing'
+                  : 'Pilih foto listing'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTheme.body(fontSize: 12, color: AppColors.inkMuted),
         ),
         const SizedBox(height: 4),
         Text(
-          'JPG/PNG/WebP, maks 5 MB. Foto asli bibitmu bikin listing lebih cepat dilirik.',
+          'JPG/PNG/WebP, maks 5 MB. Foto asli bibit/stekmu bikin listing '
+          'lebih cepat dilirik.',
           style: AppTheme.body(fontSize: 11.5, color: AppColors.inkMuted),
         ),
         const SizedBox(height: 10),

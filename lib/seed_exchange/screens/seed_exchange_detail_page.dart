@@ -40,6 +40,13 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   bool get _isRequester =>
       _listing.isRequester || _service.hasBooked(_listing.id);
 
+  bool get _isAcceptedRequester => _isRequester && _listing.isReserved;
+
+  bool get _isCompletedRequester => _isRequester && _listing.isCompleted;
+
+  bool get _canSeeContact =>
+      _listing.isOwner || _isAcceptedRequester || _isCompletedRequester;
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +65,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     try {
       final latest = await _service.fetchListing(_listing.id);
       if (!mounted) return;
+      if (latest.isRequester) _service.rememberBooking(latest);
       setState(() => _listing = latest);
     } catch (error) {
       if (!mounted) return;
@@ -96,9 +104,9 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus listing ini?'),
-        content: Text(
-          '"${_listing.title}" (${_listing.city}) akan dihapus permanen.',
+        title: const Text('Yakin mau hapus?'),
+        content: const Text(
+          'Listing ini akan hilang dari kebunmu dan tidak bisa dikembalikan.',
         ),
         actions: [
           TextButton(
@@ -141,10 +149,20 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
-  Future<void> _book() => _runAction(
-        () => _service.book(_listing.id),
-        'Booking dikirim. Tunggu konfirmasi pemilik.',
+  Future<void> _book() {
+    if (_service.token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kamu perlu masuk dulu untuk booking listing ini.'),
+        ),
       );
+      return Future.value();
+    }
+    return _runAction(
+      () => _service.book(_listing.id),
+      'Booking dikirim. Tunggu konfirmasi pemilik.',
+    );
+  }
 
   Future<void> _accept() => _runAction(
         () => _service.accept(_listing.id),
@@ -216,7 +234,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
       child: Scaffold(
         backgroundColor: AppColors.surface100,
         appBar: AppBar(
-          title: const Text('Detail Listing'),
+          title: const Text('Seed Exchange'),
           actions: [
             IconButton(
               tooltip: 'Muat ulang',
@@ -247,17 +265,19 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               ],
               _Hero(image: _listing.image),
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Expanded(
+                    child: Text(
+                      _listing.title,
+                      style: AppTheme.heading(fontSize: 26),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   SeedExchangePill.status(_listing),
-                  SeedExchangePill.itemType(_listing),
-                  SeedExchangePill.transaction(_listing),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(_listing.title, style: AppTheme.heading(fontSize: 28)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -280,20 +300,30 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  SeedExchangePill.itemType(_listing),
+                  SeedExchangePill.transaction(_listing),
+                ],
+              ),
               const SizedBox(height: 16),
-              _OwnerCard(listing: _listing),
+              _OwnerCard(
+                listing: _listing,
+                showContact: _canSeeContact,
+              ),
               const SizedBox(height: 12),
-              _StatusBanner(listing: _listing, isRequester: _isRequester),
               if (_isActing) ...[
-                const SizedBox(height: 8),
                 const LinearProgressIndicator(
                   minHeight: 2,
                   color: AppColors.brand600,
                   backgroundColor: AppColors.surface300,
                 ),
+                const SizedBox(height: 12),
               ],
               if (_listing.isOwner) ...[
-                const SizedBox(height: 12),
                 _OwnerActions(
                   isDeleting: _isDeleting,
                   onEdit: _edit,
@@ -309,12 +339,23 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     onComplete: _complete,
                     onReopen: _reopen,
                   ),
+                ] else ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Ini listing punyamu. Pastikan kontakmu benar agar '
+                    'peminat bisa menghubungimu.',
+                    style: AppTheme.body(
+                      fontSize: 12.5,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
                 ],
               ] else if (_isRequester && _listing.isRequested) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
+                _BookingBox(
+                  title: 'Booking-mu menunggu konfirmasi',
+                  message: 'Pemilik akan menerima atau menolak. Selama belum '
+                      'diterima, kamu bisa membatalkan booking ini.',
+                  action: OutlinedButton.icon(
                     onPressed: _isActing ? null : _cancelBooking,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.danger,
@@ -324,8 +365,22 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     label: const Text('Batalkan booking saya'),
                   ),
                 ),
-              ] else if (_listing.canBook && _service.token != null) ...[
-                const SizedBox(height: 12),
+              ] else if (_isAcceptedRequester) ...[
+                const _BookingBox(
+                  title: 'Diterima! 🎉',
+                  message:
+                      'Pemilik sudah menerima booking-mu. Kontaknya ada di '
+                      'kartu pemilik, ya. Pembatalan sekarang lewat pemilik '
+                      'langsung.',
+                ),
+              ] else if (_isCompletedRequester) ...[
+                const _BookingBox(
+                  title: 'Selesai 🎉',
+                  message: 'Booking ini sudah ditandai selesai. Kontak pemilik '
+                      'tetap tersimpan di kartu pemilik kalau kamu perlu '
+                      'menghubunginya lagi.',
+                ),
+              ] else if (_listing.canBook) ...[
                 SizedBox(
                   height: 48,
                   width: double.infinity,
@@ -335,6 +390,15 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     label: const Text('Booking listing ini'),
                   ),
                 ),
+              ] else if (_listing.isRequested) ...[
+                const _HintText(
+                  'Listing ini sedang dipesan orang lain dan menunggu '
+                  'konfirmasi pemilik.',
+                ),
+              ] else if (_listing.isReserved) ...[
+                const _HintText('Listing ini sudah diterima orang lain.'),
+              ] else if (_listing.isCompleted) ...[
+                const _HintText('Listing ini sudah selesai.'),
               ],
               const SizedBox(height: 16),
               _Section(
@@ -353,11 +417,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               ),
               const SizedBox(height: 12),
               _Section(
-                title: 'Kontak pemilik',
-                child: _Contact(listing: _listing),
-              ),
-              const SizedBox(height: 12),
-              _Section(
                 title: 'Informasi listing',
                 child: Column(
                   children: [
@@ -370,10 +429,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     _InfoRow(
                       label: 'Diperbarui',
                       value: formatSeedExchangeDate(_listing.updatedAt),
-                    ),
-                    _InfoRow(
-                      label: 'Ditambahkan',
-                      value: formatSeedExchangeDate(_listing.createdAt),
                     ),
                   ],
                 ),
@@ -482,9 +537,10 @@ class _HeroPlaceholder extends StatelessWidget {
 }
 
 class _OwnerCard extends StatelessWidget {
-  const _OwnerCard({required this.listing});
+  const _OwnerCard({required this.listing, required this.showContact});
 
   final SeedExchange listing;
+  final bool showContact;
 
   @override
   Widget build(BuildContext context) {
@@ -495,72 +551,102 @@ class _OwnerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.brand300,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              _initial(listing.owner),
-              style: AppTheme.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.brand600,
-                height: 1,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Pemilik listing',
-                  style: AppTheme.body(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.inkMuted,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.brand300,
+                  shape: BoxShape.circle,
                 ),
-                Text(
-                  '@${listing.owner}',
+                child: Text(
+                  _initial(listing.owner),
                   style: AppTheme.body(
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
+                    color: AppColors.brand600,
+                    height: 1,
                   ),
                 ),
-                Row(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.place_outlined,
-                      size: 13,
-                      color: AppColors.inkMuted,
-                    ),
-                    const SizedBox(width: 3),
                     Text(
-                      listing.city,
+                      'Pemilik listing',
                       style: AppTheme.body(
-                        fontSize: 12,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.inkMuted,
                       ),
                     ),
+                    Text(
+                      '@${listing.owner}',
+                      style: AppTheme.body(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.place_outlined,
+                          size: 13,
+                          color: AppColors.inkMuted,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          listing.city,
+                          style: AppTheme.body(
+                            fontSize: 12,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
+                ),
+              ),
+              if (listing.isOwner)
+                const SeedExchangePill(
+                  label: 'Milikmu',
+                  background: AppColors.brand300,
+                  foreground: AppColors.brand600,
+                ),
+            ],
+          ),
+          if (showContact) ...[
+            const SizedBox(height: 12),
+            const Divider(color: AppColors.border, height: 1),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.chat_bubble_outline,
+                  size: 18,
+                  color: AppColors.brand600,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    listing.ownerContact.isEmpty ? '-' : listing.ownerContact,
+                    style: AppTheme.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-          if (listing.isOwner)
-            const SeedExchangePill(
-              label: 'Milikmu',
-              background: AppColors.brand300,
-              foreground: AppColors.brand600,
-            ),
+          ],
         ],
       ),
     );
@@ -596,8 +682,9 @@ class _OwnerBookingActions extends StatelessWidget {
 
     switch (listing.status) {
       case 'requested':
-        note =
-            'Ada yang memesan listingmu. Terima kalau setuju, atau tolak untuk membuka kembali.';
+        note = 'Ada yang memesan listingmu. Tekan Terima kalau setuju (lanjut '
+            'atur serah terima via kontakmu), atau Tolak untuk membuka '
+            'listing kembali.';
         children.add(
           FilledButton.icon(
             onPressed: busy ? null : onAccept,
@@ -613,7 +700,8 @@ class _OwnerBookingActions extends StatelessWidget {
           ),
         );
       case 'reserved':
-        note = 'Sudah diterima pemesan. Tandai selesai setelah serah terima.';
+        note = 'Sudah diterima pemesan. Tandai Selesai setelah serah terima '
+            'terjadi.';
         children.add(
           FilledButton.icon(
             onPressed: busy ? null : onComplete,
@@ -630,7 +718,7 @@ class _OwnerBookingActions extends StatelessWidget {
         );
       case 'completed':
         note =
-            'Listing sudah selesai. Buka kembali kalau masih ingin menawarkannya.';
+            'Selesai. Buka kembali kalau masih ingin menawarkan listing ini.';
         children.add(
           OutlinedButton.icon(
             onPressed: busy ? null : onReopen,
@@ -642,8 +730,39 @@ class _OwnerBookingActions extends StatelessWidget {
         return const SizedBox.shrink();
     }
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var index = 0; index < children.length; index++) ...[
+          if (index > 0) const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: children[index]),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          note,
+          style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+        ),
+      ],
+    );
+  }
+}
+
+class _BookingBox extends StatelessWidget {
+  const _BookingBox({
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface200,
         borderRadius: BorderRadius.circular(18),
@@ -652,16 +771,15 @@ class _OwnerBookingActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Kelola booking', style: AppTheme.heading(fontSize: 16)),
+          Text(title, style: AppTheme.heading(fontSize: 17)),
           const SizedBox(height: 6),
           Text(
-            note,
+            message,
             style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
           ),
-          const SizedBox(height: 10),
-          for (var index = 0; index < children.length; index++) ...[
-            if (index > 0) const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: children[index]),
+          if (action != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: action!),
           ],
         ],
       ),
@@ -669,151 +787,25 @@ class _OwnerBookingActions extends StatelessWidget {
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.listing, required this.isRequester});
+class _HintText extends StatelessWidget {
+  const _HintText(this.message);
 
-  final SeedExchange listing;
-  final bool isRequester;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    final background = SeedExchangePill.statusBackground(listing.status);
-    final foreground = SeedExchangePill.statusForeground(listing.status);
-
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
+        color: AppColors.surface200,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(_icon(listing.status), size: 20, color: foreground),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  listing.statusDisplay,
-                  style: AppTheme.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _description(),
-                  style: AppTheme.body(fontSize: 12, color: foreground),
-                ),
-              ],
-            ),
-          ),
-        ],
+      child: Text(
+        message,
+        style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
       ),
-    );
-  }
-
-  static IconData _icon(String status) {
-    switch (status) {
-      case 'available':
-        return Icons.check_circle_outline;
-      case 'requested':
-        return Icons.hourglass_empty;
-      case 'reserved':
-        return Icons.event_available_outlined;
-      case 'completed':
-        return Icons.task_alt;
-      default:
-        return Icons.info_outline;
-    }
-  }
-
-  String _description() {
-    if (listing.isOwner) {
-      switch (listing.status) {
-        case 'available':
-          return 'Ini listing punyamu dan masih tersedia.';
-        case 'requested':
-          return 'Ada yang memesan listingmu dan menunggu konfirmasimu.';
-        case 'reserved':
-          return 'Listingmu sudah diterima pemesan.';
-        case 'completed':
-          return 'Listingmu sudah selesai.';
-      }
-    }
-
-    if (isRequester) {
-      switch (listing.status) {
-        case 'requested':
-          return 'Booking-mu menunggu konfirmasi pemilik.';
-        case 'reserved':
-          return 'Pemilik sudah menerima booking-mu. Hubungi lewat kontak di atas.';
-        case 'completed':
-          return 'Booking ini sudah selesai.';
-      }
-    }
-
-    switch (listing.status) {
-      case 'available':
-        return 'Listing ini masih tersedia.';
-      case 'requested':
-        return 'Listing ini sedang dipesan orang lain dan menunggu konfirmasi pemilik.';
-      case 'reserved':
-        return 'Listing ini sudah diterima orang lain.';
-      case 'completed':
-        return 'Listing ini sudah selesai.';
-      default:
-        return listing.statusDisplay;
-    }
-  }
-}
-
-class _Contact extends StatelessWidget {
-  const _Contact({required this.listing});
-
-  final SeedExchange listing;
-
-  @override
-  Widget build(BuildContext context) {
-    if (listing.ownerContact.isNotEmpty) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.chat_bubble_outline,
-            size: 20,
-            color: AppColors.brand600,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              listing.ownerContact,
-              style: AppTheme.body(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.lock_outline,
-          size: 20,
-          color: AppColors.inkMuted,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'Kontak hanya terlihat setelah masuk. Hubungi pemilik lewat akun EcoPatch-nya.',
-            style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-          ),
-        ),
-      ],
     );
   }
 }
