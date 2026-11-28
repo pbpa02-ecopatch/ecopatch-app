@@ -233,4 +233,54 @@ void main() {
     expect(find.text('Buat Listing'), findsWidgets);
     expect(find.text('Detail bibit'), findsOneWidget);
   });
+
+  testWidgets('menekan kartu membuka detail listing', (tester) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+    await tester.tap(find.text('Bibit Mint'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail Listing'), findsOneWidget);
+    expect(find.text('Bibit Mint'), findsOneWidget);
+  });
+
+  testWidgets('tombol muat lebih banyak mengambil halaman berikutnya', (
+    tester,
+  ) async {
+    final pages = <int>[];
+    final controller = _controller((request) async {
+      final page = int.parse(request.url.queryParameters['page'] ?? '1');
+      pages.add(page);
+      if (page == 1) {
+        return _page([_listingJson()], count: 2, next: true);
+      }
+      return _page(
+        [_listingJson(id: 2, title: 'Stek Rosemary')],
+        count: 2,
+      );
+    });
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+    expect(find.text('Stek Rosemary'), findsNothing);
+
+    final loadMore = find.text('Muat lebih banyak');
+    await tester.scrollUntilVisible(
+      loadMore,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(loadMore);
+    await tester.pumpAndSettle();
+    await tester.tap(loadMore);
+    await tester.pumpAndSettle();
+
+    expect(pages, [1, 2]);
+    expect(find.text('Stek Rosemary'), findsOneWidget);
+    expect(find.text('Muat lebih banyak'), findsNothing);
+  });
 }
