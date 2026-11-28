@@ -218,6 +218,30 @@ void main() {
       expect(captured.method, 'POST');
       expect(captured.url.path, '/api/seeds/7/book/');
       expect(listing.isRequested, isTrue);
+      expect(service.hasBooked(7), isTrue);
+    });
+
+    test('cancel melepas penanda booking sesi', () async {
+      var requests = 0;
+      final service = _service((request) async {
+        requests += 1;
+        return http.Response(
+          jsonEncode(
+            _listingJson(status: requests == 1 ? 'requested' : 'available'),
+          ),
+          200,
+          headers: _jsonHeaders,
+        );
+      });
+      service.token = 'abc123';
+
+      await service.book(7);
+      expect(service.hasBooked(7), isTrue);
+
+      final listing = await service.cancel(7);
+
+      expect(service.hasBooked(7), isFalse);
+      expect(listing.isAvailable, isTrue);
     });
 
     test('deleteListing mengirim DELETE ke detail', () async {

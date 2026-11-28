@@ -21,6 +21,7 @@ Map<String, dynamic> _listingJson({
   String statusDisplay = 'Available',
   String ownerContact = '',
   bool isOwner = false,
+  bool isRequester = false,
 }) =>
     {
       'id': 1,
@@ -38,6 +39,7 @@ Map<String, dynamic> _listingJson({
       'owner': 'rheina',
       'owner_contact': ownerContact,
       'is_owner': isOwner,
+      'is_requester': isRequester,
       'created_at': '2026-11-20T10:15:00Z',
       'updated_at': '2026-11-21T08:00:00Z',
     };
@@ -255,6 +257,192 @@ void main() {
     expect(captured.url.path, '/api/seeds/1/');
     expect(result, isTrue);
     expect(find.text('Buka detail'), findsOneWidget);
+  });
+
+  testWidgets('guest tidak melihat tombol booking', (tester) async {
+    final listing = SeedExchange.fromJson(_listingJson());
+
+    await _pumpDetail(tester, listing);
+
+    expect(find.text('Booking listing ini'), findsNothing);
+  });
+
+  testWidgets('booking mengirim POST dan menampilkan tombol batal', (
+    tester,
+  ) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(
+          _listingJson(
+            status: 'requested',
+            statusDisplay: 'Menunggu konfirmasi',
+          ),
+        ),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(_listingJson());
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Booking listing ini'));
+    await tester.pumpAndSettle();
+
+    expect(captured.method, 'POST');
+    expect(captured.url.path, '/api/seeds/1/book/');
+    expect(service.hasBooked(1), isTrue);
+    expect(find.text('Batalkan booking saya'), findsOneWidget);
+    expect(
+        find.text('Booking-mu menunggu konfirmasi pemilik.'), findsOneWidget);
+  });
+
+  testWidgets('pemilik menerima booking', (tester) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(
+          _listingJson(
+            status: 'reserved',
+            statusDisplay: 'Reserved',
+            isOwner: true,
+          ),
+        ),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(
+      _listingJson(
+        status: 'requested',
+        statusDisplay: 'Menunggu konfirmasi',
+        isOwner: true,
+      ),
+    );
+
+    await _pumpDetail(tester, listing, service: service);
+
+    expect(find.text('Terima'), findsOneWidget);
+    expect(find.text('Tolak'), findsOneWidget);
+
+    await tester.tap(find.text('Terima'));
+    await tester.pumpAndSettle();
+
+    expect(captured.url.path, '/api/seeds/1/accept/');
+    expect(find.text('Tandai selesai'), findsOneWidget);
+    expect(find.text('Buka kembali'), findsOneWidget);
+  });
+
+  testWidgets('pemilik menandai listing selesai', (tester) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(
+          _listingJson(
+            status: 'completed',
+            statusDisplay: 'Completed',
+            isOwner: true,
+          ),
+        ),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(
+      _listingJson(
+        status: 'reserved',
+        statusDisplay: 'Reserved',
+        isOwner: true,
+      ),
+    );
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Tandai selesai'));
+    await tester.pumpAndSettle();
+
+    expect(captured.url.path, '/api/seeds/1/complete/');
+    expect(find.text('Buka kembali'), findsOneWidget);
+    expect(find.text('Tandai selesai'), findsNothing);
+  });
+
+  testWidgets('pemilik membuka kembali listing selesai', (tester) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(_listingJson(status: 'available', isOwner: true)),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(
+      _listingJson(
+        status: 'completed',
+        statusDisplay: 'Completed',
+        isOwner: true,
+      ),
+    );
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Buka kembali'));
+    await tester.pumpAndSettle();
+
+    expect(captured.url.path, '/api/seeds/1/reopen/');
+    expect(find.text('Kelola booking'), findsNothing);
+    expect(find.text('Ubah'), findsOneWidget);
+  });
+
+  testWidgets('pemesan membatalkan booking', (tester) async {
+    late http.Request captured;
+    final service = _service((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(_listingJson(status: 'available')),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(
+      _listingJson(
+        status: 'requested',
+        statusDisplay: 'Menunggu konfirmasi',
+        isRequester: true,
+      ),
+    );
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Batalkan booking saya'));
+    await tester.pumpAndSettle();
+
+    expect(captured.url.path, '/api/seeds/1/cancel/');
+    expect(service.hasBooked(1), isFalse);
+    expect(find.text('Booking listing ini'), findsOneWidget);
+  });
+
+  testWidgets('aksi booking gagal menampilkan pesan', (tester) async {
+    final service = _service(
+      (request) async => http.Response(
+        jsonEncode({'detail': 'Listing sudah tidak available.'}),
+        400,
+        headers: _jsonHeaders,
+      ),
+    );
+    service.token = 'abc123';
+    final listing = SeedExchange.fromJson(_listingJson());
+
+    await _pumpDetail(tester, listing, service: service);
+    await tester.tap(find.text('Booking listing ini'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Listing sudah tidak available.'), findsOneWidget);
   });
 
   group('formatSeedExchangeDate', () {

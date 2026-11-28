@@ -6,6 +6,7 @@ Map<String, dynamic> _listingJson({
   int id = 1,
   String status = 'available',
   bool isOwner = false,
+  bool isRequester = false,
   String? image,
 }) =>
     {
@@ -24,6 +25,7 @@ Map<String, dynamic> _listingJson({
       'owner': 'rheina',
       'owner_contact': '08123456789',
       'is_owner': isOwner,
+      'is_requester': isRequester,
       'created_at': '2026-11-20T10:15:00Z',
       'updated_at': '2026-11-21T08:00:00Z',
     };
@@ -53,8 +55,23 @@ void main() {
       expect(listing.owner, 'rheina');
       expect(listing.ownerContact, '08123456789');
       expect(listing.isOwner, isFalse);
+      expect(listing.isRequester, isFalse);
       expect(listing.createdAt, DateTime.utc(2026, 11, 20, 10, 15));
       expect(listing.updatedAt, DateTime.utc(2026, 11, 21, 8));
+    });
+
+    test('is_requester menentukan tombol batal booking', () {
+      final requester = SeedExchange.fromJson(
+        _listingJson(status: 'requested', isRequester: true),
+      );
+
+      expect(requester.isRequester, isTrue);
+      expect(requester.canCancelBooking, isTrue);
+
+      final guest = SeedExchange.fromJson(_listingJson(status: 'requested'));
+
+      expect(guest.isRequester, isFalse);
+      expect(guest.canCancelBooking, isFalse);
     });
 
     test('foto kosong dan tanggal rusak tidak membuat parsing gagal', () {
