@@ -108,13 +108,8 @@ void main() {
     await _pumpPage(tester, controller);
 
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(
-      find.text(
-        'Temukan bibit, stek, dan biji untuk ditukar atau dibagikan bersama tetangga.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Komunitas EcoPatch'), findsOneWidget);
+    expect(find.text('Bibit, stek & biji dari tetangga'), findsOneWidget);
+    expect(find.text('2 listing tersedia'), findsOneWidget);
     expect(find.text('Buat Listing'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Semua jenis'), findsOneWidget);
@@ -347,7 +342,7 @@ void main() {
       findsOneWidget,
     );
     // Angka di hero tetap jumlah listing Jelajahi, bukan listing milik sendiri.
-    expect(find.text('Ada 1 listing dari tetangga'), findsOneWidget);
+    expect(find.text('1 listing tersedia'), findsOneWidget);
   });
 
   testWidgets('tab Booking Saya kosong bisa kembali ke Jelajahi', (
