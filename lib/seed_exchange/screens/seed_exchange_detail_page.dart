@@ -33,8 +33,12 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   late SeedExchange _listing;
   bool _isRefreshing = false;
   bool _isDeleting = false;
+  bool _isActing = false;
   bool _changed = false;
   String? _error;
+
+  bool get _isRequester =>
+      _listing.isRequester || _service.hasBooked(_listing.id);
 
   @override
   void initState() {
@@ -137,6 +141,70 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
+  Future<void> _book() => _runAction(
+        () => _service.book(_listing.id),
+        'Booking dikirim. Tunggu konfirmasi pemilik.',
+      );
+
+  Future<void> _accept() => _runAction(
+        () => _service.accept(_listing.id),
+        'Booking diterima.',
+      );
+
+  Future<void> _complete() => _runAction(
+        () => _service.complete(_listing.id),
+        'Listing ditandai selesai.',
+      );
+
+  Future<void> _reopen() => _runAction(
+        () => _service.reopen(_listing.id),
+        'Listing dibuka kembali.',
+      );
+
+  Future<void> _cancelBooking() => _runAction(
+        () => _service.cancel(_listing.id),
+        'Booking dibatalkan.',
+      );
+
+  Future<void> _runAction(
+    Future<SeedExchange> Function() action,
+    String successMessage,
+  ) async {
+    if (_isActing) return;
+
+    setState(() {
+      _isActing = true;
+      _error = null;
+    });
+
+    try {
+      final updated = await action();
+      if (!mounted) return;
+      setState(() {
+        _listing = updated;
+        _changed = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMessage)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = _messageFor(error));
+    } finally {
+      if (mounted) setState(() => _isActing = false);
+    }
+  }
+
+  String _messageFor(Object error) {
+    if (error is ApiException) {
+      if (error.isAuthError) {
+        return 'Kamu perlu masuk dulu untuk melakukan aksi ini.';
+      }
+      return error.message;
+    }
+    return 'Aksi gagal. Periksa koneksi lalu coba lagi.';
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope<bool>(
@@ -215,13 +283,57 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               const SizedBox(height: 16),
               _OwnerCard(listing: _listing),
               const SizedBox(height: 12),
-              _StatusBanner(listing: _listing),
+              _StatusBanner(listing: _listing, isRequester: _isRequester),
+              if (_isActing) ...[
+                const SizedBox(height: 8),
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppColors.brand600,
+                  backgroundColor: AppColors.surface300,
+                ),
+              ],
               if (_listing.isOwner) ...[
                 const SizedBox(height: 12),
                 _OwnerActions(
                   isDeleting: _isDeleting,
                   onEdit: _edit,
                   onDelete: _confirmDelete,
+                ),
+                if (!_listing.isAvailable) ...[
+                  const SizedBox(height: 10),
+                  _OwnerBookingActions(
+                    listing: _listing,
+                    busy: _isActing,
+                    onAccept: _accept,
+                    onReject: _reopen,
+                    onComplete: _complete,
+                    onReopen: _reopen,
+                  ),
+                ],
+              ] else if (_isRequester && _listing.isRequested) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isActing ? null : _cancelBooking,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.danger),
+                    ),
+                    icon: const Icon(Icons.close, size: 18),
+                    label: const Text('Batalkan booking saya'),
+                  ),
+                ),
+              ] else if (_listing.canBook && _service.token != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 48,
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _isActing ? null : _book,
+                    icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                    label: const Text('Booking listing ini'),
+                  ),
                 ),
               ],
               const SizedBox(height: 16),
@@ -460,10 +572,108 @@ class _OwnerCard extends StatelessWidget {
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.listing});
+class _OwnerBookingActions extends StatelessWidget {
+  const _OwnerBookingActions({
+    required this.listing,
+    required this.busy,
+    required this.onAccept,
+    required this.onReject,
+    required this.onComplete,
+    required this.onReopen,
+  });
 
   final SeedExchange listing;
+  final bool busy;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+  final VoidCallback onComplete;
+  final VoidCallback onReopen;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    final String note;
+
+    switch (listing.status) {
+      case 'requested':
+        note =
+            'Ada yang memesan listingmu. Terima kalau setuju, atau tolak untuk membuka kembali.';
+        children.add(
+          FilledButton.icon(
+            onPressed: busy ? null : onAccept,
+            icon: const Icon(Icons.check, size: 18),
+            label: const Text('Terima'),
+          ),
+        );
+        children.add(
+          OutlinedButton.icon(
+            onPressed: busy ? null : onReject,
+            icon: const Icon(Icons.close, size: 18),
+            label: const Text('Tolak'),
+          ),
+        );
+      case 'reserved':
+        note = 'Sudah diterima pemesan. Tandai selesai setelah serah terima.';
+        children.add(
+          FilledButton.icon(
+            onPressed: busy ? null : onComplete,
+            icon: const Icon(Icons.task_alt, size: 18),
+            label: const Text('Tandai selesai'),
+          ),
+        );
+        children.add(
+          OutlinedButton.icon(
+            onPressed: busy ? null : onReopen,
+            icon: const Icon(Icons.lock_open_outlined, size: 18),
+            label: const Text('Buka kembali'),
+          ),
+        );
+      case 'completed':
+        note =
+            'Listing sudah selesai. Buka kembali kalau masih ingin menawarkannya.';
+        children.add(
+          OutlinedButton.icon(
+            onPressed: busy ? null : onReopen,
+            icon: const Icon(Icons.lock_open_outlined, size: 18),
+            label: const Text('Buka kembali'),
+          ),
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface200,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Kelola booking', style: AppTheme.heading(fontSize: 16)),
+          const SizedBox(height: 6),
+          Text(
+            note,
+            style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+          ),
+          const SizedBox(height: 10),
+          for (var index = 0; index < children.length; index++) ...[
+            if (index > 0) const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: children[index]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBanner extends StatelessWidget {
+  const _StatusBanner({required this.listing, required this.isRequester});
+
+  final SeedExchange listing;
+  final bool isRequester;
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +705,7 @@ class _StatusBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _description(listing),
+                  _description(),
                   style: AppTheme.body(fontSize: 12, color: foreground),
                 ),
               ],
@@ -521,7 +731,7 @@ class _StatusBanner extends StatelessWidget {
     }
   }
 
-  static String _description(SeedExchange listing) {
+  String _description() {
     if (listing.isOwner) {
       switch (listing.status) {
         case 'available':
@@ -532,6 +742,17 @@ class _StatusBanner extends StatelessWidget {
           return 'Listingmu sudah diterima pemesan.';
         case 'completed':
           return 'Listingmu sudah selesai.';
+      }
+    }
+
+    if (isRequester) {
+      switch (listing.status) {
+        case 'requested':
+          return 'Booking-mu menunggu konfirmasi pemilik.';
+        case 'reserved':
+          return 'Pemilik sudah menerima booking-mu. Hubungi lewat kontak di atas.';
+        case 'completed':
+          return 'Booking ini sudah selesai.';
       }
     }
 
