@@ -21,8 +21,14 @@ final Uint8List _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
 
+/// GIF yang isinya benar-benar GIF, untuk menguji penolakan format.
+final Uint8List _gifBytes = Uint8List.fromList(utf8.encode('GIF89a'));
+
 SeedExchangeImage _image({String filename = 'foto.png'}) =>
     SeedExchangeImage(bytes: _pngBytes, filename: filename);
+
+SeedExchangeImage _gifImage({String filename = 'foto.gif'}) =>
+    SeedExchangeImage(bytes: _gifBytes, filename: filename);
 
 Map<String, dynamic> _listingJson({
   int id = 9,
@@ -163,7 +169,7 @@ void main() {
   testWidgets('format foto selain JPG/PNG/WebP ditolak', (tester) async {
     await _pumpForm(
       tester,
-      pickImage: (source) async => _image(filename: 'foto.gif'),
+      pickImage: (source) async => _gifImage(),
     );
 
     await tester.tap(find.text('Galeri'));
@@ -189,7 +195,7 @@ void main() {
     await _pumpForm(
       tester,
       service: service,
-      pickImage: (source) async => _image(filename: 'foto.gif'),
+      pickImage: (source) async => _gifImage(),
     );
     await _fillRequired(tester);
     await tester.tap(find.text('Galeri'));
