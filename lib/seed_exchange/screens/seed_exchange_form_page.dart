@@ -144,7 +144,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
               plantName: _plantController.text.trim(),
               description: _descriptionController.text.trim(),
               image: _image?.bytes,
-              imageName: _image?.filename,
+              imageName: _image?.uploadFilename,
             )
           : await _service.createListing(
               title: _titleController.text.trim(),
@@ -154,7 +154,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
               plantName: _plantController.text.trim(),
               description: _descriptionController.text.trim(),
               image: _image?.bytes,
-              imageName: _image?.filename,
+              imageName: _image?.uploadFilename,
             );
 
       if (!mounted) return;
