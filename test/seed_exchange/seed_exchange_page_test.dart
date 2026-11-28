@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
@@ -72,8 +73,15 @@ SeedExchangeController _controller(
 
 Future<void> _pumpPage(
   WidgetTester tester,
-  SeedExchangeController controller,
-) async {
+  SeedExchangeController controller, {
+  Size size = const Size(900, 2000),
+}) async {
+  // Layar tinggi supaya hero dan kartu di bawahnya ikut dibangun.
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
@@ -100,13 +108,25 @@ void main() {
     await _pumpPage(tester, controller);
 
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(find.text('Tukar bibit dengan tetangga'), findsOneWidget);
+    expect(
+      find.text(
+        'Temukan bibit, stek, dan biji untuk ditukar atau dibagikan bersama tetangga.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Komunitas EcoPatch'), findsOneWidget);
+    expect(find.text('Buat Listing'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Jenis'), findsOneWidget);
-    expect(find.text('Kota'), findsOneWidget);
-    expect(find.text('Transaksi'), findsOneWidget);
-    expect(find.text('Status'), findsOneWidget);
-    expect(find.text('2 listing'), findsOneWidget);
+    expect(find.text('Semua jenis'), findsOneWidget);
+    expect(find.text('Semua kota'), findsOneWidget);
+    expect(find.text('Semua transaksi'), findsOneWidget);
+    expect(find.text('Semua status'), findsOneWidget);
+    expect(find.text('Reset'), findsOneWidget);
+    expect(find.text('Listing Saya'), findsOneWidget);
+    expect(find.text('Booking Saya'), findsOneWidget);
+    expect(find.text('Jelajahi'), findsOneWidget);
+    expect(find.text('Jelajahi Listing'), findsOneWidget);
+    expect(find.text('2 listing ditemukan'), findsOneWidget);
     expect(find.text('Bibit Mint'), findsOneWidget);
     expect(find.text('Stek Rosemary'), findsOneWidget);
     expect(find.text('Depok · Mint'), findsNWidgets(2));
@@ -152,7 +172,7 @@ void main() {
     await controller.load();
 
     await _pumpPage(tester, controller);
-    await tester.tap(find.text('Jenis'));
+    await tester.tap(find.text('Semua jenis'));
     await tester.pumpAndSettle();
 
     expect(find.text('Jenis listing'), findsOneWidget);
@@ -171,9 +191,11 @@ void main() {
 
     await _pumpPage(tester, controller);
 
-    expect(find.text('Belum ada listing'), findsOneWidget);
+    expect(find.text('Belum ada listing yang cocok.'), findsOneWidget);
     expect(
-      find.text('Belum ada yang berbagi bibit di sini. Cek lagi nanti.'),
+      find.text(
+        'Belum ada listing dari tetangga. Yuk, jadi yang pertama berbagi bibit.',
+      ),
       findsOneWidget,
     );
   });
@@ -205,14 +227,24 @@ void main() {
     expect(find.text('Bibit Mint'), findsOneWidget);
   });
 
-  testWidgets('tombol buat listing tersembunyi tanpa token', (tester) async {
+  testWidgets('tombol buat listing tampil untuk guest dan meminta masuk', (
+    tester,
+  ) async {
     final controller = _controller((request) async => _page([_listingJson()]));
     addTearDown(controller.dispose);
     await controller.load();
 
     await _pumpPage(tester, controller);
 
-    expect(find.text('Buat listing'), findsNothing);
+    expect(find.text('Buat Listing'), findsOneWidget);
+
+    await tester.tap(find.text('Buat Listing'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Kamu perlu masuk dulu untuk membuat listing.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tombol buat listing membuka form saat punya token', (
@@ -225,9 +257,9 @@ void main() {
 
     await _pumpPage(tester, controller);
 
-    expect(find.text('Buat listing'), findsOneWidget);
+    expect(find.text('Buat Listing'), findsOneWidget);
 
-    await tester.tap(find.text('Buat listing'));
+    await tester.tap(find.text('Buat Listing'));
     await tester.pumpAndSettle();
 
     expect(find.text('Buat Listing'), findsWidgets);
@@ -243,7 +275,7 @@ void main() {
     await tester.tap(find.text('Bibit Mint'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Detail Listing'), findsOneWidget);
+    expect(find.text('Seed Exchange'), findsOneWidget);
     expect(find.text('Bibit Mint'), findsOneWidget);
   });
 
@@ -282,5 +314,78 @@ void main() {
     expect(pages, [1, 2]);
     expect(find.text('Stek Rosemary'), findsOneWidget);
     expect(find.text('Muat lebih banyak'), findsNothing);
+  });
+
+  testWidgets('tombol Reset tetap terlihat di layar sempit', (tester) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller, size: const Size(360, 800));
+
+    expect(find.text('Reset').hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.text('Reset')).right, lessThanOrEqualTo(360));
+  });
+
+  testWidgets('tab Listing Saya memakai filter mine dan empty state guest', (
+    tester,
+  ) async {
+    final controller = _controller((request) async {
+      if (request.url.queryParameters['mine'] == 'true') return _page([]);
+      return _page([_listingJson()]);
+    });
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+    await tester.tap(find.text('Listing Saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada listing yang cocok.'), findsOneWidget);
+    expect(
+      find.textContaining('Masuk dulu untuk melihat listing yang kamu buat'),
+      findsOneWidget,
+    );
+    // Angka di hero tetap jumlah listing Jelajahi, bukan listing milik sendiri.
+    expect(find.text('Ada 1 listing dari tetangga'), findsOneWidget);
+  });
+
+  testWidgets('tab Booking Saya kosong bisa kembali ke Jelajahi', (
+    tester,
+  ) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+    await tester.tap(find.text('Booking Saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada booking yang cocok.'), findsOneWidget);
+
+    await tester.tap(find.text('Jelajahi Listing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bibit Mint'), findsOneWidget);
+    expect(find.text('Jelajahi Listing'), findsOneWidget);
+  });
+
+  testWidgets('tab Booking Saya menampilkan listing yang dibooking', (
+    tester,
+  ) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+    controller.service.rememberBooking(
+      SeedExchange.fromJson(_listingJson(id: 7, title: 'Bibit Mint')),
+    );
+
+    await _pumpPage(tester, controller);
+    await tester.tap(find.text('Booking Saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Booking Saya'), findsNWidgets(2));
+    expect(find.text('1 booking'), findsOneWidget);
+    expect(find.text('Bibit Mint'), findsOneWidget);
   });
 }

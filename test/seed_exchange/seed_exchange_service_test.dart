@@ -206,7 +206,7 @@ void main() {
       final service = _service((request) async {
         captured = request;
         return http.Response(
-          jsonEncode(_listingJson(status: 'requested')),
+          jsonEncode(_listingJson(id: 7, status: 'requested')),
           200,
           headers: _jsonHeaders,
         );
@@ -227,7 +227,10 @@ void main() {
         requests += 1;
         return http.Response(
           jsonEncode(
-            _listingJson(status: requests == 1 ? 'requested' : 'available'),
+            _listingJson(
+              id: 7,
+              status: requests == 1 ? 'requested' : 'available',
+            ),
           ),
           200,
           headers: _jsonHeaders,

@@ -164,6 +164,29 @@ void main() {
       expect(filter.toQuery(page: 1), {'city': 'Depok'});
       expect(filter.toQuery(page: 2), {'city': 'Depok', 'page': '2'});
     });
+
+    test('matches menyaring listing lokal untuk tab Booking Saya', () {
+      final listing = SeedExchange.fromJson(_listingJson());
+
+      expect(const SeedExchangeFilter().matches(listing), isTrue);
+      expect(
+        const SeedExchangeFilter(city: 'Bandung').matches(listing),
+        isFalse,
+      );
+      expect(
+        const SeedExchangeFilter(itemType: 'seedling').matches(listing),
+        isTrue,
+      );
+      expect(
+        const SeedExchangeFilter(status: 'completed').matches(listing),
+        isFalse,
+      );
+      expect(const SeedExchangeFilter(search: 'mint').matches(listing), isTrue);
+      expect(
+        const SeedExchangeFilter(search: 'rosemary').matches(listing),
+        isFalse,
+      );
+    });
   });
 
   group('SeedExchangeOptions', () {

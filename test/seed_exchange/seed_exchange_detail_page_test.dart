@@ -81,38 +81,41 @@ void main() {
 
     await _pumpDetail(tester, listing);
 
-    expect(find.text('Detail Listing'), findsOneWidget);
+    expect(find.text('Seed Exchange'), findsOneWidget);
     expect(find.text('Bibit Mint'), findsOneWidget);
     expect(find.text('Depok · Mint'), findsOneWidget);
     expect(find.text('@rheina'), findsOneWidget);
     expect(find.text('Pemilik listing'), findsOneWidget);
-    expect(find.text('Available'), findsNWidgets(2));
+    expect(find.text('Available'), findsOneWidget);
     expect(find.text('Seed'), findsOneWidget);
     expect(find.text('Swap'), findsOneWidget);
-    expect(find.text('Listing ini masih tersedia.'), findsOneWidget);
     expect(find.text('Stek sehat siap tanam.'), findsOneWidget);
     expect(find.text('Catatan'), findsOneWidget);
-    expect(find.text('Kontak pemilik'), findsOneWidget);
-    expect(
-      find.text(
-        'Kontak hanya terlihat setelah masuk. Hubungi pemilik lewat akun EcoPatch-nya.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Informasi listing'), findsOneWidget);
     expect(find.text('Tanaman'), findsOneWidget);
     expect(find.text('Kota'), findsOneWidget);
     expect(find.text('Diperbarui'), findsOneWidget);
-    expect(find.text('Ditambahkan'), findsOneWidget);
+    expect(find.text('Ditambahkan'), findsNothing);
   });
 
-  testWidgets('menampilkan kontak saat tersedia', (tester) async {
-    final listing = SeedExchange.fromJson(
+  testWidgets('pemilik melihat kontak listing', (tester) async {
+    final owner = SeedExchange.fromJson(
+      _listingJson(ownerContact: '08123456789', isOwner: true),
+    );
+
+    await _pumpDetail(tester, owner);
+
+    expect(find.text('08123456789'), findsOneWidget);
+  });
+
+  testWidgets('guest tidak melihat kontak listing', (tester) async {
+    final guest = SeedExchange.fromJson(
       _listingJson(ownerContact: '08123456789'),
     );
 
-    await _pumpDetail(tester, listing);
+    await _pumpDetail(tester, guest);
 
-    expect(find.text('08123456789'), findsOneWidget);
+    expect(find.text('08123456789'), findsNothing);
   });
 
   testWidgets('listing milik sendiri memakai penanda Milikmu', (tester) async {
@@ -122,7 +125,11 @@ void main() {
 
     expect(find.text('Milikmu'), findsOneWidget);
     expect(
-        find.text('Ini listing punyamu dan masih tersedia.'), findsOneWidget);
+      find.text(
+        'Ini listing punyamu. Pastikan kontakmu benar agar peminat bisa menghubungimu.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tombol muat ulang mengambil data terbaru', (tester) async {
@@ -244,9 +251,11 @@ void main() {
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hapus listing ini?'), findsOneWidget);
+    expect(find.text('Yakin mau hapus?'), findsOneWidget);
     expect(
-      find.text('"Bibit Mint" (Depok) akan dihapus permanen.'),
+      find.text(
+        'Listing ini akan hilang dari kebunmu dan tidak bisa dikembalikan.',
+      ),
       findsOneWidget,
     );
 
@@ -259,12 +268,22 @@ void main() {
     expect(find.text('Buka detail'), findsOneWidget);
   });
 
-  testWidgets('guest tidak melihat tombol booking', (tester) async {
+  testWidgets('guest melihat tombol booking dan diminta masuk saat menekan', (
+    tester,
+  ) async {
     final listing = SeedExchange.fromJson(_listingJson());
 
     await _pumpDetail(tester, listing);
 
-    expect(find.text('Booking listing ini'), findsNothing);
+    expect(find.text('Booking listing ini'), findsOneWidget);
+
+    await tester.tap(find.text('Booking listing ini'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Kamu perlu masuk dulu untuk booking listing ini.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('booking mengirim POST dan menampilkan tombol batal', (
@@ -295,8 +314,7 @@ void main() {
     expect(captured.url.path, '/api/seeds/1/book/');
     expect(service.hasBooked(1), isTrue);
     expect(find.text('Batalkan booking saya'), findsOneWidget);
-    expect(
-        find.text('Booking-mu menunggu konfirmasi pemilik.'), findsOneWidget);
+    expect(find.text('Booking-mu menunggu konfirmasi'), findsOneWidget);
   });
 
   testWidgets('pemilik menerima booking', (tester) async {
@@ -395,7 +413,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(captured.url.path, '/api/seeds/1/reopen/');
-    expect(find.text('Kelola booking'), findsNothing);
+    expect(find.text('Tandai selesai'), findsNothing);
     expect(find.text('Ubah'), findsOneWidget);
   });
 
