@@ -11,6 +11,14 @@ class SeedExchangeService {
 
   static const String _path = '/seeds/';
 
+  /// Listing yang dibooking lewat aplikasi ini selama sesi berjalan.
+  ///
+  /// Serializer web belum mengirim `is_requester`, jadi set ini menjaga tombol
+  /// "Batalkan booking saya" tetap muncul setelah pengguna memesan.
+  final Set<int> _booked = <int>{};
+
+  bool hasBooked(int id) => _booked.contains(id);
+
   /// Token pemilik akun. Null berarti hanya bisa membaca listing publik.
   String? get token => _client.token;
   set token(String? value) => _client.token = value;
@@ -88,7 +96,11 @@ class SeedExchangeService {
   Future<void> deleteListing(int id) => _client.delete('$_path$id/');
 
   /// Booking oleh pengguna lain: `available` menjadi menunggu konfirmasi.
-  Future<SeedExchange> book(int id) => _action(id, 'book');
+  Future<SeedExchange> book(int id) async {
+    final listing = await _action(id, 'book');
+    _booked.add(id);
+    return listing;
+  }
 
   /// Pemilik menerima booking: menunggu konfirmasi menjadi `reserved`.
   Future<SeedExchange> accept(int id) => _action(id, 'accept');
@@ -97,10 +109,18 @@ class SeedExchangeService {
   Future<SeedExchange> complete(int id) => _action(id, 'complete');
 
   /// Pemilik menolak booking atau membuka listing kembali.
-  Future<SeedExchange> reopen(int id) => _action(id, 'reopen');
+  Future<SeedExchange> reopen(int id) async {
+    final listing = await _action(id, 'reopen');
+    _booked.remove(id);
+    return listing;
+  }
 
   /// Pemesan membatalkan booking selama masih menunggu konfirmasi.
-  Future<SeedExchange> cancel(int id) => _action(id, 'cancel');
+  Future<SeedExchange> cancel(int id) async {
+    final listing = await _action(id, 'cancel');
+    _booked.remove(id);
+    return listing;
+  }
 
   Future<SeedExchange> _action(int id, String action) async {
     final json = await _client.postJson('$_path$id/$action/', const {});
