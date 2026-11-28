@@ -167,13 +167,13 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             total: controller.totalFor(SeedExchangeTab.browse) ?? 0,
             onCreate: () => _openCreate(controller),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _SearchField(
             controller: _searchController,
             onChanged: _onSearchChanged,
             onClear: _clearSearch,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -257,7 +257,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _TabBar(
             active: controller.tab,
             counts: {
@@ -268,7 +268,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             },
             onSelected: (tab) => controller.setTab(tab),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (controller.error != null && controller.listings.isNotEmpty) ...[
             _ErrorBanner(
               message: controller.error!,
@@ -314,9 +314,13 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                 ),
               )
             else if (controller.hasNext)
-              OutlinedButton(
-                onPressed: controller.loadMore,
-                child: const Text('Muat lebih banyak'),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: controller.loadMore,
+                  icon: const Icon(Icons.expand_more, size: 18),
+                  label: const Text('Muat lebih banyak'),
+                ),
               ),
           ],
         ],
@@ -340,52 +344,28 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.brand500, Color(0xFF157A3C)],
+            colors: [Color(0xFF35C368), Color(0xFF157A3C)],
           ),
         ),
         child: Stack(
           children: [
             const Positioned(
-              right: -34,
-              top: -46,
-              child: _HeroBubble(size: 150, opacity: 0.16),
+              right: -36,
+              top: -54,
+              child: _HeroBubble(size: 148, opacity: 0.14),
             ),
             const Positioned(
-              right: 54,
-              bottom: -52,
-              child: _HeroBubble(size: 118, opacity: 0.12),
-            ),
-            const Positioned(
-              left: -28,
-              bottom: -40,
-              child: _HeroBubble(size: 96, opacity: 0.1),
+              right: 96,
+              bottom: -64,
+              child: _HeroBubble(size: 118, opacity: 0.08),
             ),
             Padding(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'Komunitas EcoPatch',
-                          style: AppTheme.body(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
                       Container(
                         width: 46,
                         height: 46,
@@ -400,58 +380,99 @@ class _Header extends StatelessWidget {
                           onBrand: true,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Seed Exchange',
-                    style: AppTheme.heading(
-                      fontSize: 30,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Temukan bibit, stek, dan biji untuk ditukar atau '
-                    'dibagikan bersama tetangga.',
-                    style: AppTheme.body(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                  if (total > 0) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        'Ada $total listing dari tetangga',
-                        style: AppTheme.body(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Seed Exchange',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.heading(
+                                fontSize: 24,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              'Bibit, stek & biji dari tetangga',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.body(
+                                fontSize: 12.5,
+                                color: Colors.white.withValues(alpha: 0.88),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: onCreate,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.brand600,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFD166),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  total > 0
+                                      ? '$total listing tersedia'
+                                      : 'Belum ada listing',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.body(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Buat Listing'),
-                    ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: onCreate,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.brand600,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 9,
+                          ),
+                          minimumSize: const Size(0, 38),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: AppTheme.body(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add, size: 17),
+                        label: const Text('Buat Listing'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -569,31 +590,31 @@ class _FilterButton extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (active) ...[
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 5,
+                    height: 5,
                     decoration: const BoxDecoration(
                       color: AppColors.brand600,
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                 ],
                 Text(
                   label,
                   style: AppTheme.body(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
-                const SizedBox(width: 4),
-                Icon(Icons.keyboard_arrow_down, size: 16, color: color),
+                const SizedBox(width: 3),
+                Icon(Icons.keyboard_arrow_down, size: 15, color: color),
               ],
             ),
           ),
@@ -671,6 +692,15 @@ class _TabButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: active ? AppColors.brand600 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: AppColors.brand600.withValues(alpha: 0.24),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -840,9 +870,21 @@ class _SectionHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          countLabel,
-          style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.surface200,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Text(
+            countLabel,
+            style: AppTheme.body(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkMuted,
+            ),
+          ),
         ),
       ],
     );
@@ -951,8 +993,17 @@ class _EmptyState extends StatelessWidget {
       decoration: AppTheme.card(),
       child: Column(
         children: [
-          const ModuleIcon(EcoModule.seedExchange, size: 44),
-          const SizedBox(height: 12),
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.brand300,
+              shape: BoxShape.circle,
+            ),
+            child: const ModuleIcon(EcoModule.seedExchange, size: 32),
+          ),
+          const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
