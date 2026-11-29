@@ -1,0 +1,205 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/token_store.dart';
+
+/// Data akun dari `GET /api/auth/me/`.
+class AuthUser {
+  const AuthUser({
+    required this.id,
+    required this.username,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    required this.isStaff,
+    required this.city,
+  });
+
+  final int id;
+  final String username;
+  final String email;
+  final String firstName;
+  final String lastName;
+
+  /// Admin: dipakai untuk menampilkan tombol kelola.
+  final bool isStaff;
+
+  /// Kota profil, dipakai server untuk cuaca Smart Care.
+  final String city;
+
+  /// Nama yang ditampilkan: nama lengkap bila ada, selain itu username.
+  String get displayName {
+    final full = '$firstName $lastName'.trim();
+    return full.isEmpty ? username : full;
+  }
+
+  factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
+        id: json['id'] as int? ?? 0,
+        username: json['username'] as String? ?? '',
+        email: json['email'] as String? ?? '',
+        firstName: json['first_name'] as String? ?? '',
+        lastName: json['last_name'] as String? ?? '',
+        isStaff: json['is_staff'] as bool? ?? false,
+        city: json['city'] as String? ?? '',
+      );
+}
+
+/// Hasil login atau daftar: pesan umum dan error per field dari server.
+class AuthResult {
+  const AuthResult.ok()
+      : message = null,
+        fields = const {};
+  const AuthResult.failed(this.message, [this.fields = const {}]);
+
+  final String? message;
+  final Map<String, List<String>> fields;
+
+  bool get success => message == null;
+}
+
+enum AuthStatus { unknown, guest, authenticated }
+
+/// Token dan akun yang sedang masuk.
+///
+/// Memiliki satu [ApiClient] bersama. Semua service modul sebaiknya memakai
+/// [client] ini (`context.read<AuthProvider>().client`) supaya token otomatis
+/// ikut terkirim, dan berubah sendiri saat login atau logout.
+class AuthProvider extends ChangeNotifier {
+  AuthProvider({ApiClient? client, TokenStore? store})
+      : client = client ?? ApiClient(),
+        _store = store ?? SecureTokenStore();
+
+  final ApiClient client;
+  final TokenStore _store;
+
+  AuthStatus _status = AuthStatus.unknown;
+  AuthUser? _user;
+  bool _busy = false;
+
+  AuthStatus get status => _status;
+  AuthUser? get user => _user;
+  bool get isLoggedIn => _status == AuthStatus.authenticated;
+  bool get isBusy => _busy;
+
+  /// Token saat ini, untuk mendeteksi perubahan akun (jangan ditampilkan).
+  String? get token => client.token;
+
+  /// Membaca token tersimpan dan memeriksanya ke server. Token yang sudah
+  /// tidak berlaku (401) dihapus; gangguan jaringan tidak menghapusnya.
+  Future<void> restore() async {
+    String? saved;
+    try {
+      saved = await _store.read();
+    } catch (_) {
+      saved = null; // penyimpanan tidak tersedia: lanjut sebagai tamu
+    }
+    if (saved == null || saved.isEmpty) {
+      _setGuest();
+      return;
+    }
+
+    client.token = saved;
+    try {
+      _user = AuthUser.fromJson(await client.getJson('/auth/me/'));
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+    } on ApiException catch (error) {
+      if (error.statusCode == 401) {
+        await _forgetToken();
+      } else {
+        _setGuest();
+      }
+    } catch (_) {
+      // Server belum terjangkau: token tetap tersimpan, dicoba lagi saat app dibuka.
+      _setGuest();
+    }
+  }
+
+  Future<AuthResult> login(String username, String password) {
+    return _authenticate('/auth/login/', {
+      'username': username.trim(),
+      'password': password,
+    });
+  }
+
+  Future<AuthResult> register({
+    required String username,
+    required String email,
+    required String password,
+  }) {
+    return _authenticate('/auth/register/', {
+      'username': username.trim(),
+      'email': email.trim(),
+      'password': password,
+    });
+  }
+
+  /// Keluar. Token di perangkat selalu dihapus, walau server tidak terjangkau.
+  Future<void> logout() async {
+    if (_busy) return;
+    _busy = true;
+    notifyListeners();
+    try {
+      await client.postJson('/auth/logout/', {});
+    } catch (_) {
+      // Token lokal tetap dihapus di bawah.
+    }
+    _busy = false;
+    await _forgetToken();
+  }
+
+  Future<AuthResult> _authenticate(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    if (_busy) return const AuthResult.failed('Sedang memproses.');
+    _busy = true;
+    notifyListeners();
+    try {
+      final json = await client.postJson(path, body);
+      final token = json['token'] as String?;
+      final user = json['user'];
+      if (token == null || user is! Map<String, dynamic>) {
+        return const AuthResult.failed('Respons server tidak dikenali.');
+      }
+      await _store.write(token);
+      client.token = token;
+      _user = AuthUser.fromJson(user);
+      _status = AuthStatus.authenticated;
+      return const AuthResult.ok();
+    } on ApiException catch (error) {
+      return AuthResult.failed(_messageFor(error), error.fields);
+    } catch (_) {
+      return const AuthResult.failed(
+        'Tidak bisa terhubung ke server. Periksa koneksimu lalu coba lagi.',
+      );
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  String _messageFor(ApiException error) {
+    final general = error.fields['non_field_errors'];
+    if (general != null && general.isNotEmpty) return general.join('\n');
+    return error.message;
+  }
+
+  /// Tamu: token di memori dibuang. Token di penyimpanan tidak disentuh di
+  /// sini, jadi gangguan jaringan saat [restore] tidak membuat pengguna keluar.
+  void _setGuest() {
+    client.token = null;
+    _user = null;
+    _status = AuthStatus.guest;
+    notifyListeners();
+  }
+
+  Future<void> _forgetToken() async {
+    try {
+      await _store.clear();
+    } catch (_) {
+      // Tidak ada yang bisa dilakukan; token di memori tetap dibuang.
+    }
+    _setGuest();
+  }
+}
