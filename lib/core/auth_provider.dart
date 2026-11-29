@@ -13,6 +13,9 @@ class AuthUser {
     required this.lastName,
     required this.isStaff,
     required this.city,
+    this.bio = '',
+    this.whatsapp = '',
+    this.instagram = '',
   });
 
   final int id;
@@ -26,6 +29,13 @@ class AuthUser {
 
   /// Kota profil, dipakai server untuk cuaca Smart Care.
   final String city;
+  final String bio;
+
+  /// Nomor WhatsApp dalam bentuk angka internasional tanpa +, misalnya `6281234567890`.
+  final String whatsapp;
+
+  /// Username Instagram tanpa `@`.
+  final String instagram;
 
   /// Nama yang ditampilkan: nama lengkap bila ada, selain itu username.
   String get displayName {
@@ -41,6 +51,9 @@ class AuthUser {
         lastName: json['last_name'] as String? ?? '',
         isStaff: json['is_staff'] as bool? ?? false,
         city: json['city'] as String? ?? '',
+        bio: json['bio'] as String? ?? '',
+        whatsapp: json['whatsapp'] as String? ?? '',
+        instagram: json['instagram'] as String? ?? '',
       );
 }
 
@@ -132,6 +145,34 @@ class AuthProvider extends ChangeNotifier {
       'email': email.trim(),
       'password': password,
     });
+  }
+
+  /// Mengubah profil lewat `PATCH /api/auth/me/`. Hanya field yang dikirim yang
+  /// berubah; server memvalidasi dan merapikan isinya (misalnya nomor WhatsApp).
+  Future<AuthResult> updateProfile(Map<String, String> changes) async {
+    if (_busy) return const AuthResult.failed('Sedang memproses.');
+    _busy = true;
+    notifyListeners();
+    try {
+      final json = await client.patchJson('/auth/me/', changes);
+      _user = AuthUser.fromJson(json);
+      return const AuthResult.ok();
+    } on ApiException catch (error) {
+      if (error.statusCode == 401) {
+        // Token sudah tidak berlaku (misalnya dicabut dari situs): keluar.
+        _busy = false;
+        await _forgetToken();
+        return AuthResult.failed(_messageFor(error));
+      }
+      return AuthResult.failed(_messageFor(error), error.fields);
+    } catch (_) {
+      return const AuthResult.failed(
+        'Tidak bisa terhubung ke server. Periksa koneksimu lalu coba lagi.',
+      );
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
   }
 
   /// Keluar. Token di perangkat selalu dihapus, walau server tidak terjangkau.
