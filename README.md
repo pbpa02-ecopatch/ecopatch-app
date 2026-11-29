@@ -31,9 +31,11 @@ Repo ini masih di tahap awal. Kerangka aplikasi dan tema sudah berdiri, sedangka
 | Struktur modul, bottom navigation 5 tab, dan drawer | Selesai |
 | Tema selaras web (warna, tipografi Baloo 2 + Plus Jakarta Sans, kartu dan pil) | Selesai |
 | Ikon tiap modul dan logo | Disalin dari repo web, bukan ikon Material bawaan |
-| Halaman tiap modul | Placeholder: judul, ringkasan modul, dan endpoint terkait |
-| Endpoint Django REST Framework | Sudah berjalan di repo web (`/api/...`, token auth, 26 tes lulus), belum di-deploy ke PWS |
-| Autentikasi, formulir, dan unggah foto di aplikasi | Belum. Halaman login/register dan pemanggilan API menyusul |
+| Halaman tiap modul | Smart Care sudah berfungsi (tugas per tanggal, tandai selesai, tambah/ubah/hapus, cuaca 7 hari dan saran). Modul lain masih placeholder di `main`: judul, ringkasan modul, dan endpoint terkait |
+| Endpoint Django REST Framework | Auth (`/api/auth/`) dan Smart Care (`/api/care-tasks/`, `/api/weather/`) sudah live di PWS dengan token auth. Endpoint modul lain menyusul |
+| Login, daftar, logout, dan profil (kota, WhatsApp, Instagram) | Selesai. Token disimpan di secure storage dan dipakai bersama lewat `AuthProvider` |
+| Unggah foto di aplikasi | Belum (Garden Journal dan Seed Exchange) |
+| Nama dan ikon launcher | Selesai: "EcoPatch" dengan logo kelompok (dibuat ulang lewat `tool/render_launcher_icon_test.dart`) |
 | Rilis APK | Belum, menunggu pipeline Bitrise |
 
 Artinya, README ini menuliskan **modul dan perilaku yang dituju**, bukan fitur yang sudah jadi. Tiap bagian yang belum berjalan diberi keterangan.
@@ -368,15 +370,15 @@ erDiagram
 ## Jalankan di lokal
 
 ```bash
-git clone <url-repository> ecopatch-mobile
-cd ecopatch-mobile
+git clone https://github.com/pbpa02-ecopatch/ecopatch-app.git
+cd ecopatch-app
 
 flutter pub get
 flutter run                # perangkat atau emulator yang sedang aktif
 flutter run -d chrome      # cara cepat untuk melihat tampilan
 ```
 
-- **Butuh backend yang hidup.** Setelah integrasi API masuk, aplikasi membaca alamat backend dari satu konfigurasi. Untuk development, arahkan ke `http://127.0.0.1:8000`; untuk demo di perangkat fisik, pakai alamat PWS.
+- **Butuh backend yang hidup.** Alamat API dibaca dari `--dart-define=API_BASE_URL=...` (bawaannya PWS: `https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/api`). Untuk development lokal, jalankan repo web (`python manage.py runserver`) lalu pakai `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api` di emulator Android, atau `http://localhost:8000/api` di Chrome. Repo web: <https://github.com/pbpa02-ecopatch/ecopatch-web>.
 - **Versi Flutter.** Repo ini diuji dengan Flutter 3.47. Menjalankan `flutter pub get` dengan versi Flutter lain bisa mengubah `pubspec.lock` dan file `generated_plugin_registrant` di `android/`, `ios/`, `linux/`, `macos/`, dan `windows/`. Perubahan itu normal, tetapi jangan di-commit kalau bukan bagian dari pekerjaanmu.
 - **Membangun APK:** `flutter build apk --release`. Bitrise menjalankan langkah yang sama untuk rilis.
 - **Memeriksa kode:** `flutter analyze` untuk lint, dan `flutter test` untuk widget test.
@@ -386,21 +388,24 @@ flutter run -d chrome      # cara cepat untuk melihat tampilan
 ## Struktur repository
 
 ```text
-ecopatch-mobile/
+ecopatch-app/
 ├── lib/
-│   ├── main.dart                 # entry point dan tema aplikasi
-│   ├── screens/                  # shell navigasi: bottom navigation 5 tab
-│   ├── widgets/                  # komponen bersama: drawer, ikon modul, halaman modul
+│   ├── main.dart                 # entry point, tema, dan AuthProvider
+│   ├── core/                     # klien API, konfigurasi, AuthProvider, penyimpanan token
+│   ├── screens/                  # shell navigasi 5 tab, layar masuk, daftar, dan profil
+│   ├── widgets/                  # komponen bersama: drawer, ikon modul, tombol akun
 │   ├── theme/                    # token warna, tipografi, dan daftar modul dari CSS web
 │   ├── plant_library/screens/    # Plant Library & Recommendation
 │   ├── my_ecopatch/screens/      # My EcoPatch
-│   ├── smart_care/screens/       # Smart Care
+│   ├── smart_care/               # Smart Care: models, services, state, screens, widgets
 │   ├── garden_journal/screens/   # Garden Journal
 │   └── seed_exchange/screens/    # Seed Exchange
 ├── assets/
 │   ├── icons/                    # ikon modul dari templates/header.html repo web
+│   ├── icon/                     # PNG ikon launcher (dibuat dari logo.svg)
 │   └── images/                   # logo EcoPatch dari static/img/logo.svg
-├── test/                         # widget test
+├── tool/                         # skrip pembuat ikon launcher
+├── test/                         # unit dan widget test
 ├── android/ ios/ web/ windows/ linux/ macos/   # target platform Flutter
 └── docs/readme/                  # gambar untuk README ini
 ```

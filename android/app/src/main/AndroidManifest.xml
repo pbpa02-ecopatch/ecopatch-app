@@ -2,7 +2,7 @@
     <!-- Aplikasi membaca API Django lewat HTTPS. Tanpa izin ini, APK release tidak bisa terhubung. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="ecopatch_app"
+        android:label="EcoPatch"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
