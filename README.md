@@ -382,6 +382,7 @@ flutter run -d chrome      # cara cepat untuk melihat tampilan
 - **Versi Flutter.** Repo ini diuji dengan Flutter 3.47. Menjalankan `flutter pub get` dengan versi Flutter lain bisa mengubah `pubspec.lock` dan file `generated_plugin_registrant` di `android/`, `ios/`, `linux/`, `macos/`, dan `windows/`. Perubahan itu normal, tetapi jangan di-commit kalau bukan bagian dari pekerjaanmu.
 - **Membangun APK:** `flutter build apk --release`. Bitrise menjalankan langkah yang sama untuk rilis.
 - **Memeriksa kode:** `flutter analyze` untuk lint, dan `flutter test` untuk widget test.
+- **CI/CD.** `.github/workflows/ci.yml` menjalankan `flutter analyze` dan `flutter test` di setiap push dan PR ke `main` atau `dev`. `.github/workflows/release.yml` membangun APK release dan melampirkannya ke GitHub Releases saat tag `v*` didorong (mis. `git tag v1.0.0 && git push origin v1.0.0`). `bitrise.yml` adalah pipeline Bitrise (analyze, test, build APK) yang dipicu oleh push ke `main`.
 
 ---
 
