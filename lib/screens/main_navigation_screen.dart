@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/widgets/account_button.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_library_page.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/my_ecopatch_page.dart';
@@ -43,9 +44,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       backgroundColor: AppColors.surface100,
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(
-          index: _currentIndex,
-          children: _pages,
+        child: Column(
+          children: [
+            // Bar atas tipis: nama app dan tombol akun (masuk / profil / keluar).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 16, 0),
+              child: Row(
+                children: [
+                  Text('EcoPatch', style: AppTheme.heading(fontSize: 20)),
+                  const Spacer(),
+                  const AccountButton(),
+                ],
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _currentIndex,
+                children: _pages,
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: SafeArea(
