@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/smart_care/models/care_task_entry.dart';
 import 'package:ecopatch_app/smart_care/models/care_task_options.dart';
 import 'package:ecopatch_app/smart_care/screens/care_task_form_page.dart';
+import 'package:ecopatch_app/smart_care/services/care_service.dart';
 import 'package:ecopatch_app/smart_care/state/care_controller.dart';
 import 'package:ecopatch_app/smart_care/utils/care_format.dart';
 import 'package:ecopatch_app/smart_care/widgets/care_state_view.dart';
@@ -27,15 +30,53 @@ class SmartCarePage extends StatelessWidget {
     if (injected != null) {
       return ChangeNotifierProvider.value(
         value: injected,
-        child: const _SmartCareView(),
+        child: const _AuthReload(child: _SmartCareView()),
       );
     }
 
+    // Memakai klien bersama milik AuthProvider supaya token ikut terkirim.
+    final auth = context.read<AuthProvider?>();
     return ChangeNotifierProvider(
-      create: (_) => CareController()..init(),
-      child: const _SmartCareView(),
+      create: (_) =>
+          CareController(service: CareService(client: auth?.client))..init(),
+      child: const _AuthReload(child: _SmartCareView()),
     );
   }
+}
+
+/// Memuat ulang tugas dan cuaca saat akun berganti (login atau logout).
+class _AuthReload extends StatefulWidget {
+  const _AuthReload({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_AuthReload> createState() => _AuthReloadState();
+}
+
+class _AuthReloadState extends State<_AuthReload> {
+  String? _lastToken;
+  bool _first = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = Provider.of<AuthProvider?>(context)?.token;
+    if (_first) {
+      _first = false;
+      _lastToken = token;
+      return;
+    }
+    if (token == _lastToken) return;
+    _lastToken = token;
+    // Setelah frame ini selesai, supaya notifyListeners tidak terjadi saat build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<CareController>().init();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _SmartCareView extends StatelessWidget {
@@ -150,11 +191,17 @@ class _SmartCareView extends StatelessWidget {
     if (controller.tasks.isEmpty) {
       if (controller.needsLogin) {
         return [
-          const CareStateView(
+          CareStateView(
             icon: Icons.lock_outline,
             title: 'Masuk dulu, ya',
             message: 'Tugas perawatan tersimpan di akunmu. '
                 'Masuk untuk melihat dan mengelolanya.',
+            // Tanpa AuthProvider (test) tombol masuk tidak ditampilkan.
+            actionLabel:
+                context.read<AuthProvider?>() == null ? null : 'Masuk',
+            onAction: () => Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            ),
           ),
         ];
       }
