@@ -27,11 +27,19 @@ class CareTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = task.isCompleted;
+    final late = task.isOverdue && !done;
     final muted = done ? AppColors.inkMuted : AppColors.ink;
+    final look = _TypeLook.of(task.taskType);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
-      decoration: AppTheme.card(),
+      decoration: AppTheme.card(
+        color: late
+            ? const Color(0xFFFFF4F1)
+            : done
+                ? const Color(0xFFF7FBF3)
+                : AppColors.surface200,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -54,7 +62,16 @@ class CareTaskCard extends StatelessWidget {
                     ),
                   ),
           ),
-          const SizedBox(width: 4),
+          Container(
+            width: 40,
+            height: 40,
+            margin: const EdgeInsets.only(top: 2, right: 10),
+            decoration: BoxDecoration(
+              color: look.background,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(look.icon, size: 21, color: look.color),
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -62,8 +79,11 @@ class CareTaskCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    task.plantName.isEmpty ? task.taskTypeDisplay : task.plantName,
-                    style: AppTheme.heading(fontSize: 18, color: muted).copyWith(
+                    task.plantName.isEmpty
+                        ? task.taskTypeDisplay
+                        : task.plantName,
+                    style:
+                        AppTheme.heading(fontSize: 18, color: muted).copyWith(
                       decoration: done ? TextDecoration.lineThrough : null,
                     ),
                   ),
@@ -105,7 +125,8 @@ class CareTaskCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       task.notes,
-                      style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+                      style: AppTheme.body(
+                          fontSize: 13, color: AppColors.inkMuted),
                     ),
                   ],
                 ],
@@ -126,6 +147,38 @@ class CareTaskCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Ikon dan warna per jenis tugas, supaya daftar mudah dipindai.
+class _TypeLook {
+  const _TypeLook(this.icon, this.color, this.background);
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  static _TypeLook of(String type) {
+    switch (type) {
+      case 'fertilizing':
+        return const _TypeLook(
+            Icons.spa_outlined, Color(0xFF167A38), Color(0xFFE2F4E5));
+      case 'pruning':
+        return const _TypeLook(
+            Icons.content_cut, Color(0xFF9A4A12), Color(0xFFFDE5CB));
+      case 'repotting':
+        return const _TypeLook(
+            Icons.yard_outlined, Color(0xFF8A6A4A), Color(0xFFF4DCAA));
+      case 'harvesting':
+        return const _TypeLook(Icons.shopping_basket_outlined,
+            Color(0xFFB36A00), Color(0xFFFFE9BF));
+      case 'inspection':
+        return const _TypeLook(
+            Icons.search, Color(0xFF4C6853), Color(0xFFEAEFE2));
+      default:
+        return const _TypeLook(
+            Icons.water_drop_outlined, Color(0xFF1F6F99), Color(0xFFDCEDF3));
+    }
   }
 }
 

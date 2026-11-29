@@ -165,6 +165,10 @@ void main() {
   });
 
   testWidgets('controller yang disuntikkan tetap bekerja tanpa AuthProvider', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     final api = FakeApi((request) async {
       if (request.url.path == '/api/weather/') return jsonResponse(weatherJson());
       return jsonResponse(pageJson([taskJson()]));
