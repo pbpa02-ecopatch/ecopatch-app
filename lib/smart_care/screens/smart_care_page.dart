@@ -56,22 +56,36 @@ class _AuthReload extends StatefulWidget {
 
 class _AuthReloadState extends State<_AuthReload> {
   String? _lastToken;
+  String? _lastCity;
   bool _first = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final token = Provider.of<AuthProvider?>(context)?.token;
+    final auth = Provider.of<AuthProvider?>(context);
+    final token = auth?.token;
+    final city = auth?.user?.city;
     if (_first) {
       _first = false;
       _lastToken = token;
+      _lastCity = city;
       return;
     }
-    if (token == _lastToken) return;
+    final accountChanged = token != _lastToken;
+    final cityChanged = city != _lastCity;
     _lastToken = token;
+    _lastCity = city;
+    if (!accountChanged && !cityChanged) return;
     // Setelah frame ini selesai, supaya notifyListeners tidak terjadi saat build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<CareController>().init();
+      if (!mounted) return;
+      final controller = context.read<CareController>();
+      // Akun berganti: semuanya dimuat ulang. Hanya kota berubah: cuaca saja.
+      if (accountChanged) {
+        controller.init();
+      } else {
+        controller.loadWeather();
+      }
     });
   }
 
