@@ -1,0 +1,33 @@
+format_version: '11'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+# Pipeline utama: analyze, test, lalu build APK release.
+# APK muncul di tab "Artifacts" build Bitrise (Deploy to Bitrise.io).
+workflows:
+  primary:
+    steps:
+    - activate-ssh-key@4: {}
+    - git-clone@8: {}
+    - flutter-installer@0:
+        inputs:
+        - version: 3.47.9
+        - is_update: 'false'
+    - flutter-analyze@0:
+        inputs:
+        - project_location: "$BITRISE_SOURCE_DIR"
+    - flutter-test@1:
+        inputs:
+        - project_location: "$BITRISE_SOURCE_DIR"
+    - flutter-build@0:
+        inputs:
+        - project_location: "$BITRISE_SOURCE_DIR"
+        - platform: android
+        - android_output_type: apk
+    - deploy-to-bitrise-io@2: {}
+
+trigger_map:
+- push_branch: main
+  workflow: primary
+- pull_request_target_branch: main
+  workflow: primary
