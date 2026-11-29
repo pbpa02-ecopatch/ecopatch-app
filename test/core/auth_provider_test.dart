@@ -230,6 +230,78 @@ void main() {
     });
   });
 
+  group('updateProfile', () {
+    Future<Harness> loggedIn(
+      Future<http.Response> Function(http.Request) onPatch,
+    ) async {
+      final h = Harness((request) async {
+        if (request.method == 'PATCH') return onPatch(request);
+        return json(userJson());
+      }, saved: 'abc');
+      await h.auth.restore();
+      return h;
+    }
+
+    test('mengirim hanya field yang diubah dan memperbarui akun', () async {
+      final h = await loggedIn((_) async => json({
+            ...userJson(),
+            'city': 'Bandung',
+            'whatsapp': '6281234567890',
+            'instagram': 'kebunku',
+            'bio': 'Suka cabai',
+          }));
+
+      final result = await h.auth.updateProfile({'city': 'Bandung'});
+
+      final patch = h.requests.last;
+      expect(patch.method, 'PATCH');
+      expect(patch.url.path, '/api/auth/me/');
+      expect(patch.headers['Authorization'], 'Token abc');
+      expect(jsonDecode(patch.body), {'city': 'Bandung'});
+      expect(result.success, isTrue);
+      expect(h.auth.user?.city, 'Bandung');
+      expect(h.auth.user?.whatsapp, '6281234567890');
+      expect(h.auth.user?.instagram, 'kebunku');
+      expect(h.auth.user?.bio, 'Suka cabai');
+    });
+
+    test('error validasi dikembalikan per field dan akun tidak berubah', () async {
+      final h = await loggedIn((_) async => json({
+            'whatsapp': ['Nomor hanya boleh berisi angka.'],
+          }, 400));
+
+      final result = await h.auth.updateProfile({'whatsapp': 'abc'});
+
+      expect(result.success, isFalse);
+      expect(result.fields['whatsapp'], ['Nomor hanya boleh berisi angka.']);
+      expect(h.auth.user?.city, 'Depok');
+      expect(h.auth.isLoggedIn, isTrue);
+    });
+
+    test('401: token tidak berlaku lagi, pengguna dikeluarkan', () async {
+      final h = await loggedIn(
+        (_) async => json({'detail': 'Token tidak valid.'}, 401),
+      );
+
+      final result = await h.auth.updateProfile({'city': 'Bogor'});
+
+      expect(result.success, isFalse);
+      expect(h.auth.isLoggedIn, isFalse);
+      expect(h.auth.isBusy, isFalse);
+      expect(await h.store.read(), isNull);
+    });
+
+    test('jaringan gagal: pesan terbaca, tetap masuk', () async {
+      final h = await loggedIn((_) async => throw Exception('offline'));
+
+      final result = await h.auth.updateProfile({'city': 'Bogor'});
+
+      expect(result.message, contains('Tidak bisa terhubung'));
+      expect(h.auth.isLoggedIn, isTrue);
+      expect(h.auth.isBusy, isFalse);
+    });
+  });
+
   test('AuthUser.displayName memakai nama lengkap bila ada', () {
     final named = AuthUser.fromJson({...userJson(), 'first_name': 'Salwa', 'last_name': 'Putri'});
     expect(named.displayName, 'Salwa Putri');
