@@ -10,6 +10,9 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Form tambah atau ubah tugas. Mengembalikan `true` lewat `Navigator.pop`
 /// bila data tersimpan, supaya pemanggil memuat ulang daftar.
+///
+/// Tanaman dipilih dari My EcoPatch (`care-tasks/plants/`); nama tanaman dan
+/// penanda outdoor diisi server dari tanaman yang dipilih.
 class CareTaskFormPage extends StatefulWidget {
   const CareTaskFormPage({
     super.key,
@@ -32,11 +35,14 @@ class CareTaskFormPage extends StatefulWidget {
 
 class _CareTaskFormPageState extends State<CareTaskFormPage> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _plantController;
   late final TextEditingController _notesController;
   late String _taskType;
   late DateTime _dueDate;
-  late bool _isOutdoor;
+  int? _plantId;
+
+  List<CarePlant> _plants = const [];
+  bool _plantsLoading = true;
+  String? _plantsError;
 
   bool _saving = false;
   String? _formError;
@@ -44,32 +50,87 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
 
   bool get _isEdit => widget.task != null;
 
+  /// Tugas lama yang belum tertaut ke tanaman boleh tetap tanpa tanaman.
+  bool get _plantOptional => _isEdit && widget.task!.patchPlant == null;
+
   @override
   void initState() {
     super.initState();
     final task = widget.task;
-    _plantController = TextEditingController(text: task?.plantName ?? '');
     _notesController = TextEditingController(text: task?.notes ?? '');
     _taskType = task?.taskType ?? CareTaskType.all.first.value;
-    _isOutdoor = task?.isOutdoor ?? true;
-    final fallback = widget.initialDate ?? DateTime.now();
-    final base = task?.dueDate ?? fallback;
+    _plantId = task?.patchPlant;
+    final base = task?.dueDate ?? widget.initialDate ?? DateTime.now();
     _dueDate = DateTime(base.year, base.month, base.day);
+    _loadPlants();
   }
 
   @override
   void dispose() {
-    _plantController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadPlants() async {
+    setState(() {
+      _plantsLoading = true;
+      _plantsError = null;
+    });
+    try {
+      final plants = await widget.service.fetchPlants();
+      if (!mounted) return;
+      setState(() {
+        _plants = _withCurrentPlant(plants);
+        _plantsLoading = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _plantsError = error.message;
+        _plantsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _plantsError = 'Tidak bisa memuat daftar tanaman.';
+        _plantsLoading = false;
+      });
+    }
+  }
+
+  /// Tanaman dari tugas yang diubah tetap bisa dipilih walau statusnya di My
+  /// EcoPatch sudah berpindah dan server tidak lagi mendaftarkannya.
+  List<CarePlant> _withCurrentPlant(List<CarePlant> plants) {
+    final task = widget.task;
+    final id = task?.patchPlant;
+    if (task == null || id == null || plants.any((p) => p.id == id)) {
+      return plants;
+    }
+    return [
+      CarePlant(
+        id: id,
+        name: task.plantName,
+        place: task.patchName,
+        isOutdoor: task.isOutdoor,
+      ),
+      ...plants,
+    ];
+  }
+
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var first = today.subtract(const Duration(days: careDateWindowDays));
+    var last = today.add(const Duration(days: careDateWindowDays));
+    // Tanggal tugas lama di luar jendela tetap harus bisa ditampilkan.
+    if (_dueDate.isBefore(first)) first = _dueDate;
+    if (_dueDate.isAfter(last)) last = _dueDate;
+
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
+      firstDate: first,
+      lastDate: last,
     );
     if (picked == null || !mounted) return;
     setState(() => _dueDate = picked);
@@ -89,18 +150,16 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       if (_isEdit) {
         await widget.service.updateTask(
           widget.task!.id,
-          plantName: _plantController.text,
+          patchPlant: _plantId,
           taskType: _taskType,
           dueDate: _dueDate,
-          isOutdoor: _isOutdoor,
           notes: _notesController.text,
         );
       } else {
         await widget.service.createTask(
-          plantName: _plantController.text,
+          patchPlant: _plantId!,
           taskType: _taskType,
           dueDate: _dueDate,
-          isOutdoor: _isOutdoor,
           notes: _notesController.text,
         );
       }
@@ -128,9 +187,74 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
     return messages == null || messages.isEmpty ? null : messages.join('\n');
   }
 
+  Widget _plantField() {
+    if (_plantsLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_plantsError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _plantsError!,
+            key: const Key('plants-error'),
+            style: AppTheme.body(color: AppColors.danger),
+          ),
+          TextButton(
+            key: const Key('plants-retry'),
+            onPressed: _loadPlants,
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      );
+    }
+
+    if (_plants.isEmpty && !_plantOptional) {
+      return Container(
+        key: const Key('plants-empty'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface300,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          'Belum ada tanaman yang sedang ditanam. Tambahkan tanaman di '
+          'My EcoPatch dulu (status Ditanam atau Tumbuh), lalu buat tugasnya di sini.',
+          style: AppTheme.body(fontSize: 13),
+        ),
+      );
+    }
+
+    return DropdownButtonFormField<int>(
+      key: const Key('field-plant'),
+      initialValue: _plants.any((p) => p.id == _plantId) ? _plantId : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Tanaman',
+        errorText: _serverError('patch_plant'),
+      ),
+      hint: const Text('Pilih tanaman'),
+      items: [
+        for (final plant in _plants)
+          DropdownMenuItem(value: plant.id, child: Text(plant.label)),
+      ],
+      onChanged: _saving ? null : (value) => setState(() => _plantId = value),
+      validator: (value) =>
+          value == null && !_plantOptional ? 'Pilih tanamannya dulu.' : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final types = CareTaskType.withCurrent(widget.task);
+    final canSubmit = !_saving &&
+        !_plantsLoading &&
+        _plantsError == null &&
+        (_plants.isNotEmpty || _plantOptional);
 
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Ubah tugas' : 'Tugas baru')),
@@ -140,20 +264,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
             children: [
-              TextFormField(
-                key: const Key('field-plant'),
-                controller: _plantController,
-                enabled: !_saving,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'Nama tanaman',
-                  hintText: 'Contoh: Cabai rawit',
-                  errorText: _serverError('plant_name'),
-                ),
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Nama tanaman wajib diisi.'
-                    : null,
-              ),
+              _plantField(),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 key: const Key('field-type'),
@@ -180,6 +291,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                 child: InputDecorator(
                   decoration: InputDecoration(
                     labelText: 'Tanggal',
+                    helperText: 'Maksimal $careDateWindowDays hari dari hari ini.',
                     suffixIcon: const Icon(Icons.calendar_today_outlined),
                     errorText: _serverError('due_date'),
                   ),
@@ -189,43 +301,31 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                key: const Key('field-outdoor'),
-                contentPadding: EdgeInsets.zero,
-                title: Text('Tanaman outdoor', style: AppTheme.body()),
-                subtitle: Text(
-                  'Saran cuaca hanya berlaku untuk tanaman di luar ruangan.',
-                  style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
-                ),
-                value: _isOutdoor,
-                onChanged:
-                    _saving ? null : (value) => setState(() => _isOutdoor = value),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               TextFormField(
                 key: const Key('field-notes'),
                 controller: _notesController,
                 enabled: !_saving,
                 minLines: 2,
                 maxLines: 4,
+                maxLength: 500,
                 decoration: InputDecoration(
                   labelText: 'Catatan (opsional)',
                   errorText: _serverError('notes'),
                 ),
               ),
               if (_formError != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 Text(
                   _formError!,
                   key: const Key('form-error'),
                   style: AppTheme.body(color: AppColors.danger),
                 ),
               ],
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               FilledButton(
                 key: const Key('submit'),
-                onPressed: _saving ? null : _submit,
+                onPressed: canSubmit ? _submit : null,
                 child: _saving
                     ? const SizedBox(
                         width: 20,

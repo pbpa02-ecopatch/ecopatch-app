@@ -82,6 +82,12 @@ class CareTaskCard extends StatelessWidget {
                         color: AppColors.surface300,
                         textColor: AppColors.ink,
                       ),
+                      if (task.patchName.isNotEmpty)
+                        _Pill(
+                          label: task.patchName,
+                          color: AppColors.surface100,
+                          textColor: AppColors.inkMuted,
+                        ),
                       _Pill(
                         label: task.isOutdoor ? 'Outdoor' : 'Indoor',
                         color: AppColors.surface100,

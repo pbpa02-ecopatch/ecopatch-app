@@ -3,7 +3,13 @@ import 'dart:convert';
 /// Model Dart untuk representasi tugas perawatan dari REST API DRF (`/smart-care/api/care-tasks/`).
 class CareTaskEntry {
   final int id;
+
+  /// Id tanaman di My EcoPatch. Null untuk tugas lama yang belum tertaut.
+  final int? patchPlant;
   final String plantName;
+
+  /// Nama EcoPatch tempat tanaman berada (kosong bila tugas belum tertaut).
+  final String patchName;
   final String taskType;
   final String taskTypeDisplay;
   final DateTime dueDate;
@@ -18,7 +24,9 @@ class CareTaskEntry {
 
   CareTaskEntry({
     required this.id,
+    this.patchPlant,
     required this.plantName,
+    this.patchName = '',
     required this.taskType,
     required this.taskTypeDisplay,
     required this.dueDate,
@@ -37,7 +45,9 @@ class CareTaskEntry {
   factory CareTaskEntry.fromJson(Map<String, dynamic> json) {
     return CareTaskEntry(
       id: json['id'] as int,
+      patchPlant: json['patch_plant'] as int?,
       plantName: json['plant_name'] as String? ?? '',
+      patchName: json['patch_name'] as String? ?? '',
       taskType: json['task_type'] as String? ?? 'watering',
       taskTypeDisplay: json['task_type_display'] as String? ?? 'Penyiraman',
       dueDate: DateTime.parse(json['due_date'] as String),
@@ -59,6 +69,7 @@ class CareTaskEntry {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'patch_plant': patchPlant,
       'plant_name': plantName,
       'task_type': taskType,
       'due_date': "${dueDate.year.toString().padLeft(4, '0')}-${dueDate.month.toString().padLeft(2, '0')}-${dueDate.day.toString().padLeft(2, '0')}",

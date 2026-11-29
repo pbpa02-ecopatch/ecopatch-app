@@ -60,31 +60,45 @@ class CareService {
     return CareTaskPage.fromJson(json);
   }
 
+  /// Tanaman milik user yang bisa diberi tugas, untuk pilihan di form.
+  Future<List<CarePlant>> fetchPlants() async {
+    // ApiClient membungkus respons berupa list menjadi `{results: [...]}`.
+    final json = await _client.getJson('${_path}plants/');
+    final raw = json['results'];
+    return raw is List
+        ? raw
+            .map((e) => CarePlant.fromJson(e as Map<String, dynamic>))
+            .toList()
+        : const [];
+  }
+
+  /// Nama tanaman dan penanda outdoor disalin server dari tanaman yang
+  /// dipilih, jadi hanya id tanaman yang dikirim.
   Future<CareTaskEntry> createTask({
-    required String plantName,
+    required int patchPlant,
     required String taskType,
     required DateTime dueDate,
-    required bool isOutdoor,
     String notes = '',
   }) async {
     final json = await _client.postJson(
       _path,
-      _body(plantName, taskType, dueDate, isOutdoor, notes),
+      _body(patchPlant, taskType, dueDate, notes),
     );
     return CareTaskEntry.fromJson(json);
   }
 
+  /// [patchPlant] null berarti tugas lama yang belum tertaut ke tanaman dan
+  /// tetap begitu; server tidak mengubah tautannya.
   Future<CareTaskEntry> updateTask(
     int id, {
-    required String plantName,
+    int? patchPlant,
     required String taskType,
     required DateTime dueDate,
-    required bool isOutdoor,
     String notes = '',
   }) async {
     final json = await _client.patchJson(
       '$_path$id/',
-      _body(plantName, taskType, dueDate, isOutdoor, notes),
+      _body(patchPlant, taskType, dueDate, notes),
     );
     return CareTaskEntry.fromJson(json);
   }
@@ -97,8 +111,8 @@ class CareService {
   Future<CareTaskEntry> undoTask(int id) async =>
       CareTaskEntry.fromJson(await _client.postJson('$_path$id/undo/', {}));
 
-  /// Cuaca 7 hari dan saran. Server membaca kota dari profil bila [city]
-  /// kosong, dan menjawab `503` saat Open-Meteo tidak tersedia.
+  /// Cuaca 7 hari dan saran. Server membaca kota dari profil; [city] hanya
+  /// diterima bila kota itu didukung. Menjawab `503` saat Open-Meteo gagal.
   Future<WeatherForecast> fetchWeather({String? city}) async {
     final json = await _client.getJson(
       '/weather/',
@@ -110,17 +124,15 @@ class CareService {
   }
 
   Map<String, dynamic> _body(
-    String plantName,
+    int? patchPlant,
     String taskType,
     DateTime dueDate,
-    bool isOutdoor,
     String notes,
   ) =>
       {
-        'plant_name': plantName.trim(),
+        if (patchPlant != null) 'patch_plant': patchPlant,
         'task_type': taskType,
         'due_date': formatApiDate(dueDate),
-        'is_outdoor': isOutdoor,
         'notes': notes.trim(),
       };
 }
