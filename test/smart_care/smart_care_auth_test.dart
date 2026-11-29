@@ -112,6 +112,58 @@ void main() {
     expect(find.text('Masuk dulu, ya'), findsOneWidget);
   });
 
+  testWidgets('ganti kota di profil hanya memuat ulang cuaca', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final calls = <String>[];
+    var city = 'Depok';
+    final shared = ApiClient(
+      baseUrl: 'http://x/api',
+      client: MockClient((request) async {
+        final path = request.url.path;
+        calls.add('${request.method} $path');
+        if (path == '/api/auth/me/') {
+          return jsonResponse({
+            'id': 1,
+            'username': 'salwa',
+            'email': '',
+            'is_staff': false,
+            'city': city,
+          });
+        }
+        if (path == '/api/weather/') {
+          return jsonResponse({...weatherJson(), 'city': city});
+        }
+        return jsonResponse(pageJson([taskJson()]));
+      }),
+    );
+    final auth = AuthProvider(client: shared, store: MemoryTokenStore('abc'));
+    await auth.restore();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: SmartCarePage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cuaca di Depok'), findsOneWidget);
+    calls.clear();
+
+    city = 'Bandung';
+    await auth.updateProfile({'city': 'Bandung'});
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cuaca di Bandung'), findsOneWidget);
+    expect(calls, contains('GET /api/weather/'));
+    expect(calls.where((c) => c == 'GET /api/care-tasks/'), isEmpty);
+  });
+
   testWidgets('controller yang disuntikkan tetap bekerja tanpa AuthProvider', (tester) async {
     final api = FakeApi((request) async {
       if (request.url.path == '/api/weather/') return jsonResponse(weatherJson());

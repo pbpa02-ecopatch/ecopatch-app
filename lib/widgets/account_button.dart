@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/screens/login_screen.dart';
+import 'package:ecopatch_app/screens/profile_screen.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -134,6 +135,26 @@ class _AccountSheet extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                key: const Key('edit-profile'),
+                onPressed: () {
+                  final navigator = Navigator.of(context);
+                  navigator.pop(); // tutup menu akun
+                  navigator.push<bool>(
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brand300,
+                  foregroundColor: AppColors.sideActiveEdge,
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Ubah profil'),
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
