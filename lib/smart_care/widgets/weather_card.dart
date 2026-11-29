@@ -13,8 +13,11 @@ class WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = forecast.today;
     final advice = forecast.advice;
+    final temperature = forecast.temperature;
+    final humidity = forecast.humidity;
+    final rain = forecast.rainProbability;
+    final rainMm = forecast.rainMm;
 
     return Container(
       key: const Key('weather-card'),
@@ -29,17 +32,35 @@ class WeatherCard extends StatelessWidget {
                   color: AppColors.accentMango, size: 22),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  forecast.city.isEmpty
-                      ? 'Cuaca hari ini'
-                      : 'Cuaca di ${forecast.city}',
-                  style: AppTheme.heading(fontSize: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      forecast.city.isEmpty
+                          ? 'Cuaca hari ini'
+                          : 'Cuaca di ${forecast.city}',
+                      style: AppTheme.heading(fontSize: 18),
+                    ),
+                    if (forecast.condition.isNotEmpty)
+                      Text(
+                        forecast.condition,
+                        style: AppTheme.body(
+                          fontSize: 12.5,
+                          color: AppColors.inkMuted,
+                          height: 1.3,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              Text(
-                '${CareFormat.number(today.temperature)}°C',
-                style: AppTheme.heading(fontSize: 26, fontWeight: FontWeight.w800),
-              ),
+              if (temperature != null)
+                Text(
+                  '${CareFormat.number(temperature)}°C',
+                  style: AppTheme.heading(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -47,21 +68,24 @@ class WeatherCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _Stat(
-                icon: Icons.water_drop_outlined,
-                label: 'Lembap ${CareFormat.number(today.humidity)}%',
-              ),
-              _Stat(
-                icon: Icons.umbrella_outlined,
-                label: 'Hujan ${CareFormat.number(today.rainProbability)}%',
-              ),
-              _Stat(
-                icon: Icons.grain,
-                label: '${CareFormat.number(today.precipitation)} mm',
-              ),
+              if (humidity != null)
+                _Stat(
+                  icon: Icons.water_drop_outlined,
+                  label: 'Lembap ${CareFormat.number(humidity)}%',
+                ),
+              if (rain != null)
+                _Stat(
+                  icon: Icons.umbrella_outlined,
+                  label: 'Hujan ${CareFormat.number(rain)}%',
+                ),
+              if (rainMm != null)
+                _Stat(
+                  icon: Icons.grain,
+                  label: '${CareFormat.number(rainMm)} mm',
+                ),
             ],
           ),
-          if (advice.title.isNotEmpty || advice.message.isNotEmpty) ...[
+          if (advice.pill.isNotEmpty || advice.message.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
@@ -73,9 +97,9 @@ class WeatherCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (advice.title.isNotEmpty)
+                  if (advice.pill.isNotEmpty)
                     Text(
-                      advice.title,
+                      advice.pill,
                       style: AppTheme.body(
                         fontWeight: FontWeight.w700,
                         color: AppColors.sideActiveEdge,
@@ -84,10 +108,7 @@ class WeatherCard extends StatelessWidget {
                   if (advice.message.isNotEmpty)
                     Text(
                       advice.message,
-                      style: AppTheme.body(
-                        fontSize: 13,
-                        color: AppColors.ink,
-                      ),
+                      style: AppTheme.body(fontSize: 13, color: AppColors.ink),
                     ),
                 ],
               ),
@@ -153,8 +174,7 @@ class _DayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rain = day.rainProbability;
-    final max = day.tempMax;
-    final min = day.tempMin;
+    final max = day.temperatureMax;
 
     // Tiap baris dibungkus FittedBox supaya teks mengecil, bukan overflow,
     // saat font sistem lebih besar atau angkanya panjang.
@@ -164,10 +184,11 @@ class _DayTile extends StatelessWidget {
         );
 
     return Container(
+      key: Key('day-${day.date.day}-${day.date.month}'),
       width: 72,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface100,
+        color: day.rainy ? AppColors.accentSky.withValues(alpha: 0.12) : AppColors.surface100,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
@@ -184,9 +205,7 @@ class _DayTile extends StatelessWidget {
           ),
           if (max != null)
             line(
-              min != null
-                  ? '${CareFormat.number(max)}°/${CareFormat.number(min)}°'
-                  : '${CareFormat.number(max)}°',
+              '${CareFormat.number(max)}°',
               AppTheme.body(
                 fontSize: 11.5,
                 color: AppColors.inkMuted,
@@ -200,6 +219,15 @@ class _DayTile extends StatelessWidget {
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accentSky,
+                height: 1.3,
+              ),
+            ),
+          if (day.label.isNotEmpty)
+            line(
+              day.label,
+              AppTheme.body(
+                fontSize: 10.5,
+                color: AppColors.inkMuted,
                 height: 1.3,
               ),
             ),

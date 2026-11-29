@@ -201,13 +201,21 @@ void main() {
   });
 
   group('form', () {
+    /// [plants] bawaannya dua tanaman; [plantsFail] membuat endpoint-nya 500.
     Future<FakeApi> openForm(
       WidgetTester tester,
-      Future<http.Response> Function(Map<String, dynamic> body) onPost,
-    ) async {
+      Future<http.Response> Function(Map<String, dynamic> body) onPost, {
+      List<Map<String, dynamic>>? plants,
+      bool plantsFail = false,
+    }) async {
       final api = FakeApi((request) async {
         if (request.url.path == '/api/weather/') {
           return jsonResponse(weatherJson());
+        }
+        if (request.url.path == '/api/care-tasks/plants/') {
+          return plantsFail
+              ? jsonResponse({'detail': 'Gagal memuat.'}, 500)
+              : jsonResponse(plants ?? plantsJson());
         }
         if (request.method == 'POST') {
           return onPost(jsonDecode(request.body) as Map<String, dynamic>);
@@ -220,29 +228,61 @@ void main() {
       return api;
     }
 
-    testWidgets('nama tanaman kosong ditolak di klien', (tester) async {
+    Future<void> choosePlant(WidgetTester tester, String label) async {
+      await tester.tap(find.byKey(const Key('field-plant')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tanaman belum dipilih ditolak di klien', (tester) async {
       final api = await openForm(tester, (_) async => jsonResponse({}, 201));
 
       await tester.tap(find.byKey(const Key('submit')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Nama tanaman wajib diisi.'), findsOneWidget);
+      expect(find.text('Pilih tanamannya dulu.'), findsOneWidget);
       expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
+    });
+
+    testWidgets('belum punya tanaman: form menjelaskan dan tombol simpan mati',
+        (tester) async {
+      await openForm(tester, (_) async => jsonResponse({}, 201), plants: []);
+
+      expect(find.byKey(const Key('plants-empty')), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('submit'))).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('gagal memuat tanaman bisa dicoba lagi', (tester) async {
+      await openForm(tester, (_) async => jsonResponse({}, 201),
+          plantsFail: true);
+      expect(find.byKey(const Key('plants-error')), findsOneWidget);
+      expect(find.text('Gagal memuat.'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('submit'))).onPressed,
+        isNull,
+      );
     });
 
     testWidgets('error 400 dari server tampil di bawah field', (tester) async {
       await openForm(
         tester,
         (_) async => jsonResponse({
-          'due_date': ['Tanggal tidak valid.'],
+          'due_date': ['Tanggal harus dalam rentang 30 hari dari hari ini.'],
         }, 400),
       );
 
-      await tester.enterText(find.byKey(const Key('field-plant')), 'Mint');
+      await choosePlant(tester, 'Cabai (Balkon)');
       await tester.tap(find.byKey(const Key('submit')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tanggal tidak valid.'), findsOneWidget);
+      expect(
+        find.text('Tanggal harus dalam rentang 30 hari dari hari ini.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('simpan berhasil menutup form dan memuat ulang daftar',
@@ -253,13 +293,14 @@ void main() {
         return jsonResponse(taskJson(id: 5, plant: 'Mint'), 201);
       });
 
-      await tester.enterText(find.byKey(const Key('field-plant')), 'Mint');
+      await choosePlant(tester, 'Mint (Kamar)');
       await tester.tap(find.byKey(const Key('submit')));
       await tester.pumpAndSettle();
 
-      expect(sent?['plant_name'], 'Mint');
+      expect(sent?['patch_plant'], 4);
       expect(sent?['task_type'], 'watering');
       expect(sent?['due_date'], '2026-11-29');
+      expect(sent?.containsKey('plant_name'), isFalse);
       expect(find.byKey(const Key('submit')), findsNothing);
       final listCalls = api.requests
           .where((r) => r.method == 'GET' && r.url.path == '/api/care-tasks/');

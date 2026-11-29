@@ -18,7 +18,9 @@ Map<String, dynamic> taskJson({
 }) =>
     {
       'id': id,
+      'patch_plant': 3,
       'plant_name': plant,
+      'patch_name': 'Balkon',
       'task_type': type,
       'task_type_display': typeDisplay,
       'due_date': due,
@@ -41,27 +43,42 @@ Map<String, dynamic> pageJson(List<Map<String, dynamic>> tasks,
       'results': tasks,
     };
 
+/// Bentuk asli `weather_payload()` di repo Django (`smart_care/weather.py`).
 Map<String, dynamic> weatherJson() => {
+      'available': true,
       'city': 'Depok',
-      'today': {
-        'temperature': 29,
-        'humidity': 78,
-        'rain_probability': 80,
-        'precipitation': 8.0,
+      'condition': 'Hujan',
+      'temperature': 29,
+      'humidity': 78,
+      'precipitation': 1.2,
+      'rain_probability': 80,
+      'rain_mm': 8.0,
+      'temperature_max': 31,
+      'ambient': 'rain',
+      'recommendation': {
+        'tone': 'rain',
+        'pill': 'Hujan cukup deras',
+        'message': 'Sekitar 8 mm hari ini. Tanaman outdoor mungkin tidak perlu disiram.',
       },
-      'advice': {
-        'title': 'Hujan cukup deras',
-        'message': 'Tanaman outdoor mungkin tidak perlu disiram.',
-      },
+      'hints': {'watering': 'Cek tanah dulu.'},
       'daily': [
         {
           'date': '2026-11-29',
-          'temp_max': 31,
-          'temp_min': 24,
           'rain_probability': 80,
+          'rain_mm': 8.0,
+          'temperature_max': 31,
+          'rainy': true,
+          'outlook': {'sky': 'rain', 'label': 'Hujan', 'icon': 'rain'},
+          'recommendation': {'tone': 'rain', 'pill': 'Hujan', 'message': ''},
+          'hints': {},
         },
       ],
     };
+
+List<Map<String, dynamic>> plantsJson() => [
+      {'id': 3, 'name': 'Cabai', 'place': 'Balkon', 'is_outdoor': true},
+      {'id': 4, 'name': 'Mint', 'place': 'Kamar', 'is_outdoor': false},
+    ];
 
 http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
       jsonEncode(body),

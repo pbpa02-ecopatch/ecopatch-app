@@ -20,9 +20,8 @@ enum CareStatusFilter {
 
 /// Pilihan jenis tugas di form.
 ///
-/// Nilai `value` harus sama dengan `TASK_TYPE_CHOICES` di model `CareTask`
-/// repo Django. Label tugas yang sudah ada tetap memakai `task_type_display`
-/// dari server, jadi daftar ini hanya memengaruhi dropdown form.
+/// Nilainya sama dengan `CareTask.TaskType` di repo Django. Label tugas yang
+/// sudah ada tetap memakai `task_type_display` dari server.
 class CareTaskType {
   const CareTaskType(this.value, this.label);
 
@@ -33,8 +32,9 @@ class CareTaskType {
     CareTaskType('watering', 'Penyiraman'),
     CareTaskType('fertilizing', 'Pemupukan'),
     CareTaskType('pruning', 'Pemangkasan'),
-    CareTaskType('pest_control', 'Pengendalian hama'),
-    CareTaskType('other', 'Lainnya'),
+    CareTaskType('repotting', 'Ganti pot'),
+    CareTaskType('harvesting', 'Panen'),
+    CareTaskType('inspection', 'Pemeriksaan'),
   ];
 
   /// Jenis untuk tugas yang sedang diubah. Bila server memakai nilai yang
@@ -48,8 +48,38 @@ class CareTaskType {
   }
 }
 
+/// Tanaman di My EcoPatch yang bisa diberi tugas (`GET /api/care-tasks/plants/`).
+class CarePlant {
+  const CarePlant({
+    required this.id,
+    required this.name,
+    required this.place,
+    required this.isOutdoor,
+  });
+
+  final int id;
+  final String name;
+
+  /// Nama EcoPatch tempat tanaman ini berada.
+  final String place;
+  final bool isOutdoor;
+
+  /// `Cabai (Balkon)`, supaya tanaman sama di dua tempat tetap bisa dibedakan.
+  String get label => place.isEmpty ? name : '$name ($place)';
+
+  factory CarePlant.fromJson(Map<String, dynamic> json) => CarePlant(
+        id: json['id'] as int,
+        name: json['name'] as String? ?? '',
+        place: json['place'] as String? ?? '',
+        isOutdoor: json['is_outdoor'] as bool? ?? true,
+      );
+}
+
 /// Tanggal dalam format `YYYY-MM-DD` untuk query dan body API.
 String formatApiDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
+
+/// Server hanya menerima tanggal tugas dalam jendela ini dari hari ini.
+const int careDateWindowDays = 30;
