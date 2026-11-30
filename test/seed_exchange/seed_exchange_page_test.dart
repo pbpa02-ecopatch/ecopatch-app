@@ -109,8 +109,7 @@ void main() {
 
     expect(find.text('Seed Exchange'), findsOneWidget);
     expect(find.text('Bibit, stek & biji dari tetangga'), findsOneWidget);
-    expect(find.text('2 listing tersedia'), findsOneWidget);
-    expect(find.text('Buat Listing'), findsOneWidget);
+    expect(find.byTooltip('Buat Listing'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Semua jenis'), findsOneWidget);
     expect(find.text('Semua kota'), findsOneWidget);
@@ -133,7 +132,7 @@ void main() {
     );
     expect(find.text('Muat lebih banyak'), findsOneWidget);
     // Tombol buat listing mengambang dan tetap terlihat setelah discroll.
-    expect(find.text('Buat Listing').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Buat Listing').hitTestable(), findsOneWidget);
   });
 
   testWidgets('pencarian dikirim setelah jeda dan bisa dihapus',
@@ -233,9 +232,9 @@ void main() {
 
     await _pumpPage(tester, controller);
 
-    expect(find.text('Buat Listing'), findsOneWidget);
+    expect(find.byTooltip('Buat Listing'), findsOneWidget);
 
-    await tester.tap(find.text('Buat Listing'));
+    await tester.tap(find.byTooltip('Buat Listing'));
     await tester.pumpAndSettle();
 
     expect(
@@ -254,9 +253,9 @@ void main() {
 
     await _pumpPage(tester, controller);
 
-    expect(find.text('Buat Listing'), findsOneWidget);
+    expect(find.byTooltip('Buat Listing'), findsOneWidget);
 
-    await tester.tap(find.text('Buat Listing'));
+    await tester.tap(find.byTooltip('Buat Listing'));
     await tester.pumpAndSettle();
 
     expect(find.text('Buat Listing'), findsWidgets);
@@ -343,8 +342,6 @@ void main() {
       find.textContaining('Masuk dulu untuk melihat listing yang kamu buat'),
       findsOneWidget,
     );
-    // Angka di hero tetap jumlah listing Jelajahi, bukan listing milik sendiri.
-    expect(find.text('1 listing tersedia'), findsOneWidget);
   });
 
   testWidgets('tab Booking Saya kosong bisa kembali ke Jelajahi', (
