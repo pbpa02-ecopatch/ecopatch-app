@@ -132,6 +132,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Muat lebih banyak'), findsOneWidget);
+    // Tombol buat listing mengambang dan tetap terlihat setelah discroll.
+    expect(find.text('Buat Listing').hitTestable(), findsOneWidget);
   });
 
   testWidgets('pencarian dikirim setelah jeda dan bisa dihapus',
