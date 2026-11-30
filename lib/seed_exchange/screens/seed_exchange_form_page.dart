@@ -484,7 +484,7 @@ class _DropdownField extends StatelessWidget {
     );
 
     return DropdownButtonFormField<String>(
-      initialValue: value,
+      value: value,
       isExpanded: true,
       style: AppTheme.body(fontSize: 14),
       icon: const Icon(

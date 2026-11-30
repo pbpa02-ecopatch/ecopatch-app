@@ -385,7 +385,7 @@ class _Header extends StatelessWidget {
                         height: 46,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
+                          color: Colors.white.withOpacity(0.18),
                           shape: BoxShape.circle,
                         ),
                         child: const ModuleIcon(
@@ -415,7 +415,7 @@ class _Header extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: AppTheme.body(
                                 fontSize: 12.5,
-                                color: Colors.white.withValues(alpha: 0.88),
+                                color: Colors.white.withOpacity(0.88),
                               ),
                             ),
                           ],
@@ -445,7 +445,7 @@ class _HeroBubble extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: opacity),
+        color: Colors.white.withOpacity(opacity),
         shape: BoxShape.circle,
       ),
     );
@@ -644,7 +644,7 @@ class _TabButton extends StatelessWidget {
             boxShadow: active
                 ? [
                     BoxShadow(
-                      color: AppColors.brand600.withValues(alpha: 0.24),
+                      color: AppColors.brand600.withOpacity(0.24),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -673,7 +673,7 @@ class _TabButton extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
                     color: active
-                        ? Colors.white.withValues(alpha: 0.22)
+                        ? Colors.white.withOpacity(0.22)
                         : AppColors.surface300,
                     borderRadius: BorderRadius.circular(999),
                   ),

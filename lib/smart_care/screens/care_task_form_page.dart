@@ -231,7 +231,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
 
     return DropdownButtonFormField<int>(
       key: const Key('field-plant'),
-      initialValue: _plants.any((p) => p.id == _plantId) ? _plantId : null,
+      value: _plants.any((p) => p.id == _plantId) ? _plantId : null,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: 'Tanaman',
@@ -268,7 +268,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 key: const Key('field-type'),
-                initialValue: _taskType,
+                value: _taskType,
                 decoration: InputDecoration(
                   labelText: 'Jenis tugas',
                   errorText: _serverError('task_type'),

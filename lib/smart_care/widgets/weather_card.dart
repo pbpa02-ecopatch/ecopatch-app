@@ -111,7 +111,7 @@ class WeatherCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.75),
+                  color: Colors.white.withOpacity(0.75),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(sky.icon, color: sky.iconColor, size: 30),
@@ -178,10 +178,10 @@ class WeatherCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.86),
+                color: Colors.white.withOpacity(0.86),
                 borderRadius: BorderRadius.circular(20),
                 border:
-                    Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+                    Border.all(color: AppColors.border.withOpacity(0.7)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +247,7 @@ class _Stat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.7),
+        color: Colors.white.withOpacity(0.7),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -291,11 +291,11 @@ class _DayTile extends StatelessWidget {
       width: 72,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: day.rainy ? 0.9 : 0.72),
+        color: Colors.white.withOpacity(day.rainy ? 0.9 : 0.72),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: day.rainy
-              ? AppColors.accentSky.withValues(alpha: 0.6)
+              ? AppColors.accentSky.withOpacity(0.6)
               : Colors.white,
         ),
       ),
