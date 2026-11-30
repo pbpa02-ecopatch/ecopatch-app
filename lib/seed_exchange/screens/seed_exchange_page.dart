@@ -410,10 +410,15 @@ class _Header extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Container(
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 6,
@@ -434,45 +439,38 @@ class _Header extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  total > 0
-                                      ? '$total listing tersedia'
-                                      : 'Belum ada listing',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.body(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
+                              Text(
+                                total > 0
+                                    ? '$total listing tersedia'
+                                    : 'Belum ada listing',
+                                style: AppTheme.body(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: onCreate,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.brand600,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 9,
+                        FilledButton.icon(
+                          onPressed: onCreate,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.brand600,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            minimumSize: const Size(0, 38),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                            textStyle: AppTheme.body(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          minimumSize: const Size(0, 38),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          textStyle: AppTheme.body(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          icon: const Icon(Icons.add, size: 17),
+                          label: const Text('Buat Listing'),
                         ),
-                        icon: const Icon(Icons.add, size: 17),
-                        label: const Text('Buat Listing'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
