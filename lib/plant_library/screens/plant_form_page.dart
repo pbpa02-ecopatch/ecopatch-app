@@ -30,8 +30,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _scientificController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _careTipsController;
-  late final TextEditingController _harvestDaysController;
   late final TextEditingController _imageUrlController;
 
   late String _category;
@@ -53,10 +51,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
     _scientificController =
         TextEditingController(text: p?.scientificName ?? '');
     _descriptionController = TextEditingController(text: p?.description ?? '');
-    _careTipsController = TextEditingController(text: p?.careTips ?? '');
-    _harvestDaysController = TextEditingController(
-      text: p?.harvestDays != null ? '${p!.harvestDays}' : '',
-    );
     _imageUrlController = TextEditingController(text: p?.imageUrl ?? '');
 
     _category = _validOrDefault(
@@ -76,7 +70,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
       PlantOptions.indoorOutdoors,
     );
     _space = _validOrDefault(
-      p?.space,
+      p?.spaceRequirement,
       PlantOptions.spaces,
     );
     _watering = _validOrDefault(
@@ -97,8 +91,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
     _nameController.dispose();
     _scientificController.dispose();
     _descriptionController.dispose();
-    _careTipsController.dispose();
-    _harvestDaysController.dispose();
     _imageUrlController.dispose();
     super.dispose();
   }
@@ -118,10 +110,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final harvestText = _harvestDaysController.text.trim();
-    final harvestDays =
-        harvestText.isEmpty ? null : int.tryParse(harvestText);
-
     final payload = <String, dynamic>{
       'name': _nameController.text.trim(),
       'scientific_name': _scientificController.text.trim(),
@@ -129,12 +117,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
       'sunlight': _sunlight,
       'difficulty': _difficulty,
       'indoor_outdoor': _indoorOutdoor,
-      'space': _space,
+      'space_requirement': _space,
       'watering': _watering,
       'description': _descriptionController.text.trim(),
-      if (_careTipsController.text.trim().isNotEmpty)
-        'care_tips': _careTipsController.text.trim(),
-      if (harvestDays != null) 'harvest_days': harvestDays,
       if (_imageUrlController.text.trim().isNotEmpty)
         'image_url': _imageUrlController.text.trim(),
     };
@@ -265,7 +250,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
                     label: 'Kebutuhan ruang *',
                     value: _space,
                     options: PlantOptions.spaces,
-                    errorText: _serverError('space'),
+                    errorText: _serverError('space_requirement'),
                     onChanged: (v) => setState(() => _space = v),
                   ),
                   const SizedBox(height: 14),
@@ -275,25 +260,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
                     options: PlantOptions.waterings,
                     errorText: _serverError('watering'),
                     onChanged: (v) => setState(() => _watering = v),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _harvestDaysController,
-                    decoration: _inputDecoration(
-                      label: 'Estimasi panen (hari)',
-                      hint: 'Contoh: 30',
-                      errorText: _serverError('harvest_days'),
-                    ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      final t = value?.trim() ?? '';
-                      if (t.isEmpty) return null;
-                      final parsed = int.tryParse(t);
-                      if (parsed == null || parsed <= 0) {
-                        return 'Masukkan angka hari yang valid.';
-                      }
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -320,16 +286,6 @@ class _PlantFormPageState extends State<PlantFormPage> {
                       }
                       return null;
                     },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _careTipsController,
-                    decoration: _inputDecoration(
-                      label: 'Tips perawatan',
-                      hint: 'Opsional: tips penyiraman, pemupukan, atau media tanam',
-                      errorText: _serverError('care_tips'),
-                    ),
-                    maxLines: 3,
                   ),
                   const SizedBox(height: 20),
                   SizedBox(

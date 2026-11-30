@@ -6,46 +6,50 @@ class PlantOption {
   final String label;
 }
 
-/// Pilihan filter & atribut Plant Library, selaras dengan model `Plant` di web.
+/// Pilihan filter & atribut Plant Library, disalin dari `plant_library/models.py` di web.
 class PlantOptions {
   const PlantOptions._();
 
   static const List<PlantOption> categories = [
-    PlantOption('vegetable', 'Sayuran'),
-    PlantOption('herb', 'Herba'),
-    PlantOption('fruit', 'Buah'),
-    PlantOption('ornamental', 'Tanaman Hias'),
-    PlantOption('succulent', 'Sukulen'),
+    PlantOption('vegetables', 'Sayuran'),
+    PlantOption('herbs', 'Herbal'),
+    PlantOption('fruit_container', 'Buah & Tanaman Pot'),
+    PlantOption('flowers', 'Bunga'),
+    PlantOption('indoor_low_light', 'Indoor & Cahaya Rendah'),
+    PlantOption('aromatic_useful', 'Aromatik & Serbaguna'),
   ];
 
   static const List<PlantOption> sunlights = [
     PlantOption('full', 'Cahaya penuh'),
-    PlantOption('partial', 'Cahaya sebagian'),
+    PlantOption('partial', 'Cahaya sedang'),
     PlantOption('shade', 'Teduh'),
   ];
 
   static const List<PlantOption> difficulties = [
-    PlantOption('easy', 'Mudah dirawat'),
-    PlantOption('medium', 'Perawatan sedang'),
-    PlantOption('hard', 'Butuh perhatian'),
+    PlantOption('easy', 'Mudah'),
+    PlantOption('medium', 'Sedang'),
+    PlantOption('hard', 'Sulit'),
   ];
 
   static const List<PlantOption> indoorOutdoors = [
-    PlantOption('indoor', 'Indoor'),
+    PlantOption('indoor', 'Dalam ruangan'),
     PlantOption('outdoor', 'Outdoor'),
     PlantOption('both', 'Indoor & Outdoor'),
   ];
 
   static const List<PlantOption> spaces = [
-    PlantOption('small', 'Ruang sempit'),
-    PlantOption('medium', 'Ruang sedang'),
-    PlantOption('large', 'Ruang luas'),
+    PlantOption('balcony', 'Balkon'),
+    PlantOption('indoor', 'Pot indoor'),
+    PlantOption('terrace', 'Teras'),
+    PlantOption('rooftop', 'Atap'),
+    PlantOption('small_yard', 'Halaman kecil'),
+    PlantOption('any', 'Fleksibel'),
   ];
 
   static const List<PlantOption> waterings = [
     PlantOption('low', 'Jarang'),
     PlantOption('moderate', 'Sedang'),
-    PlantOption('frequent', 'Sering'),
+    PlantOption('high', 'Sering'),
   ];
 
   /// Mengembalikan label tampilan dari [value]; nilai tak dikenal dikembalikan apa adanya.

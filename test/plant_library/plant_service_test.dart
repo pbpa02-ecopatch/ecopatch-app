@@ -15,12 +15,12 @@ Map<String, dynamic> _plantJson({int id = 1, String name = 'Bayam Hijau'}) => {
       'id': id,
       'name': name,
       'scientific_name': 'Amaranthus tricolor',
-      'category': 'vegetable',
+      'category': 'vegetables',
       'sunlight': 'full',
       'difficulty': 'easy',
       'indoor_outdoor': 'outdoor',
-      'space': 'small',
-      'watering': 'frequent',
+      'space_requirement': 'balcony',
+      'watering': 'high',
       'description': 'Cepat panen.',
       'image_url': null,
     };
@@ -59,22 +59,22 @@ void main() {
       final page = await service.fetchPlants(
         filter: const PlantFilter(
           search: 'bayam',
-          category: 'vegetable',
+          category: 'vegetables',
           sunlight: 'full',
           difficulty: 'easy',
           indoorOutdoor: 'outdoor',
-          space: 'small',
+          space: 'balcony',
         ),
       );
 
       expect(captured.url.path, '/api/plants/');
       expect(captured.url.queryParameters, {
         'search': 'bayam',
-        'category': 'vegetable',
+        'category': 'vegetables',
         'sunlight': 'full',
         'difficulty': 'easy',
         'indoor_outdoor': 'outdoor',
-        'space': 'small',
+        'space_requirement': 'balcony',
       });
       expect(page.count, 1);
       expect(page.hasNext, isTrue);

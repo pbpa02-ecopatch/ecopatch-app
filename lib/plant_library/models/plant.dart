@@ -14,13 +14,12 @@ class Plant {
     this.difficultyDisplay = '',
     required this.indoorOutdoor,
     this.indoorOutdoorDisplay = '',
-    required this.space,
-    this.spaceDisplay = '',
+    required this.spaceRequirement,
+    this.spaceRequirementDisplay = '',
     this.watering = 'moderate',
     this.wateringDisplay = '',
+    this.wateringIntervalDays,
     this.description = '',
-    this.careTips = '',
-    this.harvestDays,
     this.imageUrl,
     this.recommendationReason = '',
     this.createdAt,
@@ -38,13 +37,12 @@ class Plant {
   final String difficultyDisplay;
   final String indoorOutdoor;
   final String indoorOutdoorDisplay;
-  final String space;
-  final String spaceDisplay;
+  final String spaceRequirement;
+  final String spaceRequirementDisplay;
   final String watering;
   final String wateringDisplay;
+  final int? wateringIntervalDays;
   final String description;
-  final String careTips;
-  final int? harvestDays;
   final String? imageUrl;
 
   /// Alasan rekomendasi bila berasal dari `/api/plants/recommendations/`.
@@ -69,9 +67,9 @@ class Plant {
       ? indoorOutdoorDisplay
       : PlantOptions.labelOf(PlantOptions.indoorOutdoors, indoorOutdoor);
 
-  String get spaceLabel => spaceDisplay.isNotEmpty
-      ? spaceDisplay
-      : PlantOptions.labelOf(PlantOptions.spaces, space);
+  String get spaceLabel => spaceRequirementDisplay.isNotEmpty
+      ? spaceRequirementDisplay
+      : PlantOptions.labelOf(PlantOptions.spaces, spaceRequirement);
 
   String get wateringLabel => wateringDisplay.isNotEmpty
       ? wateringDisplay
@@ -91,7 +89,8 @@ class Plant {
     final sunlight = json['sunlight'] as String? ?? '';
     final difficulty = json['difficulty'] as String? ?? '';
     final indoorOutdoor = json['indoor_outdoor'] as String? ?? '';
-    final space = json['space'] as String? ?? '';
+    final spaceRequirement =
+        (json['space_requirement'] ?? json['space']) as String? ?? '';
     final watering = json['watering'] as String? ?? 'moderate';
 
     return Plant(
@@ -106,13 +105,15 @@ class Plant {
       difficultyDisplay: json['difficulty_display'] as String? ?? '',
       indoorOutdoor: indoorOutdoor,
       indoorOutdoorDisplay: json['indoor_outdoor_display'] as String? ?? '',
-      space: space,
-      spaceDisplay: json['space_display'] as String? ?? '',
+      spaceRequirement: spaceRequirement,
+      spaceRequirementDisplay:
+          (json['space_requirement_display'] ?? json['space_display'])
+                  as String? ??
+              '',
       watering: watering,
       wateringDisplay: json['watering_display'] as String? ?? '',
+      wateringIntervalDays: _asInt(json['watering_interval_days']),
       description: json['description'] as String? ?? '',
-      careTips: json['care_tips'] as String? ?? '',
-      harvestDays: _asInt(json['harvest_days']),
       imageUrl: _imageUrl(json['image_url'] ?? json['image']),
       recommendationReason: json['reason'] as String? ?? '',
       createdAt: _date(json['created_at']),
@@ -127,11 +128,9 @@ class Plant {
         'sunlight': sunlight,
         'difficulty': difficulty,
         'indoor_outdoor': indoorOutdoor,
-        'space': space,
+        'space_requirement': spaceRequirement,
         'watering': watering,
         'description': description,
-        if (careTips.isNotEmpty) 'care_tips': careTips,
-        if (harvestDays != null) 'harvest_days': harvestDays,
         if (imageUrl != null && imageUrl!.isNotEmpty) 'image_url': imageUrl,
       };
 
@@ -147,13 +146,12 @@ class Plant {
     String? difficultyDisplay,
     String? indoorOutdoor,
     String? indoorOutdoorDisplay,
-    String? space,
-    String? spaceDisplay,
+    String? spaceRequirement,
+    String? spaceRequirementDisplay,
     String? watering,
     String? wateringDisplay,
+    int? wateringIntervalDays,
     String? description,
-    String? careTips,
-    int? harvestDays,
     String? imageUrl,
     String? recommendationReason,
   }) {
@@ -169,13 +167,13 @@ class Plant {
       difficultyDisplay: difficultyDisplay ?? this.difficultyDisplay,
       indoorOutdoor: indoorOutdoor ?? this.indoorOutdoor,
       indoorOutdoorDisplay: indoorOutdoorDisplay ?? this.indoorOutdoorDisplay,
-      space: space ?? this.space,
-      spaceDisplay: spaceDisplay ?? this.spaceDisplay,
+      spaceRequirement: spaceRequirement ?? this.spaceRequirement,
+      spaceRequirementDisplay:
+          spaceRequirementDisplay ?? this.spaceRequirementDisplay,
       watering: watering ?? this.watering,
       wateringDisplay: wateringDisplay ?? this.wateringDisplay,
+      wateringIntervalDays: wateringIntervalDays ?? this.wateringIntervalDays,
       description: description ?? this.description,
-      careTips: careTips ?? this.careTips,
-      harvestDays: harvestDays ?? this.harvestDays,
       imageUrl: imageUrl ?? this.imageUrl,
       recommendationReason: recommendationReason ?? this.recommendationReason,
       createdAt: createdAt,
@@ -261,7 +259,7 @@ class PlantFilter {
     if (sunlight.isNotEmpty) query['sunlight'] = sunlight;
     if (difficulty.isNotEmpty) query['difficulty'] = difficulty;
     if (indoorOutdoor.isNotEmpty) query['indoor_outdoor'] = indoorOutdoor;
-    if (space.isNotEmpty) query['space'] = space;
+    if (space.isNotEmpty) query['space_requirement'] = space;
     if (page != null && page > 1) query['page'] = '$page';
     return query;
   }
@@ -326,7 +324,7 @@ class EcoPatchSummary {
       id: json['id'] as int? ?? 0,
       name: json['name'] as String? ?? 'EcoPatch #${json['id'] ?? ''}',
       city: json['city'] as String? ?? '',
-      space: json['space'] as String? ?? '',
+      space: (json['space_type'] ?? json['space']) as String? ?? '',
       sunlight: json['sunlight'] as String? ?? '',
       indoorOutdoor: json['indoor_outdoor'] as String? ?? '',
     );

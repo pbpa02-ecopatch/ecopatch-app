@@ -29,12 +29,12 @@ Map<String, dynamic> _plantJson({int id = 1, String name = 'Bayam Hijau'}) => {
       'id': id,
       'name': name,
       'scientific_name': 'Amaranthus tricolor',
-      'category': 'vegetable',
+      'category': 'vegetables',
       'sunlight': 'full',
       'difficulty': 'easy',
       'indoor_outdoor': 'outdoor',
-      'space': 'small',
-      'watering': 'frequent',
+      'space_requirement': 'balcony',
+      'watering': 'high',
       'description': 'Cepat panen.',
     };
 

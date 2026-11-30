@@ -288,47 +288,6 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                                 : 'Belum ada deskripsi untuk tanaman ini.',
                             style: AppTheme.body(color: AppColors.ink),
                           ),
-                          if (_plant.careTips.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface100,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.tips_and_updates_outlined,
-                                        size: 18,
-                                        color: AppColors.brand600,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Tips Perawatan',
-                                        style: AppTheme.body(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    _plant.careTips,
-                                    style: AppTheme.body(
-                                      fontSize: 13.5,
-                                      color: AppColors.inkMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 18),
                           Wrap(
                             spacing: 10,
@@ -342,7 +301,9 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                               _MetaTile(
                                 icon: Icons.water_drop_outlined,
                                 label: 'Penyiraman',
-                                value: _plant.wateringLabel,
+                                value: _plant.wateringIntervalDays != null
+                                    ? '${_plant.wateringLabel} (tiap ${_plant.wateringIntervalDays} hari)'
+                                    : _plant.wateringLabel,
                               ),
                               _MetaTile(
                                 icon: Icons.home_outlined,
@@ -354,12 +315,6 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                                 label: 'Ruang',
                                 value: _plant.spaceLabel,
                               ),
-                              if (_plant.harvestDays != null)
-                                _MetaTile(
-                                  icon: Icons.event_available_outlined,
-                                  label: 'Estimasi Panen',
-                                  value: '${_plant.harvestDays} hari',
-                                ),
                             ],
                           ),
                         ],
