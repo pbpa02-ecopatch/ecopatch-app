@@ -9,6 +9,7 @@ import 'package:ecopatch_app/smart_care/screens/care_task_form_page.dart';
 import 'package:ecopatch_app/smart_care/services/care_service.dart';
 import 'package:ecopatch_app/smart_care/state/care_controller.dart';
 import 'package:ecopatch_app/smart_care/utils/care_format.dart';
+import 'package:ecopatch_app/smart_care/widgets/care_garden_card.dart';
 import 'package:ecopatch_app/smart_care/widgets/care_state_view.dart';
 import 'package:ecopatch_app/smart_care/widgets/care_task_card.dart';
 import 'package:ecopatch_app/smart_care/widgets/weather_card.dart';
@@ -165,31 +166,118 @@ class _SmartCareView extends StatelessWidget {
               icon: const Icon(Icons.add),
               label: const Text('Tugas'),
             ),
-      body: RefreshIndicator(
-        color: AppColors.brand600,
-        onRefresh: () async {
-          await Future.wait([
-            controller.load(refresh: true),
-            controller.loadWeather(),
-          ]);
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
-          children: [
-            const _Header(),
-            const SizedBox(height: 16),
-            _WeatherSection(controller: controller),
-            const SizedBox(height: 16),
-            _DateStrip(controller: controller),
-            const SizedBox(height: 12),
-            _StatusFilter(controller: controller),
-            const SizedBox(height: 16),
-            ..._taskSection(context, controller),
-          ],
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFDF7E8), Color(0xFFFAEFD5)],
+          ),
+        ),
+        child: RefreshIndicator(
+          color: AppColors.brand600,
+          onRefresh: () async {
+            await Future.wait([
+              controller.load(refresh: true),
+              controller.loadWeather(),
+            ]);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+            children: [
+              const _Header(),
+              const SizedBox(height: 16),
+              _WeatherSection(controller: controller),
+              const SizedBox(height: 16),
+              _DateStrip(controller: controller),
+              const SizedBox(height: 12),
+              _StatusFilter(controller: controller),
+              const SizedBox(height: 16),
+              if (!controller.needsLogin && !controller.isLoading) ...[
+                CareGardenCard(
+                  title: _gardenTitle(controller.date),
+                  done: controller.tasks.where((t) => t.isCompleted).length,
+                  total: controller.tasks.length,
+                ),
+                const SizedBox(height: 16),
+              ],
+              ..._taskSection(context, controller),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  static String _gardenTitle(DateTime? date) {
+    if (date == null) return 'Kebunmu';
+    final now = DateTime.now();
+    if (CareFormat.sameDay(date, now)) return 'Kebun hari ini';
+    return 'Kebun ${date.day} ${CareFormat.monthShort(date)}';
+  }
+
+  /// Daftar tugas; bila campur, dikelompokkan seperti di web.
+  List<Widget> _groupedTasks(BuildContext context, CareController controller) {
+    Widget card(CareTaskEntry task) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: CareTaskCard(
+            task: task,
+            busy: controller.isBusy(task.id),
+            onToggle: () => _toggle(context, task),
+            onAction: (action) => switch (action) {
+              CareTaskAction.edit => _openForm(context, task: task),
+              CareTaskAction.delete => _delete(context, task),
+            },
+          ),
+        );
+
+    final overdue =
+        controller.tasks.where((t) => t.isOverdue && !t.isCompleted).toList();
+    final pending =
+        controller.tasks.where((t) => !t.isOverdue && !t.isCompleted).toList();
+    final completed = controller.tasks.where((t) => t.isCompleted).toList();
+    final groups = [
+      ('Terlewat', Icons.error_outline, AppColors.danger, overdue),
+      ('Belum selesai', Icons.schedule, AppColors.inkMuted, pending),
+      ('Selesai', Icons.check_circle_outline, AppColors.brand600, completed),
+    ].where((g) => g.$4.isNotEmpty).toList();
+
+    // Satu kelompok saja: tanpa judul, daftar polos.
+    if (groups.length <= 1) return [for (final t in controller.tasks) card(t)];
+
+    return [
+      for (final g in groups) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 0, 10),
+          child: Row(
+            children: [
+              Icon(g.$2, size: 18, color: g.$3),
+              const SizedBox(width: 6),
+              Text(g.$1, style: AppTheme.heading(fontSize: 17, color: g.$3)),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                decoration: BoxDecoration(
+                  color: g.$3.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${g.$4.length}',
+                  style: AppTheme.body(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: g.$3,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final t in g.$4) card(t),
+      ],
+    ];
   }
 
   List<Widget> _taskSection(BuildContext context, CareController controller) {
@@ -211,8 +299,7 @@ class _SmartCareView extends StatelessWidget {
             message: 'Tugas perawatan tersimpan di akunmu. '
                 'Masuk untuk melihat dan mengelolanya.',
             // Tanpa AuthProvider (test) tombol masuk tidak ditampilkan.
-            actionLabel:
-                context.read<AuthProvider?>() == null ? null : 'Masuk',
+            actionLabel: context.read<AuthProvider?>() == null ? null : 'Masuk',
             onAction: () => Navigator.of(context).push<bool>(
               MaterialPageRoute(builder: (_) => const LoginScreen()),
             ),
@@ -253,19 +340,7 @@ class _SmartCareView extends StatelessWidget {
             style: AppTheme.body(fontSize: 13, color: AppColors.danger),
           ),
         ),
-      for (final task in controller.tasks)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: CareTaskCard(
-            task: task,
-            busy: controller.isBusy(task.id),
-            onToggle: () => _toggle(context, task),
-            onAction: (action) => switch (action) {
-              CareTaskAction.edit => _openForm(context, task: task),
-              CareTaskAction.delete => _delete(context, task),
-            },
-          ),
-        ),
+      ..._groupedTasks(context, controller),
       if (controller.hasNext)
         Center(
           child: controller.isLoadingMore
@@ -305,7 +380,9 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Smart Care', style: AppTheme.heading(fontSize: 24)),
+              Text('Smart Care',
+                  style: AppTheme.heading(
+                      fontSize: 28, fontWeight: FontWeight.w800)),
               Text(
                 EcoModule.smartCare.heading,
                 style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
@@ -362,7 +439,7 @@ class _DateStrip extends StatelessWidget {
     final selected = controller.date;
 
     return SizedBox(
-      height: 74,
+      height: 80,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -376,7 +453,9 @@ class _DateStrip extends StatelessWidget {
           for (final day in days)
             _DateChip(
               key: Key('date-${formatApiDate(day)}'),
-              top: CareFormat.sameDay(day, today) ? 'Hari ini' : CareFormat.dayShort(day),
+              top: CareFormat.sameDay(day, today)
+                  ? 'Hari ini'
+                  : CareFormat.dayShort(day),
               bottom: '${day.day} ${CareFormat.monthShort(day)}',
               selected: selected != null && CareFormat.sameDay(day, selected),
               onTap: () => controller.setDate(day),
@@ -404,44 +483,52 @@ class _DateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : AppColors.ink;
+    final soft = selected ? Colors.white70 : AppColors.inkMuted;
 
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: selected ? AppColors.brand600 : AppColors.surface200,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? AppColors.brand600 : AppColors.border,
-          ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 78,
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  top,
-                  style: AppTheme.body(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
-                    height: 1.3,
-                  ),
-                ),
-                Text(
-                  bottom,
-                  style: AppTheme.body(
-                    fontSize: 11.5,
-                    color: selected ? Colors.white70 : AppColors.inkMuted,
-                    height: 1.3,
-                  ),
-                ),
-              ],
+      padding: const EdgeInsets.only(right: 8, bottom: 5),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 76,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.sideActive : AppColors.surface200,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected ? AppColors.sideActiveEdge : AppColors.border,
+              width: 1.2,
             ),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: AppColors.sideActiveEdge,
+                      offset: Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                top,
+                style: AppTheme.body(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                  height: 1.3,
+                ),
+              ),
+              Text(
+                bottom,
+                style: AppTheme.body(
+                  fontSize: 11.5,
+                  color: soft,
+                  height: 1.3,
+                ),
+              ),
+            ],
           ),
         ),
       ),
