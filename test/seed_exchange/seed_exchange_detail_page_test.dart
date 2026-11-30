@@ -96,6 +96,11 @@ void main() {
     expect(find.text('Kota'), findsOneWidget);
     expect(find.text('Diperbarui'), findsOneWidget);
     expect(find.text('Ditambahkan'), findsNothing);
+
+    // Di mobile, judul dan lokasi tampil dulu sebelum foto.
+    final imageTop = tester.getTopLeft(find.byType(AspectRatio)).dy;
+    expect(tester.getTopLeft(find.text('Bibit Mint')).dy, lessThan(imageTop));
+    expect(tester.getTopLeft(find.text('Depok · Mint')).dy, lessThan(imageTop));
   });
 
   testWidgets('pemilik melihat kontak listing', (tester) async {
@@ -170,23 +175,29 @@ void main() {
     expect(find.text('Bibit Mint'), findsOneWidget);
   });
 
-  testWidgets('pemilik melihat aksi ubah dan hapus', (tester) async {
+  testWidgets('pemilik melihat aksi ubah dan hapus di menu titik tiga', (
+    tester,
+  ) async {
     final owner = SeedExchange.fromJson(_listingJson(isOwner: true));
     await _pumpDetail(tester, owner);
 
-    expect(find.text('Ubah'), findsOneWidget);
-    expect(find.text('Hapus'), findsOneWidget);
+    await tester.tap(find.byTooltip('Aksi listing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah listing'), findsOneWidget);
+    expect(find.text('Hapus listing'), findsOneWidget);
   });
 
-  testWidgets('guest tidak melihat aksi ubah dan hapus', (tester) async {
+  testWidgets('guest tidak melihat menu aksi pemilik', (tester) async {
     final guest = SeedExchange.fromJson(_listingJson());
     await _pumpDetail(tester, guest);
 
-    expect(find.text('Ubah'), findsNothing);
-    expect(find.text('Hapus'), findsNothing);
+    expect(find.byTooltip('Aksi listing'), findsNothing);
+    expect(find.text('Ubah listing'), findsNothing);
+    expect(find.text('Hapus listing'), findsNothing);
   });
 
-  testWidgets('tombol ubah membuka form dengan data listing', (tester) async {
+  testWidgets('menu ubah membuka form dengan data listing', (tester) async {
     final service = _service(
       (request) async => http.Response(
         jsonEncode(_listingJson()),
@@ -197,7 +208,9 @@ void main() {
     final listing = SeedExchange.fromJson(_listingJson(isOwner: true));
 
     await _pumpDetail(tester, listing, service: service);
-    await tester.tap(find.text('Ubah'));
+    await tester.tap(find.byTooltip('Aksi listing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ubah listing'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ubah Listing'), findsWidgets);
@@ -248,7 +261,9 @@ void main() {
     await tester.tap(find.text('Buka detail'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Hapus'));
+    await tester.tap(find.byTooltip('Aksi listing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus listing'));
     await tester.pumpAndSettle();
 
     expect(find.text('Yakin mau hapus?'), findsOneWidget);
@@ -414,7 +429,7 @@ void main() {
 
     expect(captured.url.path, '/api/seeds/1/reopen/');
     expect(find.text('Tandai selesai'), findsNothing);
-    expect(find.text('Ubah'), findsOneWidget);
+    expect(find.byTooltip('Aksi listing'), findsOneWidget);
   });
 
   testWidgets('pemesan membatalkan booking', (tester) async {
