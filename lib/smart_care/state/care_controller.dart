@@ -13,9 +13,11 @@ enum WeatherStatus { loading, ready, unavailable }
 class CareController extends ChangeNotifier {
   CareController({CareService? service, DateTime? today})
       : _service = service ?? CareService(),
+        _today = _dateOnly(today ?? DateTime.now()),
         _date = _dateOnly(today ?? DateTime.now());
 
   final CareService _service;
+  final DateTime _today;
 
   DateTime? _date;
   CareStatusFilter _status = CareStatusFilter.all;
@@ -39,6 +41,9 @@ class CareController extends ChangeNotifier {
 
   /// Tanggal yang dipilih, atau null untuk semua tanggal.
   DateTime? get date => _date;
+
+  /// Hari ini menurut controller (bisa diatur test), tanpa jam.
+  DateTime get today => _today;
   CareStatusFilter get status => _status;
   List<CareTaskEntry> get tasks => _tasks;
   bool get isLoading => _isLoading;

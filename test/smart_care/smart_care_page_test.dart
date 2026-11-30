@@ -42,11 +42,11 @@ void main() {
 
     await pumpPage(tester, api);
 
-    expect(find.byKey(const Key('weather-card')), findsOneWidget);
+    expect(find.byKey(const Key('scene-bubble')), findsOneWidget);
     expect(find.text('Hujan cukup deras'), findsOneWidget);
     expect(find.text('Cabai rawit'), findsOneWidget);
     expect(find.text('Selada'), findsOneWidget);
-    expect(find.text('Terlambat'), findsOneWidget);
+    expect(find.textContaining('Terlambat'), findsOneWidget);
   });
 
   testWidgets('cuaca 503 menyembunyikan kartu cuaca tapi tugas tetap tampil',
@@ -74,8 +74,9 @@ void main() {
 
     await pumpPage(tester, api);
 
-    expect(find.text('Belum ada tugas'), findsOneWidget);
-    expect(find.text('Tambah tugas'), findsOneWidget);
+    expect(find.text('Belum ada tugas di tanggal ini'), findsOneWidget);
+    expect(find.byKey(const Key('add-task-empty')), findsOneWidget);
+    expect(find.text('Tambah Care Task'), findsOneWidget);
   });
 
   testWidgets('gagal memuat menampilkan tombol coba lagi yang berfungsi',
@@ -123,17 +124,19 @@ void main() {
       return jsonResponse(pageJson([taskJson()]));
     });
 
+    final semantics = tester.ensureSemantics();
     await pumpPage(tester, api);
-    expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+    expect(find.bySemanticsLabel('Tandai selesai'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('toggle-1')));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.bySemanticsLabel('Batalkan selesai'), findsOneWidget);
     expect(
       api.requests.any((r) => r.url.path == '/api/care-tasks/1/complete/'),
       isTrue,
     );
+    semantics.dispose();
   });
 
   testWidgets('hapus meminta konfirmasi dan batal tidak menghapus',
@@ -180,7 +183,7 @@ void main() {
     expect(find.text('Tugas dihapus.'), findsOneWidget);
   });
 
-  testWidgets('memilih tanggal dan filter status mengirim query ke API',
+  testWidgets('memilih hari dan pindah minggu mengirim tanggalnya ke API',
       (tester) async {
     final api = FakeApi((request) async {
       if (request.url.path == '/api/weather/') {
@@ -190,14 +193,20 @@ void main() {
     });
 
     await pumpPage(tester, api);
-    await tester.tap(find.byKey(const Key('status-completed')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('date-all')));
-    await tester.pumpAndSettle();
-
-    final taskRequests =
+    List<http.Request> taskRequests() =>
         api.requests.where((r) => r.url.path == '/api/care-tasks/').toList();
-    expect(taskRequests.last.url.queryParameters, {'completed': 'true'});
+
+    await tester.tap(find.byKey(const Key('date-2026-11-27')));
+    await tester.pumpAndSettle();
+    expect(taskRequests().last.url.queryParameters, {'date': '2026-11-27'});
+
+    await tester.tap(find.byKey(const Key('week-next')));
+    await tester.pumpAndSettle();
+    expect(taskRequests().last.url.queryParameters, {'date': '2026-12-04'});
+
+    await tester.tap(find.byKey(const Key('go-today')));
+    await tester.pumpAndSettle();
+    expect(taskRequests().last.url.queryParameters, {'date': '2026-11-29'});
   });
 
   group('form', () {
