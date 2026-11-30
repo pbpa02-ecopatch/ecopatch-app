@@ -91,15 +91,16 @@ void main() {
     expect(find.text('Swap'), findsOneWidget);
     expect(find.text('Stek sehat siap tanam.'), findsOneWidget);
     expect(find.text('Catatan'), findsOneWidget);
-    expect(find.text('Informasi listing'), findsOneWidget);
-    expect(find.text('Tanaman'), findsOneWidget);
-    expect(find.text('Kota'), findsOneWidget);
-    expect(find.text('Diperbarui'), findsOneWidget);
-    expect(find.text('Ditambahkan'), findsNothing);
+    expect(find.text('Informasi listing'), findsNothing);
+    expect(find.text('Tanaman'), findsNothing);
+    expect(find.text('Diperbarui 21 Nov 2026'), findsOneWidget);
 
-    // Di mobile, judul dan lokasi tampil dulu sebelum foto.
+    // Pemilik tampil paling atas, lalu judul, lokasi, baru foto.
+    final ownerTop = tester.getTopLeft(find.text('Pemilik listing')).dy;
+    final titleTop = tester.getTopLeft(find.text('Bibit Mint')).dy;
     final imageTop = tester.getTopLeft(find.byType(AspectRatio)).dy;
-    expect(tester.getTopLeft(find.text('Bibit Mint')).dy, lessThan(imageTop));
+    expect(ownerTop, lessThan(titleTop));
+    expect(titleTop, lessThan(imageTop));
     expect(tester.getTopLeft(find.text('Depok · Mint')).dy, lessThan(imageTop));
   });
 
