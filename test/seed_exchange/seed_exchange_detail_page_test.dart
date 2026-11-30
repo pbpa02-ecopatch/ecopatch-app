@@ -102,6 +102,11 @@ void main() {
     expect(ownerTop, lessThan(titleTop));
     expect(titleTop, lessThan(imageTop));
     expect(tester.getTopLeft(find.text('Depok · Mint')).dy, lessThan(imageTop));
+
+    // Ada garis pemisah di bawah blok akun pemilik.
+    final dividerTop = tester.getTopLeft(find.byType(Divider)).dy;
+    expect(dividerTop, greaterThan(ownerTop));
+    expect(dividerTop, lessThan(titleTop));
   });
 
   testWidgets('pemilik melihat kontak listing', (tester) async {
