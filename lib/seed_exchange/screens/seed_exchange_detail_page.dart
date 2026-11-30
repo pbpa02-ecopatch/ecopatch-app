@@ -334,7 +334,11 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                       showContact: _canSeeContact,
                       flat: true,
                     ),
-                    const SizedBox(height: 14),
+                    const Divider(
+                      color: AppColors.border,
+                      height: 28,
+                      thickness: 1,
+                    ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
