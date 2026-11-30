@@ -166,7 +166,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
             children: [
-              _Header(total: controller.totalFor(SeedExchangeTab.browse) ?? 0),
+              const _Header(),
               const SizedBox(height: 14),
               _SearchField(
                 controller: _searchController,
@@ -332,13 +332,13 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
         Positioned(
           right: 20,
           bottom: 20,
-          child: FloatingActionButton.extended(
+          child: FloatingActionButton(
             heroTag: 'seed-exchange-create',
+            tooltip: 'Buat Listing',
             onPressed: () => _openCreate(controller),
             backgroundColor: AppColors.brand600,
             foregroundColor: Colors.white,
-            icon: const Icon(Icons.add, size: 20),
-            label: const Text('Buat Listing'),
+            child: const Icon(Icons.add, size: 28),
           ),
         ),
       ],
@@ -347,9 +347,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.total});
-
-  final int total;
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
@@ -424,44 +422,6 @@ class _Header extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFFD166),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            total > 0
-                                ? '$total listing tersedia'
-                                : 'Belum ada listing',
-                            style: AppTheme.body(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),
