@@ -111,8 +111,8 @@ void main() {
     await _pumpPage(tester, controller);
 
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(find.text('EcoPatch'), findsOneWidget);
     expect(find.text('Bagikan dan tukar bibit'), findsOneWidget);
+    expect(find.text('EcoPatch'), findsNothing);
     expect(find.text('Bibit, stek & biji dari tetangga'), findsNothing);
     expect(find.byTooltip('Buat Listing'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
