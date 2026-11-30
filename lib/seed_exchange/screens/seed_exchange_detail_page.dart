@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
@@ -54,7 +57,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   void initState() {
     super.initState();
     _listing = widget.listing;
-    _service = widget.service ?? SeedExchangeService();
+    _service = widget.service ??
+        SeedExchangeService(client: context.read<AuthProvider?>()?.client);
   }
 
   Future<void> _refresh() async {
@@ -152,16 +156,28 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
-  Future<void> _book() {
+  Future<void> _book() async {
     if (_service.token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kamu perlu masuk dulu untuk booking listing ini.'),
-        ),
+      final auth = context.read<AuthProvider?>();
+      // Tanpa AuthProvider (test) cukup beri pesan seperti sebelumnya.
+      if (auth == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Kamu perlu masuk dulu untuk booking listing ini.'),
+          ),
+        );
+        return;
+      }
+      final loggedIn = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
-      return Future.value();
+      if (!mounted || loggedIn != true) return;
+      // Token kini ikut lewat klien bersama AuthProvider; segarkan dulu
+      // supaya status pemilik/booking paling baru.
+      await _refresh();
+      if (!mounted || !_listing.canBook) return;
     }
-    return _runAction(
+    await _runAction(
       () => _service.book(_listing.id),
       'Booking dikirim. Tunggu konfirmasi pemilik.',
     );
