@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/core/token_store.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
 
 const Map<String, String> _jsonHeaders = {
   'content-type': 'application/json',
@@ -108,7 +111,9 @@ void main() {
     await _pumpPage(tester, controller);
 
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(find.text('Bibit, stek & biji dari tetangga'), findsOneWidget);
+    expect(find.text('EcoPatch'), findsOneWidget);
+    expect(find.text('Bagikan dan tukar bibit'), findsOneWidget);
+    expect(find.text('Bibit, stek & biji dari tetangga'), findsNothing);
     expect(find.byTooltip('Buat Listing'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Semua jenis'), findsOneWidget);
@@ -349,6 +354,7 @@ void main() {
   ) async {
     final controller = _controller((request) async => _page([_listingJson()]));
     addTearDown(controller.dispose);
+    controller.service.token = 'token';
     await controller.load();
 
     await _pumpPage(tester, controller);
@@ -362,6 +368,29 @@ void main() {
 
     expect(find.text('Bibit Mint'), findsOneWidget);
     expect(find.text('Jelajahi Listing'), findsOneWidget);
+  });
+
+  testWidgets('tamu di tab Booking Saya diarahkan masuk', (tester) async {
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await _pumpPage(tester, controller);
+    await tester.tap(find.text('Booking Saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada booking yang cocok.'), findsOneWidget);
+    expect(find.text('Jelajahi Listing'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pump();
+
+    // Tanpa AuthProvider (test) cukup menampilkan pesan.
+    expect(
+      find.text('Masuk dulu untuk melihat listing dan booking kamu.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tab Booking Saya menampilkan listing yang dibooking', (
@@ -381,5 +410,43 @@ void main() {
     expect(find.text('Booking Saya'), findsNWidgets(2));
     expect(find.text('1 booking'), findsOneWidget);
     expect(find.text('Bibit Mint'), findsOneWidget);
+  });
+
+  testWidgets('tamu yang membuat listing diarahkan ke layar masuk', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final auth = AuthProvider(
+      store: MemoryTokenStore(),
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async => _page([])),
+      ),
+    );
+    addTearDown(auth.dispose);
+
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(body: SeedExchangePage(controller: controller)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Buat Listing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selamat datang kembali'), findsOneWidget);
   });
 }

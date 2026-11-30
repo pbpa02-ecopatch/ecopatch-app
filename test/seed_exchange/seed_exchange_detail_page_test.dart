@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/core/token_store.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_detail_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
 
 const Map<String, String> _jsonHeaders = {
   'content-type': 'application/json',
@@ -305,6 +308,41 @@ void main() {
       find.text('Kamu perlu masuk dulu untuk booking listing ini.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('guest yang booking dengan akun diarahkan ke layar masuk', (
+    tester,
+  ) async {
+    final listing = SeedExchange.fromJson(_listingJson());
+    final auth = AuthProvider(
+      store: MemoryTokenStore(),
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async => http.Response('{}', 200)),
+      ),
+    );
+    addTearDown(auth.dispose);
+
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: SeedExchangeDetailPage(listing: listing),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Booking listing ini'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selamat datang kembali'), findsOneWidget);
   });
 
   testWidgets('booking mengirim POST dan menampilkan tombol batal', (
