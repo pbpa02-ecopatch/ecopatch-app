@@ -323,6 +323,11 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 _ErrorBanner(message: _error!, onRetry: _refresh),
                 const SizedBox(height: 12),
               ],
+              _OwnerCard(
+                listing: _listing,
+                showContact: _canSeeContact,
+              ),
+              const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -369,11 +374,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               ),
               const SizedBox(height: 16),
               _Hero(image: _listing.image),
-              const SizedBox(height: 16),
-              _OwnerCard(
-                listing: _listing,
-                showContact: _canSeeContact,
-              ),
               const SizedBox(height: 12),
               if (_isActing) ...[
                 const LinearProgressIndicator(
@@ -467,22 +467,12 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              _Section(
-                title: 'Informasi listing',
-                child: Column(
-                  children: [
-                    _InfoRow(
-                      label: 'Tanaman',
-                      value:
-                          _listing.plantName.isEmpty ? '-' : _listing.plantName,
-                    ),
-                    _InfoRow(label: 'Kota', value: _listing.city),
-                    _InfoRow(
-                      label: 'Diperbarui',
-                      value: formatSeedExchangeDate(_listing.updatedAt),
-                    ),
-                  ],
+              const SizedBox(height: 16),
+              Text(
+                'Diperbarui ${formatSeedExchangeDate(_listing.updatedAt)}',
+                style: AppTheme.body(
+                  fontSize: 11.5,
+                  color: AppColors.inkMuted,
                 ),
               ),
             ],
@@ -836,44 +826,6 @@ class _Section extends StatelessWidget {
           Text(title, style: AppTheme.heading(fontSize: 18)),
           const SizedBox(height: 8),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: AppTheme.body(
-                fontSize: 12.5,
-                color: AppColors.inkMuted,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTheme.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
         ],
       ),
     );
