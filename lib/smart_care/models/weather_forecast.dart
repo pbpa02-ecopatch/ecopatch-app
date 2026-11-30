@@ -31,6 +31,9 @@ class WeatherDay {
     this.rainProbability,
     this.rainMm,
     this.label = '',
+    this.sky = 'soft',
+    this.icon = 'cloud',
+    this.advice,
     this.rainy = false,
   });
 
@@ -41,6 +44,15 @@ class WeatherDay {
 
   /// Label cuaca hari itu, misalnya "Cerah berawan" (`outlook.label`).
   final String label;
+
+  /// Langit adegan di atas: `clear`, `soft`, atau `rain` (`outlook.sky`).
+  final String sky;
+
+  /// Ikon cuaca: `sun`, `cloudsun`, `cloud`, atau `rain` (`outlook.icon`).
+  final String icon;
+
+  /// Saran khusus hari itu (`recommendation` milik tiap hari di `daily[]`).
+  final WeatherAdvice? advice;
   final bool rainy;
 
   static WeatherDay? tryParse(Object? raw) {
@@ -56,6 +68,15 @@ class WeatherDay {
       label: outlook is Map<String, dynamic>
           ? outlook['label'] as String? ?? ''
           : '',
+      sky: outlook is Map<String, dynamic>
+          ? outlook['sky'] as String? ?? 'soft'
+          : 'soft',
+      icon: outlook is Map<String, dynamic>
+          ? outlook['icon'] as String? ?? 'cloud'
+          : 'cloud',
+      advice: raw['recommendation'] is Map<String, dynamic>
+          ? WeatherAdvice.fromJson(raw['recommendation'])
+          : null,
       rainy: raw['rainy'] as bool? ?? false,
     );
   }

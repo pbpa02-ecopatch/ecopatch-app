@@ -152,14 +152,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Cuaca di Depok'), findsOneWidget);
+    expect(find.textContaining('Depok'), findsOneWidget);
     calls.clear();
 
     city = 'Bandung';
     await auth.updateProfile({'city': 'Bandung'});
     await tester.pumpAndSettle();
 
-    expect(find.text('Cuaca di Bandung'), findsOneWidget);
+    expect(find.textContaining('Bandung'), findsOneWidget);
     expect(calls, contains('GET /api/weather/'));
     expect(calls.where((c) => c == 'GET /api/care-tasks/'), isEmpty);
   });

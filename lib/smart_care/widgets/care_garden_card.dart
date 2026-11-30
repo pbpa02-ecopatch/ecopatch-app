@@ -32,43 +32,69 @@ class CareGardenCard extends StatelessWidget {
             ? 'Semua beres. Kebunmu terawat.'
             : '$done dari $total tugas selesai';
 
-    return Container(
+    return Padding(
       key: const Key('garden-card'),
-      padding: const EdgeInsets.all(16),
-      decoration: AppTheme.card(color: const Color(0xFFFFFCF2)),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           SizedBox(
-            width: 64,
-            height: 78,
-            child: CustomPaint(painter: _PlantPainter(stage)),
+            width: 78,
+            height: 96,
+            child: TweenAnimationBuilder<double>(
+              // tanaman "tumbuh" lagi tiap tahap naik
+              key: ValueKey(stage),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.elasticOut,
+              tween: Tween(begin: 0.55, end: 1),
+              builder: (context, t, child) => Transform.scale(
+                scale: t,
+                alignment: Alignment.bottomCenter,
+                child: child,
+              ),
+              child: CustomPaint(painter: _PlantPainter(stage)),
+            ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTheme.heading(fontSize: 18)),
-                const SizedBox(height: 2),
+                Text(
+                  title,
+                  style: AppTheme.heading(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 3),
                 Text(
                   label,
                   key: const Key('garden-label'),
                   style: AppTheme.body(
-                    fontSize: 13,
-                    color: AppColors.inkMuted,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF4C6853),
                     height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: percent,
-                    minHeight: 10,
-                    backgroundColor: AppColors.surface300,
-                    color: AppColors.brand500,
+                if (total > 0) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOutBack,
+                      tween: Tween(end: percent),
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value.clamp(0.0, 1.0),
+                        minHeight: 8,
+                        backgroundColor: const Color(0x4DB9A46A),
+                        color: AppColors.brand500,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
