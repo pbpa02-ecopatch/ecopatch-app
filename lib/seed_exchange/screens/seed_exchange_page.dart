@@ -156,184 +156,200 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     final controller = context.watch<SeedExchangeController>();
     final filter = controller.filter;
 
-    return RefreshIndicator(
-      color: AppColors.brand600,
-      onRefresh: () => controller.load(refresh: true),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        children: [
-          _Header(
-            total: controller.totalFor(SeedExchangeTab.browse) ?? 0,
-            onCreate: () => _openCreate(controller),
-          ),
-          const SizedBox(height: 14),
-          _SearchField(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
-            onClear: _clearSearch,
-          ),
-          const SizedBox(height: 10),
-          Row(
+    return Stack(
+      children: [
+        RefreshIndicator(
+          color: AppColors.brand600,
+          onRefresh: () => controller.load(refresh: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _FilterButton(
-                        label: filter.itemType == null
-                            ? 'Semua jenis'
-                            : SeedExchangeOptions.labelOf(
-                                SeedExchangeOptions.itemTypes,
-                                filter.itemType!,
-                              ),
-                        active: filter.itemType != null,
-                        onTap: () => _pickOption(
-                          title: 'Jenis listing',
-                          allLabel: 'Semua jenis',
-                          options: SeedExchangeOptions.itemTypes,
-                          selected: filter.itemType,
-                          onChanged: controller.setItemType,
-                        ),
-                      ),
-                      _FilterButton(
-                        label: filter.city ?? 'Semua kota',
-                        active: filter.city != null,
-                        onTap: () => _pickOption(
-                          title: 'Kota',
-                          allLabel: 'Semua kota',
-                          options: _cityOptions,
-                          selected: filter.city,
-                          onChanged: controller.setCity,
-                        ),
-                      ),
-                      _FilterButton(
-                        label: filter.transactionType == null
-                            ? 'Semua transaksi'
-                            : SeedExchangeOptions.labelOf(
-                                SeedExchangeOptions.transactionTypes,
-                                filter.transactionType!,
-                              ),
-                        active: filter.transactionType != null,
-                        onTap: () => _pickOption(
-                          title: 'Jenis transaksi',
-                          allLabel: 'Semua transaksi',
-                          options: SeedExchangeOptions.transactionTypes,
-                          selected: filter.transactionType,
-                          onChanged: controller.setTransactionType,
-                        ),
-                      ),
-                      _FilterButton(
-                        label: filter.status == null
-                            ? 'Semua status'
-                            : SeedExchangeOptions.labelOf(
-                                SeedExchangeOptions.statuses,
-                                filter.status!,
-                              ),
-                        active: filter.status != null,
-                        onTap: () => _pickOption(
-                          title: 'Status listing',
-                          allLabel: 'Semua status',
-                          options: SeedExchangeOptions.statuses,
-                          selected: filter.status,
-                          onChanged: controller.setStatus,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _Header(total: controller.totalFor(SeedExchangeTab.browse) ?? 0),
+              const SizedBox(height: 14),
+              _SearchField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                onClear: _clearSearch,
               ),
-              const SizedBox(width: 2),
-              TextButton.icon(
-                onPressed: () => _resetAll(controller),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 40),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
-                label: const Text('Reset'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _TabBar(
-            active: controller.tab,
-            counts: {
-              SeedExchangeTab.mine: controller.totalFor(SeedExchangeTab.mine),
-              SeedExchangeTab.bookings: controller.bookedCount,
-              SeedExchangeTab.browse:
-                  controller.totalFor(SeedExchangeTab.browse),
-            },
-            onSelected: (tab) => controller.setTab(tab),
-          ),
-          const SizedBox(height: 16),
-          if (controller.error != null && controller.listings.isNotEmpty) ...[
-            _ErrorBanner(
-              message: controller.error!,
-              onRetry: controller.retry,
-            ),
-            const SizedBox(height: 12),
-          ],
-          if (controller.isLoading)
-            const _LoadingCard()
-          else if (controller.error != null && controller.listings.isEmpty)
-            _ErrorCard(message: controller.error!, onRetry: controller.retry)
-          else if (controller.listings.isEmpty)
-            _EmptyState(
-              tab: controller.tab,
-              filtered: filter.hasActiveFilters,
-              needsLogin: controller.service.token == null,
-              onCreate: () => _openCreate(controller),
-              onReset: () => _resetAll(controller),
-              onBrowse: () => controller.setTab(SeedExchangeTab.browse),
-            )
-          else ...[
-            _SectionHeader(tab: controller.tab, total: controller.total),
-            const SizedBox(height: 12),
-            for (final listing in controller.listings) ...[
-              SeedExchangeCard(
-                listing: listing,
-                onTap: () => _openDetail(controller, listing),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (controller.isLoadingMore)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: AppColors.brand600,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _FilterButton(
+                            label: filter.itemType == null
+                                ? 'Semua jenis'
+                                : SeedExchangeOptions.labelOf(
+                                    SeedExchangeOptions.itemTypes,
+                                    filter.itemType!,
+                                  ),
+                            active: filter.itemType != null,
+                            onTap: () => _pickOption(
+                              title: 'Jenis listing',
+                              allLabel: 'Semua jenis',
+                              options: SeedExchangeOptions.itemTypes,
+                              selected: filter.itemType,
+                              onChanged: controller.setItemType,
+                            ),
+                          ),
+                          _FilterButton(
+                            label: filter.city ?? 'Semua kota',
+                            active: filter.city != null,
+                            onTap: () => _pickOption(
+                              title: 'Kota',
+                              allLabel: 'Semua kota',
+                              options: _cityOptions,
+                              selected: filter.city,
+                              onChanged: controller.setCity,
+                            ),
+                          ),
+                          _FilterButton(
+                            label: filter.transactionType == null
+                                ? 'Semua transaksi'
+                                : SeedExchangeOptions.labelOf(
+                                    SeedExchangeOptions.transactionTypes,
+                                    filter.transactionType!,
+                                  ),
+                            active: filter.transactionType != null,
+                            onTap: () => _pickOption(
+                              title: 'Jenis transaksi',
+                              allLabel: 'Semua transaksi',
+                              options: SeedExchangeOptions.transactionTypes,
+                              selected: filter.transactionType,
+                              onChanged: controller.setTransactionType,
+                            ),
+                          ),
+                          _FilterButton(
+                            label: filter.status == null
+                                ? 'Semua status'
+                                : SeedExchangeOptions.labelOf(
+                                    SeedExchangeOptions.statuses,
+                                    filter.status!,
+                                  ),
+                            active: filter.status != null,
+                            onTap: () => _pickOption(
+                              title: 'Status listing',
+                              allLabel: 'Semua status',
+                              options: SeedExchangeOptions.statuses,
+                              selected: filter.status,
+                              onChanged: controller.setStatus,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              )
-            else if (controller.hasNext)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: controller.loadMore,
-                  icon: const Icon(Icons.expand_more, size: 18),
-                  label: const Text('Muat lebih banyak'),
-                ),
+                  const SizedBox(width: 2),
+                  TextButton.icon(
+                    onPressed: () => _resetAll(controller),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 40),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                    label: const Text('Reset'),
+                  ),
+                ],
               ),
-          ],
-        ],
-      ),
+              const SizedBox(height: 12),
+              _TabBar(
+                active: controller.tab,
+                counts: {
+                  SeedExchangeTab.mine:
+                      controller.totalFor(SeedExchangeTab.mine),
+                  SeedExchangeTab.bookings: controller.bookedCount,
+                  SeedExchangeTab.browse:
+                      controller.totalFor(SeedExchangeTab.browse),
+                },
+                onSelected: (tab) => controller.setTab(tab),
+              ),
+              const SizedBox(height: 16),
+              if (controller.error != null &&
+                  controller.listings.isNotEmpty) ...[
+                _ErrorBanner(
+                  message: controller.error!,
+                  onRetry: controller.retry,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (controller.isLoading)
+                const _LoadingCard()
+              else if (controller.error != null && controller.listings.isEmpty)
+                _ErrorCard(
+                    message: controller.error!, onRetry: controller.retry)
+              else if (controller.listings.isEmpty)
+                _EmptyState(
+                  tab: controller.tab,
+                  filtered: filter.hasActiveFilters,
+                  needsLogin: controller.service.token == null,
+                  onCreate: () => _openCreate(controller),
+                  onReset: () => _resetAll(controller),
+                  onBrowse: () => controller.setTab(SeedExchangeTab.browse),
+                )
+              else ...[
+                _SectionHeader(tab: controller.tab, total: controller.total),
+                const SizedBox(height: 12),
+                for (final listing in controller.listings) ...[
+                  SeedExchangeCard(
+                    listing: listing,
+                    onTap: () => _openDetail(controller, listing),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (controller.isLoadingMore)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: AppColors.brand600,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (controller.hasNext)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: controller.loadMore,
+                      icon: const Icon(Icons.expand_more, size: 18),
+                      label: const Text('Muat lebih banyak'),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          right: 20,
+          bottom: 20,
+          child: FloatingActionButton.extended(
+            heroTag: 'seed-exchange-create',
+            onPressed: () => _openCreate(controller),
+            backgroundColor: AppColors.brand600,
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.add, size: 20),
+            label: const Text('Buat Listing'),
+          ),
+        ),
+      ],
     );
   }
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.total, required this.onCreate});
+  const _Header({required this.total});
 
   final int total;
-  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -410,66 +426,41 @@ class _Header extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFFD166),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                total > 0
-                                    ? '$total listing tersedia'
-                                    : 'Belum ada listing',
-                                style: AppTheme.body(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        FilledButton.icon(
-                          onPressed: onCreate,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.brand600,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            minimumSize: const Size(0, 38),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                            textStyle: AppTheme.body(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFFD166),
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          icon: const Icon(Icons.add, size: 17),
-                          label: const Text('Buat Listing'),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            total > 0
+                                ? '$total listing tersedia'
+                                : 'Belum ada listing',
+                            style: AppTheme.body(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
