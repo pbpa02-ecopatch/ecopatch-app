@@ -323,57 +323,90 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 _ErrorBanner(message: _error!, onRetry: _refresh),
                 const SizedBox(height: 12),
               ],
-              _OwnerCard(
-                listing: _listing,
-                showContact: _canSeeContact,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      _listing.title,
-                      style: AppTheme.heading(fontSize: 26),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: AppTheme.card(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _OwnerCard(
+                      listing: _listing,
+                      showContact: _canSeeContact,
+                      flat: true,
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  SeedExchangePill.status(_listing),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.place_outlined,
-                    size: 16,
-                    color: AppColors.inkMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      _listing.plantName.isEmpty
-                          ? _listing.city
-                          : '${_listing.city} · ${_listing.plantName}',
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _listing.title,
+                            style: AppTheme.heading(fontSize: 26),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        SeedExchangePill.status(_listing),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.place_outlined,
+                          size: 16,
+                          color: AppColors.inkMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            _listing.plantName.isEmpty
+                                ? _listing.city
+                                : '${_listing.city} · ${_listing.plantName}',
+                            style: AppTheme.body(
+                              fontSize: 13,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SeedExchangePill.itemType(_listing),
+                        SeedExchangePill.transaction(_listing),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _Hero(image: _listing.image),
+                    const SizedBox(height: 14),
+                    Text('Catatan', style: AppTheme.heading(fontSize: 16)),
+                    const SizedBox(height: 6),
+                    Text(
+                      _listing.description.isEmpty
+                          ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
+                          : _listing.description,
                       style: AppTheme.body(
-                        fontSize: 13,
+                        fontSize: 14,
+                        color: _listing.description.isEmpty
+                            ? AppColors.inkMuted
+                            : AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Diperbarui '
+                      '${formatSeedExchangeDate(_listing.updatedAt)}',
+                      style: AppTheme.body(
+                        fontSize: 11.5,
                         color: AppColors.inkMuted,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  SeedExchangePill.itemType(_listing),
-                  SeedExchangePill.transaction(_listing),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _Hero(image: _listing.image),
               const SizedBox(height: 12),
               if (_isActing) ...[
                 const LinearProgressIndicator(
@@ -452,29 +485,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               ] else if (_listing.isCompleted) ...[
                 const _HintText('Listing ini sudah selesai.'),
               ],
-              const SizedBox(height: 16),
-              _Section(
-                title: 'Catatan',
-                child: Text(
-                  _listing.description.isEmpty
-                      ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
-                      : _listing.description,
-                  style: AppTheme.body(
-                    fontSize: 14,
-                    color: _listing.description.isEmpty
-                        ? AppColors.inkMuted
-                        : AppColors.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Diperbarui ${formatSeedExchangeDate(_listing.updatedAt)}',
-                style: AppTheme.body(
-                  fontSize: 11.5,
-                  color: AppColors.inkMuted,
-                ),
-              ),
             ],
           ),
         ),
@@ -531,13 +541,125 @@ class _HeroPlaceholder extends StatelessWidget {
 }
 
 class _OwnerCard extends StatelessWidget {
-  const _OwnerCard({required this.listing, required this.showContact});
+  const _OwnerCard({
+    required this.listing,
+    required this.showContact,
+    this.flat = false,
+  });
 
   final SeedExchange listing;
   final bool showContact;
 
+  /// Saat true, kartu pemilik menyatu dengan kartu putih induk.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.brand300,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                _initial(listing.owner),
+                style: AppTheme.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brand600,
+                  height: 1,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pemilik listing',
+                    style: AppTheme.body(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                  Text(
+                    '@${listing.owner}',
+                    style: AppTheme.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.place_outlined,
+                        size: 13,
+                        color: AppColors.inkMuted,
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          listing.city,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.body(
+                            fontSize: 12,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (listing.isOwner)
+              const SeedExchangePill(
+                label: 'Milikmu',
+                background: AppColors.brand300,
+                foreground: AppColors.brand600,
+              ),
+          ],
+        ),
+        if (showContact) ...[
+          const SizedBox(height: 12),
+          const Divider(color: AppColors.border, height: 1),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.chat_bubble_outline,
+                size: 18,
+                color: AppColors.brand600,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  listing.ownerContact.isEmpty ? '-' : listing.ownerContact,
+                  style: AppTheme.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    if (flat) return content;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -545,108 +667,7 @@ class _OwnerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.brand300,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  _initial(listing.owner),
-                  style: AppTheme.body(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.brand600,
-                    height: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pemilik listing',
-                      style: AppTheme.body(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                    Text(
-                      '@${listing.owner}',
-                      style: AppTheme.body(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.place_outlined,
-                          size: 13,
-                          color: AppColors.inkMuted,
-                        ),
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: Text(
-                            listing.city,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.body(
-                              fontSize: 12,
-                              color: AppColors.inkMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (listing.isOwner)
-                const SeedExchangePill(
-                  label: 'Milikmu',
-                  background: AppColors.brand300,
-                  foreground: AppColors.brand600,
-                ),
-            ],
-          ),
-          if (showContact) ...[
-            const SizedBox(height: 12),
-            const Divider(color: AppColors.border, height: 1),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.chat_bubble_outline,
-                  size: 18,
-                  color: AppColors.brand600,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    listing.ownerContact.isEmpty ? '-' : listing.ownerContact,
-                    style: AppTheme.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
+      child: content,
     );
   }
 
@@ -803,30 +824,6 @@ class _HintText extends StatelessWidget {
       child: Text(
         message,
         style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: AppTheme.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AppTheme.heading(fontSize: 18)),
-          const SizedBox(height: 8),
-          child,
-        ],
       ),
     );
   }
