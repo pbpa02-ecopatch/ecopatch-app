@@ -1,0 +1,412 @@
+import 'package:flutter/material.dart';
+
+import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
+import 'package:ecopatch_app/plant_library/services/plant_service.dart';
+import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/theme/app_theme.dart';
+
+/// Form tambah/ubah tanaman (khusus admin `is_staff`).
+class PlantFormPage extends StatefulWidget {
+  const PlantFormPage({
+    super.key,
+    required this.service,
+    this.initial,
+  });
+
+  final PlantService service;
+  final Plant? initial;
+
+  bool get isEditing => initial != null;
+
+  @override
+  State<PlantFormPage> createState() => _PlantFormPageState();
+}
+
+class _PlantFormPageState extends State<PlantFormPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _nameController;
+  late final TextEditingController _scientificController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _careTipsController;
+  late final TextEditingController _harvestDaysController;
+  late final TextEditingController _imageUrlController;
+
+  late String _category;
+  late String _sunlight;
+  late String _difficulty;
+  late String _indoorOutdoor;
+  late String _space;
+  late String _watering;
+
+  bool _submitting = false;
+  String? _generalError;
+  Map<String, List<String>> _fieldErrors = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.initial;
+    _nameController = TextEditingController(text: p?.name ?? '');
+    _scientificController =
+        TextEditingController(text: p?.scientificName ?? '');
+    _descriptionController = TextEditingController(text: p?.description ?? '');
+    _careTipsController = TextEditingController(text: p?.careTips ?? '');
+    _harvestDaysController = TextEditingController(
+      text: p?.harvestDays != null ? '${p!.harvestDays}' : '',
+    );
+    _imageUrlController = TextEditingController(text: p?.imageUrl ?? '');
+
+    _category = _validOrDefault(
+      p?.category,
+      PlantOptions.categories,
+    );
+    _sunlight = _validOrDefault(
+      p?.sunlight,
+      PlantOptions.sunlights,
+    );
+    _difficulty = _validOrDefault(
+      p?.difficulty,
+      PlantOptions.difficulties,
+    );
+    _indoorOutdoor = _validOrDefault(
+      p?.indoorOutdoor,
+      PlantOptions.indoorOutdoors,
+    );
+    _space = _validOrDefault(
+      p?.space,
+      PlantOptions.spaces,
+    );
+    _watering = _validOrDefault(
+      p?.watering,
+      PlantOptions.waterings,
+    );
+  }
+
+  String _validOrDefault(String? current, List<PlantOption> options) {
+    if (current != null && options.any((o) => o.value == current)) {
+      return current;
+    }
+    return options.first.value;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _scientificController.dispose();
+    _descriptionController.dispose();
+    _careTipsController.dispose();
+    _harvestDaysController.dispose();
+    _imageUrlController.dispose();
+    super.dispose();
+  }
+
+  String? _serverError(String field) {
+    final errors = _fieldErrors[field];
+    if (errors == null || errors.isEmpty) return null;
+    return errors.join('\n');
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    setState(() {
+      _generalError = null;
+      _fieldErrors = const {};
+    });
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final harvestText = _harvestDaysController.text.trim();
+    final harvestDays =
+        harvestText.isEmpty ? null : int.tryParse(harvestText);
+
+    final payload = <String, dynamic>{
+      'name': _nameController.text.trim(),
+      'scientific_name': _scientificController.text.trim(),
+      'category': _category,
+      'sunlight': _sunlight,
+      'difficulty': _difficulty,
+      'indoor_outdoor': _indoorOutdoor,
+      'space': _space,
+      'watering': _watering,
+      'description': _descriptionController.text.trim(),
+      if (_careTipsController.text.trim().isNotEmpty)
+        'care_tips': _careTipsController.text.trim(),
+      if (harvestDays != null) 'harvest_days': harvestDays,
+      if (_imageUrlController.text.trim().isNotEmpty)
+        'image_url': _imageUrlController.text.trim(),
+    };
+
+    setState(() => _submitting = true);
+    try {
+      final saved = widget.isEditing
+          ? await widget.service.updatePlant(widget.initial!.id, payload)
+          : await widget.service.createPlant(payload);
+      if (!mounted) return;
+      Navigator.of(context).pop(saved);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _fieldErrors = error.fields;
+        _generalError = error.fields.isEmpty ? error.message : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _generalError =
+            'Tidak bisa menyimpan tanaman. Periksa koneksimu lalu coba lagi.';
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.surface100,
+      appBar: AppBar(
+        title: Text(widget.isEditing ? 'Ubah Tanaman' : 'Tambah Tanaman'),
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: AppTheme.card(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_generalError != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.danger.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.danger.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Text(
+                        _generalError!,
+                        style: AppTheme.body(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: _inputDecoration(
+                      label: 'Nama tanaman *',
+                      hint: 'Contoh: Bayam Hijau',
+                      errorText: _serverError('name'),
+                    ),
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama tanaman wajib diisi.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _scientificController,
+                    decoration: _inputDecoration(
+                      label: 'Nama ilmiah',
+                      hint: 'Contoh: Amaranthus tricolor',
+                      errorText: _serverError('scientific_name'),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Kategori *',
+                    value: _category,
+                    options: PlantOptions.categories,
+                    errorText: _serverError('category'),
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Kebutuhan cahaya *',
+                    value: _sunlight,
+                    options: PlantOptions.sunlights,
+                    errorText: _serverError('sunlight'),
+                    onChanged: (v) => setState(() => _sunlight = v),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Tingkat kesulitan *',
+                    value: _difficulty,
+                    options: PlantOptions.difficulties,
+                    errorText: _serverError('difficulty'),
+                    onChanged: (v) => setState(() => _difficulty = v),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Penempatan *',
+                    value: _indoorOutdoor,
+                    options: PlantOptions.indoorOutdoors,
+                    errorText: _serverError('indoor_outdoor'),
+                    onChanged: (v) => setState(() => _indoorOutdoor = v),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Kebutuhan ruang *',
+                    value: _space,
+                    options: PlantOptions.spaces,
+                    errorText: _serverError('space'),
+                    onChanged: (v) => setState(() => _space = v),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDropdown(
+                    label: 'Frekuensi penyiraman',
+                    value: _watering,
+                    options: PlantOptions.waterings,
+                    errorText: _serverError('watering'),
+                    onChanged: (v) => setState(() => _watering = v),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _harvestDaysController,
+                    decoration: _inputDecoration(
+                      label: 'Estimasi panen (hari)',
+                      hint: 'Contoh: 30',
+                      errorText: _serverError('harvest_days'),
+                    ),
+                    keyboardType: TextInputType.number,
+                    validator: (value) {
+                      final t = value?.trim() ?? '';
+                      if (t.isEmpty) return null;
+                      final parsed = int.tryParse(t);
+                      if (parsed == null || parsed <= 0) {
+                        return 'Masukkan angka hari yang valid.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _imageUrlController,
+                    decoration: _inputDecoration(
+                      label: 'URL gambar',
+                      hint: 'https://...',
+                      errorText: _serverError('image_url'),
+                    ),
+                    keyboardType: TextInputType.url,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _descriptionController,
+                    decoration: _inputDecoration(
+                      label: 'Deskripsi tanaman *',
+                      hint: 'Jelaskan karakteristik dan kecocokan ruang...',
+                      errorText: _serverError('description'),
+                    ),
+                    maxLines: 4,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Deskripsi tanaman wajib diisi.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _careTipsController,
+                    decoration: _inputDecoration(
+                      label: 'Tips perawatan',
+                      hint: 'Opsional: tips penyiraman, pemupukan, atau media tanam',
+                      errorText: _serverError('care_tips'),
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _submitting ? null : _submit,
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              widget.isEditing
+                                  ? 'Simpan Perubahan'
+                                  : 'Simpan Tanaman',
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDropdown({
+    required String label,
+    required String value,
+    required List<PlantOption> options,
+    required ValueChanged<String> onChanged,
+    String? errorText,
+  }) {
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: _inputDecoration(label: label, errorText: errorText),
+      items: [
+        for (final option in options)
+          DropdownMenuItem<String>(
+            value: option.value,
+            child: Text(option.label),
+          ),
+      ],
+      onChanged: (next) {
+        if (next != null) onChanged(next);
+      },
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    String? hint,
+    String? errorText,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      errorText: errorText,
+      filled: true,
+      fillColor: AppColors.sideBackground,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
+      ),
+    );
+  }
+}
