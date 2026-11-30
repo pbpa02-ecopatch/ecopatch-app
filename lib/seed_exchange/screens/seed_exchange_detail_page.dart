@@ -11,6 +11,9 @@ import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
 
+/// Aksi pemilik listing di menu titik tiga.
+enum _ListingMenuAction { edit, delete }
+
 /// Halaman detail satu listing Seed Exchange.
 class SeedExchangeDetailPage extends StatefulWidget {
   const SeedExchangeDetailPage({
@@ -241,6 +244,63 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
               onPressed: _isRefreshing ? null : _refresh,
               icon: const Icon(Icons.refresh),
             ),
+            if (_listing.isOwner)
+              if (_isDeleting)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.brand600,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                PopupMenuButton<_ListingMenuAction>(
+                  tooltip: 'Aksi listing',
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (action) {
+                    switch (action) {
+                      case _ListingMenuAction.edit:
+                        _edit();
+                      case _ListingMenuAction.delete:
+                        _confirmDelete();
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: _ListingMenuAction.edit,
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 18),
+                          SizedBox(width: 10),
+                          Text('Ubah listing'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _ListingMenuAction.delete,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: AppColors.danger,
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Hapus listing',
+                            style: TextStyle(color: AppColors.danger),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
           ],
         ),
         body: RefreshIndicator(
@@ -263,8 +323,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 _ErrorBanner(message: _error!, onRetry: _refresh),
                 const SizedBox(height: 12),
               ],
-              _Hero(image: _listing.image),
-              const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -310,6 +368,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 ],
               ),
               const SizedBox(height: 16),
+              _Hero(image: _listing.image),
+              const SizedBox(height: 16),
               _OwnerCard(
                 listing: _listing,
                 showContact: _canSeeContact,
@@ -324,13 +384,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 const SizedBox(height: 12),
               ],
               if (_listing.isOwner) ...[
-                _OwnerActions(
-                  isDeleting: _isDeleting,
-                  onEdit: _edit,
-                  onDelete: _confirmDelete,
-                ),
-                if (!_listing.isAvailable) ...[
-                  const SizedBox(height: 10),
+                if (!_listing.isAvailable)
                   _OwnerBookingActions(
                     listing: _listing,
                     busy: _isActing,
@@ -338,9 +392,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     onReject: _reopen,
                     onComplete: _complete,
                     onReopen: _reopen,
-                  ),
-                ] else ...[
-                  const SizedBox(height: 10),
+                  )
+                else
                   Text(
                     'Ini listing punyamu. Pastikan kontakmu benar agar '
                     'peminat bisa menghubungimu.',
@@ -349,7 +402,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                       color: AppColors.inkMuted,
                     ),
                   ),
-                ],
               ] else if (_isRequester && _listing.isRequested) ...[
                 _BookingBox(
                   title: 'Booking-mu menunggu konfirmasi',
@@ -437,54 +489,6 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _OwnerActions extends StatelessWidget {
-  const _OwnerActions({
-    required this.isDeleting,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final bool isDeleting;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: isDeleting ? null : onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Ubah'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: isDeleting ? null : onDelete,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.danger,
-              side: const BorderSide(color: AppColors.danger),
-            ),
-            icon: isDeleting
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.danger,
-                    ),
-                  )
-                : const Icon(Icons.delete_outline, size: 18),
-            label: Text(isDeleting ? 'Menghapus...' : 'Hapus'),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -602,11 +606,15 @@ class _OwnerCard extends StatelessWidget {
                           color: AppColors.inkMuted,
                         ),
                         const SizedBox(width: 3),
-                        Text(
-                          listing.city,
-                          style: AppTheme.body(
-                            fontSize: 12,
-                            color: AppColors.inkMuted,
+                        Flexible(
+                          child: Text(
+                            listing.city,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.body(
+                              fontSize: 12,
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                         ),
                       ],
