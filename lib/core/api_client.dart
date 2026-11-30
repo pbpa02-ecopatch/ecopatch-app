@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'config.dart';
 
@@ -87,6 +88,10 @@ class ApiClient {
   }
 
   /// Mengirim form multipart, dipakai untuk listing yang membawa foto.
+  ///
+  /// Server menolak unggahan yang `content_type`-nya bukan `image/jpeg`,
+  /// `image/png`, atau `image/webp`, jadi tipenya ditentukan dari nama file
+  /// (atau [imageContentType] bila pemanggil sudah tahu).
   Future<Map<String, dynamic>> sendMultipart(
     String path, {
     String method = 'POST',
@@ -94,17 +99,20 @@ class ApiClient {
     Uint8List? image,
     String? imageName,
     String imageField = 'image',
+    String? imageContentType,
   }) async {
     final request = http.MultipartRequest(method, _uri(path))
       ..headers.addAll(_headers())
       ..fields.addAll(fields);
 
     if (image != null) {
+      final name = imageName ?? 'foto.jpg';
       request.files.add(
         http.MultipartFile.fromBytes(
           imageField,
           image,
-          filename: imageName ?? 'foto.jpg',
+          filename: name,
+          contentType: _imageType(imageContentType ?? _typeForName(name)),
         ),
       );
     }
@@ -112,6 +120,17 @@ class ApiClient {
     final streamed = await _client.send(request);
     final response = await http.Response.fromStream(streamed);
     return _decodeObject(response);
+  }
+
+  static MediaType? _imageType(String? value) =>
+      value == null ? null : MediaType.parse(value);
+
+  static String? _typeForName(String filename) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    return null;
   }
 
   Map<String, dynamic> _decodeObject(http.Response response) {
