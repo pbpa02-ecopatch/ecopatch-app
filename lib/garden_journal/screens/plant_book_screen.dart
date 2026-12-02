@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
+import 'package:ecopatch_app/garden_journal/models/journal_image.dart';
 import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/garden_journal/screens/journal_form_page.dart';
 import 'package:ecopatch_app/garden_journal/widgets/height_chart.dart';
@@ -99,7 +100,24 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
       );
       if (file != null) {
         final bytes = await file.readAsBytes();
-        await widget.provider.quickUploadPhoto(entryId, bytes, file.name);
+        final image = JournalImage(bytes: bytes, filename: file.name);
+        final error = image.error;
+        if (error != null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(error),
+                backgroundColor: AppColors.danger,
+              ),
+            );
+          }
+          return;
+        }
+        await widget.provider.quickUploadPhoto(
+          entryId,
+          image.bytes,
+          image.uploadFilename,
+        );
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
@@ -655,7 +673,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
                     child: Image.network(
-                      entry.image!,
+                      JournalImage.resolveUrl(entry.image) ?? entry.image!,
                       height: 170,
                       width: double.infinity,
                       fit: BoxFit.cover,

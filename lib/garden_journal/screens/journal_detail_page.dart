@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
+import 'package:ecopatch_app/garden_journal/models/journal_image.dart';
 import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/garden_journal/screens/journal_form_page.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -141,7 +142,7 @@ class JournalDetailPage extends StatelessWidget {
                     child: Container(
                       color: const Color(0xFFF3EAD5),
                       child: Image.network(
-                        entry.image!,
+                        JournalImage.resolveUrl(entry.image) ?? entry.image!,
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: 220,

@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
+import 'package:ecopatch_app/garden_journal/models/journal_image.dart';
 import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -39,6 +40,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
   late String _coverColor;
 
   XFile? _pickedImage;
+  JournalImage? _validatedImage;
   bool _isSubmitting = false;
 
   bool get _isEdit => widget.existingEntry != null;
@@ -83,9 +85,25 @@ class _JournalFormPageState extends State<JournalFormPage> {
         maxHeight: 1600,
         imageQuality: 85,
       );
-      if (file != null) {
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final image = JournalImage(bytes: bytes, filename: file.name);
+      final error = image.error;
+      if (error != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(error),
+              backgroundColor: AppColors.danger,
+            ),
+          );
+        }
+        return;
+      }
+      if (mounted) {
         setState(() {
           _pickedImage = file;
+          _validatedImage = image;
         });
       }
     } catch (e) {
@@ -137,6 +155,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
                     Navigator.pop(ctx);
                     setState(() {
                       _pickedImage = null;
+                      _validatedImage = null;
                     });
                   },
                 ),
@@ -187,8 +206,11 @@ class _JournalFormPageState extends State<JournalFormPage> {
         plantHeight = double.tryParse(_heightController.text.trim());
       }
 
-      final imageBytes = _pickedImage != null ? await _pickedImage!.readAsBytes() : null;
-      final imageName = _pickedImage?.name;
+      final imageBytes = _validatedImage?.bytes ??
+          (_pickedImage != null ? await _pickedImage!.readAsBytes() : null);
+      final imageName = _validatedImage?.uploadFilename ?? _pickedImage?.name;
+      final selectedColor =
+          _selectedCoverPattern == 'solid' ? _coverColor : '';
 
       if (_isEdit) {
         await widget.provider.updateEntry(
@@ -201,7 +223,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           plantHeight: plantHeight,
           ecopatchName: _ecopatchNameController.text.trim(),
           coverPattern: _selectedCoverPattern,
-          coverColor: _coverColor,
+          coverColor: selectedColor,
           image: imageBytes,
           imageName: imageName,
         );
@@ -215,7 +237,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           plantHeight: plantHeight,
           ecopatchName: _ecopatchNameController.text.trim(),
           coverPattern: _selectedCoverPattern,
-          coverColor: _coverColor,
+          coverColor: selectedColor,
           image: imageBytes,
           imageName: imageName,
         );
@@ -463,6 +485,10 @@ class _JournalFormPageState extends State<JournalFormPage> {
                           onTap: () {
                             setState(() {
                               _selectedCoverPattern = opt.value;
+                              if (opt.value == 'solid' && _coverColor.isEmpty) {
+                                _coverColor =
+                                    CoverPatternOption.solidColorPalette.first;
+                              }
                             });
                           },
                           borderRadius: BorderRadius.circular(10),
@@ -503,6 +529,47 @@ class _JournalFormPageState extends State<JournalFormPage> {
                       },
                     ),
                   ),
+
+                  if (_selectedCoverPattern == 'solid') ...[
+                    const SizedBox(height: 12),
+                    _buildLabel('Pilih Warna Sampul Polos', 'Palet warna EcoPatch'),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: CoverPatternOption.solidColorPalette.map((hex) {
+                        final selected = _coverColor.toUpperCase() == hex;
+                        final color = Color(
+                          int.parse('FF${hex.replaceAll('#', '')}', radix: 16),
+                        );
+                        return InkWell(
+                          onTap: () => setState(() => _coverColor = hex),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: selected ? AppColors.ink : Colors.white,
+                                width: selected ? 2.5 : 1.5,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x22000000),
+                                  blurRadius: 3,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: selected
+                                ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                : null,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
 
                   const SizedBox(height: 20),
 
