@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_detail_page.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
+import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_card.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -27,15 +30,55 @@ class SeedExchangePage extends StatelessWidget {
     if (injected != null) {
       return ChangeNotifierProvider.value(
         value: injected,
-        child: const _SeedExchangeView(),
+        child: const _AuthReload(child: _SeedExchangeView()),
       );
     }
 
+    // Memakai klien bersama milik AuthProvider supaya token ikut terkirim.
+    final auth = context.read<AuthProvider?>();
     return ChangeNotifierProvider(
-      create: (_) => SeedExchangeController()..load(),
-      child: const _SeedExchangeView(),
+      create: (_) => SeedExchangeController(
+        service: SeedExchangeService(client: auth?.client),
+      )..load(),
+      child: const _AuthReload(child: _SeedExchangeView()),
     );
   }
+}
+
+/// Memuat ulang listing saat akun berganti (login atau logout).
+class _AuthReload extends StatefulWidget {
+  const _AuthReload({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_AuthReload> createState() => _AuthReloadState();
+}
+
+class _AuthReloadState extends State<_AuthReload> {
+  String? _lastToken;
+  bool _first = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = Provider.of<AuthProvider?>(context)?.token;
+    if (_first) {
+      _first = false;
+      _lastToken = token;
+      return;
+    }
+    if (token == _lastToken) return;
+    _lastToken = token;
+    // Setelah frame ini selesai, supaya notifyListeners tidak terjadi saat build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<SeedExchangeController>().load(refresh: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _SeedExchangeView extends StatefulWidget {
@@ -101,14 +144,28 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     await controller.load(refresh: true);
   }
 
+  /// Tamu diarahkan ke layar masuk; tanpa [AuthProvider] (misalnya di test)
+  /// cukup tampilkan pesan seperti sebelumnya.
+  Future<bool> _promptLogin(String message) async {
+    final auth = context.read<AuthProvider?>();
+    if (auth == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      return false;
+    }
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+    return result == true;
+  }
+
   Future<void> _openCreate(SeedExchangeController controller) async {
     if (controller.service.token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kamu perlu masuk dulu untuk membuat listing.'),
-        ),
+      final loggedIn = await _promptLogin(
+        'Kamu perlu masuk dulu untuk membuat listing.',
       );
-      return;
+      if (!mounted || !loggedIn) return;
     }
 
     final created = await Navigator.of(context).push<SeedExchange>(
@@ -164,7 +221,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
             children: [
               const _Header(),
               const SizedBox(height: 14),
@@ -289,6 +346,9 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                   filtered: filter.hasActiveFilters,
                   needsLogin: controller.service.token == null,
                   onCreate: () => _openCreate(controller),
+                  onLogin: () => _promptLogin(
+                    'Masuk dulu untuk melihat listing dan booking kamu.',
+                  ),
                   onReset: () => _resetAll(controller),
                   onBrowse: () => controller.setTab(SeedExchangeTab.browse),
                 )
@@ -351,103 +411,40 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF35C368), Color(0xFF157A3C)],
+    const module = EcoModule.seedExchange;
+
+    return Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.brand300,
+            shape: BoxShape.circle,
+          ),
+          child: const ModuleIcon(module, size: 28),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                module.label,
+                style: AppTheme.heading(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                module.heading,
+                style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+              ),
+            ],
           ),
         ),
-        child: Stack(
-          children: [
-            const Positioned(
-              right: -36,
-              top: -54,
-              child: _HeroBubble(size: 148, opacity: 0.14),
-            ),
-            const Positioned(
-              right: 96,
-              bottom: -64,
-              child: _HeroBubble(size: 118, opacity: 0.08),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const ModuleIcon(
-                          EcoModule.seedExchange,
-                          size: 26,
-                          onBrand: true,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Seed Exchange',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.heading(
-                                fontSize: 24,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              'Bibit, stek & biji dari tetangga',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.body(
-                                fontSize: 12.5,
-                                color: Colors.white.withOpacity(0.88),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroBubble extends StatelessWidget {
-  const _HeroBubble({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(opacity),
-        shape: BoxShape.circle,
-      ),
+      ],
     );
   }
 }
@@ -644,7 +641,7 @@ class _TabButton extends StatelessWidget {
             boxShadow: active
                 ? [
                     BoxShadow(
-                      color: AppColors.brand600.withOpacity(0.24),
+                      color: AppColors.brand600.withValues(alpha: 0.24),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -673,7 +670,7 @@ class _TabButton extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
                     color: active
-                        ? Colors.white.withOpacity(0.22)
+                        ? Colors.white.withValues(alpha: 0.22)
                         : AppColors.surface300,
                     borderRadius: BorderRadius.circular(999),
                   ),
@@ -905,6 +902,7 @@ class _EmptyState extends StatelessWidget {
     required this.filtered,
     required this.needsLogin,
     required this.onCreate,
+    required this.onLogin,
     required this.onReset,
     required this.onBrowse,
   });
@@ -913,6 +911,7 @@ class _EmptyState extends StatelessWidget {
   final bool filtered;
   final bool needsLogin;
   final VoidCallback onCreate;
+  final VoidCallback onLogin;
   final VoidCallback onReset;
   final VoidCallback onBrowse;
 
@@ -965,7 +964,13 @@ class _EmptyState extends StatelessWidget {
             style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
           ),
           const SizedBox(height: 16),
-          if (tab == SeedExchangeTab.bookings)
+          if (needsLogin && tab != SeedExchangeTab.browse)
+            FilledButton.icon(
+              onPressed: onLogin,
+              icon: const Icon(Icons.login, size: 18),
+              label: const Text('Masuk'),
+            )
+          else if (tab == SeedExchangeTab.bookings)
             FilledButton.icon(
               onPressed: onBrowse,
               icon: const Icon(Icons.explore_outlined, size: 18),
