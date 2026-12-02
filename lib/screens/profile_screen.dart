@@ -201,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 key: const Key('profile-city'),
-                value: _city,
+                initialValue: _city,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'Kota tempat tinggal',

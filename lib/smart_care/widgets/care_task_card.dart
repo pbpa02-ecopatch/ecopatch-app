@@ -116,7 +116,7 @@ class CareTaskCard extends StatelessWidget {
                       if (task.isOverdue && !done)
                         _Pill(
                           label: 'Terlambat',
-                          color: AppColors.danger.withOpacity(0.14),
+                          color: AppColors.danger.withValues(alpha: 0.14),
                           textColor: AppColors.danger,
                         ),
                     ],
