@@ -162,4 +162,16 @@ class CoverPatternOption {
       orElse: () => all.first,
     );
   }
+
+  /// Palet warna hex untuk sampul `solid`, disamakan dengan `form.html` di web.
+  static const List<String> solidColorPalette = [
+    '#14401F',
+    '#1F9142',
+    '#4ECB72',
+    '#93E0A8',
+    '#FF9D2E',
+    '#7EA3B0',
+    '#5D4037',
+    '#22301F',
+  ];
 }
