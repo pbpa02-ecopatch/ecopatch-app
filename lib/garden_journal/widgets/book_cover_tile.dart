@@ -259,7 +259,7 @@ class AddBookCoverTile extends StatelessWidget {
                 color: const Color(0xFFFAF6EE),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppColors.brand500.withOpacity(0.6),
+                  color: AppColors.brand500.withValues(alpha: 0.6),
                   width: 1.8,
                   strokeAlign: BorderSide.strokeAlignInside,
                 ),

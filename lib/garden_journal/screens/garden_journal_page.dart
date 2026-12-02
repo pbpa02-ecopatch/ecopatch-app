@@ -308,7 +308,8 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
               // Filter Kondisi
               Expanded(
                 child: DropdownButtonFormField<String?>(
-                  value: provider.selectedCondition,
+                  key: ValueKey('cond-${provider.selectedCondition}'),
+                  initialValue: provider.selectedCondition,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Kondisi',
@@ -353,7 +354,8 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
               // Filter Urutkan
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: provider.selectedSort,
+                  key: ValueKey('sort-${provider.selectedSort}'),
+                  initialValue: provider.selectedSort,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Urutan',
@@ -628,7 +630,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.brand600.withOpacity(0.12),
+              color: AppColors.brand600.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(

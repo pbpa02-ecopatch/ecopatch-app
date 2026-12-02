@@ -368,7 +368,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
                       // Kondisi Tanaman
                       _buildLabel('Kondisi Tanaman'),
                       DropdownButtonFormField<String>(
-                        value: _selectedCondition,
+                        initialValue: _selectedCondition,
                         isExpanded: true,
                         decoration: _inputDecoration(),
                         dropdownColor: AppColors.surface200,
