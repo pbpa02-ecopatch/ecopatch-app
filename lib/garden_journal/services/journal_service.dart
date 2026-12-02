@@ -33,9 +33,13 @@ class JournalService {
     return '$cleanBase$cleanSub';
   }
 
-  /// Mengambil daftar rak buku per tanaman dari `GET /journal/api/books/`.
-  Future<List<GardenJournalBook>> fetchBooks() async {
-    final json = await _client.getJson(_endpoint('books/'));
+  /// Mengambil daftar rak buku per tanaman dari `GET /api/journals/books/`.
+  Future<List<GardenJournalBook>> fetchBooks({String? sort}) async {
+    final query = <String, String>{};
+    if (sort != null && sort.trim().isNotEmpty) {
+      query['sort'] = sort.trim();
+    }
+    final json = await _client.getJson(_endpoint('books/'), query: query);
     final rawBooks = json['books'];
     if (rawBooks is List) {
       return rawBooks

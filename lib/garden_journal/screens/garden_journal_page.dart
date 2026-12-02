@@ -386,6 +386,24 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
+                    DropdownMenuItem(
+                      value: 'a_z',
+                      child: Text(
+                        'A → Z',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'z_a',
+                      child: Text(
+                        'Z → A',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
                   ],
                   onChanged: (val) {
                     if (val != null) provider.setSort(val);
@@ -394,7 +412,9 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
               ),
 
               // Tombol Reset jika filter aktif
-              if (provider.searchQuery.isNotEmpty || provider.selectedCondition != null) ...[
+              if (provider.searchQuery.isNotEmpty ||
+                  provider.selectedCondition != null ||
+                  provider.selectedSort != 'newest') ...[
                 const SizedBox(width: 4),
                 IconButton(
                   padding: EdgeInsets.zero,
@@ -415,15 +435,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
   }
 
   Widget _buildBookGrid(JournalProvider provider) {
-    // Saring buku berdasarkan filter search & kondisi
-    final books = provider.books.where((b) {
-      final matchesSearch = provider.searchQuery.isEmpty ||
-          b.plantName.toLowerCase().contains(provider.searchQuery.toLowerCase());
-      final matchesCond = provider.selectedCondition == null ||
-          provider.selectedCondition!.isEmpty ||
-          b.latestCondition == provider.selectedCondition;
-      return matchesSearch && matchesCond;
-    }).toList();
+    final books = provider.filteredBooks;
 
     if (books.isEmpty && provider.totalBooks > 0) {
       return Container(

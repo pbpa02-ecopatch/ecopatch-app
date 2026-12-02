@@ -49,6 +49,41 @@ class JournalProvider extends ChangeNotifier {
   List<GardenJournalEntry> get allEntries => _allEntries;
   List<GardenJournalEntry> get filteredEntries => _filteredEntries;
 
+  /// Daftar buku tersaring (pencarian & kondisi) dan terurut sesuai [selectedSort].
+  List<GardenJournalBook> get filteredBooks {
+    final query = _searchQuery.trim().toLowerCase();
+    final list = _books.where((b) {
+      final matchesSearch = query.isEmpty ||
+          b.plantName.toLowerCase().contains(query) ||
+          b.ecopatchName.toLowerCase().contains(query);
+      final matchesCond = _selectedCondition == null ||
+          _selectedCondition!.isEmpty ||
+          b.latestCondition == _selectedCondition;
+      return matchesSearch && matchesCond;
+    }).toList();
+
+    list.sort((a, b) {
+      switch (_selectedSort) {
+        case 'oldest':
+          final cmp = (a.latestDate ?? '').compareTo(b.latestDate ?? '');
+          return cmp != 0
+              ? cmp
+              : a.plantName.toLowerCase().compareTo(b.plantName.toLowerCase());
+        case 'a_z':
+          return a.plantName.toLowerCase().compareTo(b.plantName.toLowerCase());
+        case 'z_a':
+          return b.plantName.toLowerCase().compareTo(a.plantName.toLowerCase());
+        case 'newest':
+        default:
+          final cmp = (b.latestDate ?? '').compareTo(a.latestDate ?? '');
+          return cmp != 0
+              ? cmp
+              : a.plantName.toLowerCase().compareTo(b.plantName.toLowerCase());
+      }
+    });
+    return list;
+  }
+
   String get searchQuery => _searchQuery;
   String? get selectedCondition => _selectedCondition;
   String get selectedSort => _selectedSort;
@@ -112,7 +147,7 @@ class JournalProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final booksFuture = _service.fetchBooks();
+      final booksFuture = _service.fetchBooks(sort: _selectedSort);
       final entriesFuture = _service.fetchEntries(sort: _selectedSort);
 
       final results = await Future.wait([booksFuture, entriesFuture]);
@@ -148,10 +183,11 @@ class JournalProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengatur urutan catatan (newest / oldest).
+  /// Mengatur urutan catatan (`newest`, `oldest`, `a_z`, `z_a`).
   void setSort(String sort) {
     _selectedSort = sort;
-    loadData();
+    _applyLocalFilters();
+    notifyListeners();
   }
 
   /// Reset semua filter ke kondisi awal.
@@ -175,6 +211,20 @@ class JournalProvider extends ChangeNotifier {
 
       return matchSearch && matchCondition;
     }).toList();
+
+    _filteredEntries.sort((a, b) {
+      switch (_selectedSort) {
+        case 'oldest':
+          return a.date.compareTo(b.date);
+        case 'a_z':
+          return a.plantName.toLowerCase().compareTo(b.plantName.toLowerCase());
+        case 'z_a':
+          return b.plantName.toLowerCase().compareTo(a.plantName.toLowerCase());
+        case 'newest':
+        default:
+          return b.date.compareTo(a.date);
+      }
+    });
   }
 
   /// Mengambil semua entri untuk tanaman tertentu, terurut tanggal terbaru lebih dulu.
