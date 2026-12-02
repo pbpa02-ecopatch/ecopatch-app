@@ -11,8 +11,9 @@ void main() {
           'books': [journalBookJson()],
         }));
 
-    final books = await api.service.fetchBooks();
+    final books = await api.service.fetchBooks(sort: 'oldest');
 
+    expect(api.requests.single.url.queryParameters, {'sort': 'oldest'});
     expect(books.length, 1);
     expect(books.first.plantName, 'Monstera Deliciosa');
     expect(books.first.totalEntries, 3);
