@@ -122,6 +122,14 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     controller.resetFilters();
   }
 
+  Future<void> _relogin(AuthProvider? auth) async {
+    await auth?.logout();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> _openDetail(
     PlantLibraryController controller,
     Plant plant,
@@ -254,6 +262,13 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     }
 
     return [
+      if (controller.error != null && !controller.isLoadMoreError) ...[
+        _InlineErrorBanner(
+          message: controller.error!,
+          onRetry: () => controller.load(refresh: true),
+        ),
+        const SizedBox(height: 12),
+      ],
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 10),
         child: Text(
@@ -272,7 +287,14 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         ),
         const SizedBox(height: 12),
       ],
-      if (controller.hasNext)
+      if (controller.error != null && controller.isLoadMoreError) ...[
+        _InlineErrorBanner(
+          message: controller.error!,
+          onRetry: controller.loadMore,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (controller.hasNext && !(controller.error != null && controller.isLoadMoreError))
         Center(
           child: controller.isLoadingMore
               ? const Padding(
@@ -324,6 +346,17 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     }
 
     if (controller.recommendationError != null) {
+      if (controller.recommendationAuthExpired) {
+        return [
+          PlantStateView(
+            icon: Icons.lock_outline,
+            title: 'Sesi telah berakhir',
+            message: controller.recommendationError!,
+            actionLabel: 'Masuk ulang',
+            onAction: () => _relogin(auth),
+          ),
+        ];
+      }
       return [
         PlantStateView(
           icon: Icons.cloud_off_outlined,
@@ -341,7 +374,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
           icon: Icons.yard_outlined,
           title: 'Belum ada EcoPatch',
           message:
-              'Buat EcoPatch terlebih dahulu di tab Patch untuk melihat rekomendasi tanaman yang paling cocok.',
+              'Buat EcoPatch dulu di tab Patch untuk melihat rekomendasi tanaman yang paling cocok.',
         ),
       ];
     }
@@ -389,6 +422,50 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
           const SizedBox(height: 12),
         ],
     ];
+  }
+}
+
+class _InlineErrorBanner extends StatelessWidget {
+  const _InlineErrorBanner({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTheme.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    );
   }
 }
 
