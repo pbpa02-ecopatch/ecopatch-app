@@ -171,6 +171,7 @@ class PlantLibraryController extends ChangeNotifier {
 
   /// Memuat daftar EcoPatch user dan rekomendasi tanaman untuk patch terpilih.
   Future<void> loadRecommendations({int? patchId}) async {
+    final generation = ++_recGeneration;
     if (_service.token == null || _service.token!.isEmpty) {
       _patches = const [];
       _selectedPatchId = null;
@@ -182,7 +183,6 @@ class PlantLibraryController extends ChangeNotifier {
       return;
     }
 
-    final generation = ++_recGeneration;
     _isLoadingRecommendations = true;
     _recommendationError = null;
     _recommendationAuthExpired = false;
@@ -234,6 +234,7 @@ class PlantLibraryController extends ChangeNotifier {
     if (_tab == PlantLibraryTab.recommendations) {
       await loadRecommendations();
     } else {
+      ++_recGeneration;
       _patches = const [];
       _selectedPatchId = null;
       _recommendations = const [];

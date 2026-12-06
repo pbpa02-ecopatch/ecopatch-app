@@ -377,6 +377,9 @@ class _HeroImage extends StatelessWidget {
           ? Image.network(
               imageUrl!,
               fit: BoxFit.cover,
+              cacheWidth: 960,
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : const _HeroPlaceholder(),
               errorBuilder: (_, __, ___) => const _HeroPlaceholder(),
             )
           : const _HeroPlaceholder(),
@@ -617,6 +620,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
           else ...[
             DropdownButtonFormField<int>(
               initialValue: _selectedPatchId,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Pilih EcoPatch',
                 filled: true,
@@ -630,7 +634,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                 for (final patch in _patches)
                   DropdownMenuItem<int>(
                     value: patch.id,
-                    child: Text(patch.name),
+                    child: Text(patch.name, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => setState(() => _selectedPatchId = value),
@@ -638,12 +642,14 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
             const SizedBox(height: 14),
             Row(
               children: [
-                Text(
-                  'Jumlah tanaman',
-                  style: AppTheme.body(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    'Jumlah tanaman',
+                    style: AppTheme.body(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const Spacer(),
                 IconButton(
+                  tooltip: 'Kurangi jumlah',
                   onPressed: _quantity > 1
                       ? () => setState(() => _quantity -= 1)
                       : null,
@@ -654,6 +660,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                   style: AppTheme.heading(fontSize: 18),
                 ),
                 IconButton(
+                  tooltip: 'Tambah jumlah',
                   onPressed: () => setState(() => _quantity += 1),
                   icon: const Icon(Icons.add_circle_outline),
                 ),
