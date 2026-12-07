@@ -49,13 +49,13 @@ class JournalWeekCalendar extends StatelessWidget {
           const Divider(height: 1, color: Color(0xFFF0E5D0)),
           const SizedBox(height: 8),
           // Legenda kalender
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 14,
+            runSpacing: 4,
             children: [
               _legendItem(const Color(0xFF1F9142), 'Sudah mencatat'),
-              const SizedBox(width: 14),
               _legendItem(const Color(0xFFE8DECA), 'Belum ada'),
-              const SizedBox(width: 14),
               _legendItem(AppColors.accentMango, 'Hari ini'),
             ],
           ),

@@ -113,7 +113,9 @@ class AuthProvider extends ChangeNotifier {
 
     client.token = saved;
     try {
-      _user = AuthUser.fromJson(await client.getJson('/auth/me/'));
+      _user = AuthUser.fromJson(
+        await client.getJson('/auth/me/').timeout(const Duration(seconds: 8)),
+      );
       _status = AuthStatus.authenticated;
       notifyListeners();
     } on ApiException catch (error) {

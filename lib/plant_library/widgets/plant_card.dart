@@ -257,12 +257,16 @@ class _InfoPill extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: foreground),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppTheme.body(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: foreground,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
             ),
           ),
         ],

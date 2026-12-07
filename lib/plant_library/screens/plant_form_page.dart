@@ -326,6 +326,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
   }) {
     return DropdownButtonFormField<String>(
       initialValue: value,
+      isExpanded: true,
       decoration: _inputDecoration(label: label, errorText: errorText),
       items: [
         for (final option in options)
