@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:ecopatch_app/garden_journal/models/garden_journal_book.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
 import 'package:ecopatch_app/garden_journal/models/journal_image.dart';
 import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
+import 'package:ecopatch_app/garden_journal/widgets/book_cover_artwork.dart';
+import 'package:ecopatch_app/garden_journal/widgets/cover_picker_sheet.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Halaman form tambah / ubah catatan jurnal (matching web `form.html`).
+///
+/// - **Create baru** (`existingEntry == null && initialPlantName == null`):
+///   2 tahap — Tahap 1 (`Setup Buku & Kebun`: pilih sampul, EcoPatch, & tanaman
+///   yang terdaftar di EcoPatch), lalu Tahap 2 (`Lembar Catatan`).
+/// - **Tambah ke buku** (`initialPlantName != null`) & **Edit** (`existingEntry != null`):
+///   Langsung ke form catatan tanpa mengulang Tahap 1.
 class JournalFormPage extends StatefulWidget {
   final JournalProvider provider;
   final GardenJournalEntry? existingEntry;
@@ -26,34 +36,65 @@ class JournalFormPage extends StatefulWidget {
 }
 
 class _JournalFormPageState extends State<JournalFormPage> {
-  final _formKey = GlobalKey<FormState>();
+  final _step1FormKey = GlobalKey<FormState>();
+  final _step2FormKey = GlobalKey<FormState>();
 
-  late TextEditingController _plantNameController;
-  late TextEditingController _ecopatchNameController;
   late TextEditingController _titleController;
   late TextEditingController _notesController;
   late TextEditingController _heightController;
+
+  String? _selectedEcopatch;
+  String? _selectedPlant;
 
   late DateTime _selectedDate;
   late String _selectedCondition;
   late String _selectedCoverPattern;
   late String _coverColor;
 
+  int _currentStep = 1;
   XFile? _pickedImage;
   JournalImage? _validatedImage;
   bool _isSubmitting = false;
 
   bool get _isEdit => widget.existingEntry != null;
+  bool get _isAddToExistingBook => !_isEdit && widget.initialPlantName != null;
+  bool get _needsTwoStepSetup => !_isEdit && widget.initialPlantName == null;
+
+  List<String> get _ecopatchOptions {
+    final names = <String>{};
+    for (final name in widget.provider.ecopatchNames) {
+      if (name.trim().isNotEmpty) {
+        names.add(name.trim());
+      }
+    }
+    for (final p in widget.provider.userPlants) {
+      if (p.ecopatchName.trim().isNotEmpty) {
+        names.add(p.ecopatchName.trim());
+      }
+    }
+    return names.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  List<String> _plantsForEcopatch(String? ecopatchName) {
+    if (ecopatchName == null || ecopatchName.trim().isEmpty) return const [];
+    final target = ecopatchName.trim().toLowerCase();
+    final names = <String>{};
+    for (final p in widget.provider.userPlants) {
+      if (p.ecopatchName.trim().toLowerCase() == target &&
+          p.plantName.trim().isNotEmpty) {
+        names.add(p.plantName.trim());
+      }
+    }
+    return names.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
 
   @override
   void initState() {
     super.initState();
     final e = widget.existingEntry;
 
-    _plantNameController = TextEditingController(
-      text: e?.plantName ?? widget.initialPlantName ?? '',
-    );
-    _ecopatchNameController = TextEditingController(text: e?.ecopatchName ?? '');
     _titleController = TextEditingController(text: e?.title ?? '');
     _notesController = TextEditingController(text: e?.notes ?? '');
     _heightController = TextEditingController(
@@ -64,12 +105,62 @@ class _JournalFormPageState extends State<JournalFormPage> {
     _selectedCondition = e?.plantCondition ?? 'healthy';
     _selectedCoverPattern = e?.coverPattern ?? 'flowers';
     _coverColor = e?.coverColor ?? '';
+
+    if (_isEdit) {
+      _selectedPlant = e!.plantName;
+      _selectedEcopatch = e.ecopatchName;
+      _currentStep = 2;
+    } else if (_isAddToExistingBook) {
+      _selectedPlant = widget.initialPlantName;
+      final existingBook = _findExistingBook(widget.initialPlantName!);
+      if (existingBook != null) {
+        _selectedEcopatch = existingBook.ecopatchName;
+        _selectedCoverPattern = existingBook.coverPattern;
+        _coverColor = existingBook.coverColor;
+      } else {
+        final match = widget.provider.userPlants.where(
+          (p) =>
+              p.plantName.toLowerCase() ==
+              widget.initialPlantName!.trim().toLowerCase(),
+        );
+        if (match.isNotEmpty) {
+          _selectedEcopatch = match.first.ecopatchName;
+        }
+      }
+      _currentStep = 2;
+    } else {
+      // Create baru: mulai di Tahap 1 (Setup Buku & Kebun)
+      final patches = _ecopatchOptions;
+      if (patches.isNotEmpty) {
+        _selectedEcopatch = patches.first;
+      }
+      _currentStep = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.provider.loadData(silent: true);
+        }
+      });
+    }
+  }
+
+  GardenJournalBook? _findExistingBook(String plantName) {
+    final lower = plantName.trim().toLowerCase();
+    for (final b in widget.provider.books) {
+      if (b.plantName.trim().toLowerCase() == lower) return b;
+    }
+    return null;
+  }
+
+  void _syncCoverFromExistingBook(String plantName) {
+    final existing = _findExistingBook(plantName);
+    if (existing != null) {
+      _selectedCoverPattern = existing.coverPattern;
+      _coverColor = existing.coverColor;
+    }
   }
 
   @override
   void dispose() {
-    _plantNameController.dispose();
-    _ecopatchNameController.dispose();
     _titleController.dispose();
     _notesController.dispose();
     _heightController.dispose();
@@ -133,23 +224,25 @@ class _JournalFormPageState extends State<JournalFormPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.camera_alt, color: AppColors.brand600),
-                title: const Text('Kamera'),
+                title: const Text('Kamera belakang'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColors.brand600),
+                leading:
+                    const Icon(Icons.photo_library, color: AppColors.brand600),
                 title: const Text('Galeri / File'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
                 },
               ),
-              if (_pickedImage != null || (widget.existingEntry?.image != null))
+              if (_pickedImage != null || widget.existingEntry?.image != null)
                 ListTile(
-                  leading: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  leading:
+                      const Icon(Icons.delete_outline, color: AppColors.danger),
                   title: const Text('Hapus Foto Terpilih'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -164,6 +257,20 @@ class _JournalFormPageState extends State<JournalFormPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _showCoverPickerSheet() async {
+    final result = await CoverPickerSheet.show(
+      context,
+      initialPattern: _selectedCoverPattern,
+      initialColor: _coverColor,
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _selectedCoverPattern = result.pattern;
+        _coverColor = result.coverColor;
+      });
+    }
   }
 
   Future<void> _selectDate() async {
@@ -193,8 +300,27 @@ class _JournalFormPageState extends State<JournalFormPage> {
     }
   }
 
+  void _goToStep2() {
+    if (!_step1FormKey.currentState!.validate()) return;
+    setState(() {
+      _currentStep = 2;
+    });
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_step2FormKey.currentState!.validate()) return;
+
+    final plantName = _selectedPlant?.trim() ?? '';
+    final ecopatchName = _selectedEcopatch?.trim() ?? '';
+    if (plantName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pilih tanaman dari EcoPatch terlebih dahulu.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -215,13 +341,13 @@ class _JournalFormPageState extends State<JournalFormPage> {
       if (_isEdit) {
         await widget.provider.updateEntry(
           widget.existingEntry!.id,
-          plantName: _plantNameController.text.trim(),
+          plantName: plantName,
           date: _selectedDate,
           title: _titleController.text.trim(),
           notes: _notesController.text.trim(),
           plantCondition: _selectedCondition,
           plantHeight: plantHeight,
-          ecopatchName: _ecopatchNameController.text.trim(),
+          ecopatchName: ecopatchName,
           coverPattern: _selectedCoverPattern,
           coverColor: selectedColor,
           image: imageBytes,
@@ -229,13 +355,13 @@ class _JournalFormPageState extends State<JournalFormPage> {
         );
       } else {
         await widget.provider.createEntry(
-          plantName: _plantNameController.text.trim(),
+          plantName: plantName,
           date: _selectedDate,
           title: _titleController.text.trim(),
           notes: _notesController.text.trim(),
           plantCondition: _selectedCondition,
           plantHeight: plantHeight,
-          ecopatchName: _ecopatchNameController.text.trim(),
+          ecopatchName: ecopatchName,
           coverPattern: _selectedCoverPattern,
           coverColor: selectedColor,
           image: imageBytes,
@@ -269,404 +395,901 @@ class _JournalFormPageState extends State<JournalFormPage> {
     }
   }
 
+  String _conditionIndoLabel(PlantConditionOption opt) {
+    switch (opt.value) {
+      case 'healthy':
+        return 'Sehat';
+      case 'needs_attention':
+        return 'Perlu perhatian';
+      case 'wilting':
+        return 'Layu';
+      case 'flowering':
+        return 'Berbunga';
+      case 'fruiting':
+        return 'Berbuah';
+      case 'ready_to_harvest':
+        return 'Siap panen';
+      default:
+        return opt.label;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final headerTitle = _isEdit
+        ? 'Edit Catatan Jurnal'
+        : (_isAddToExistingBook
+            ? 'Tambah Catatan: ${widget.initialPlantName}'
+            : 'Tulis Jurnal Baru');
+
     return Scaffold(
       backgroundColor: AppColors.surface100,
       appBar: AppBar(
         backgroundColor: AppColors.surface100,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Text(
-          _isEdit ? 'Edit Catatan Jurnal' : 'Tulis Jurnal Baru',
-          style: AppTheme.heading(fontSize: 18),
+          'Kembali ke Garden Journal',
+          style: AppTheme.body(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkMuted,
+          ),
         ),
       ),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: AppTheme.card(),
-                child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Nama Tanaman (Wajib)
-                  _buildLabel('Nama Tanaman *', 'Contoh: Monstera Deliciosa, Tomat Ceri'),
-                  TextFormField(
-                    controller: _plantNameController,
-                    decoration: _inputDecoration(
-                      hint: 'cth: Monstera Deliciosa',
-                      icon: Icons.local_florist_outlined,
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Nama tanaman wajib diisi.';
-                      }
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Nama EcoPatch (Opsional)
-                  _buildLabel('Nama EcoPatch', 'Kebun tempat tanamanmu tumbuh'),
-                  TextFormField(
-                    controller: _ecopatchNameController,
-                    decoration: _inputDecoration(
-                      hint: 'cth: Balkon Timur',
-                      icon: Icons.yard_outlined,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Tanggal & Kondisi Tanaman (Column untuk mobile safety)
-                  Column(
+        child: ListenableBuilder(
+          listenable: widget.provider,
+          builder: (context, _) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: AppTheme.card(),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Tanggal
-                      _buildLabel('Tanggal *'),
-                      InkWell(
-                        onTap: _selectDate,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 13,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_today,
-                                size: 16,
-                                color: AppColors.brand600,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                "${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}",
-                                style: AppTheme.body(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                      if (_needsTwoStepSetup) ...[
+                        _buildStepperHeader(),
+                        const SizedBox(height: 18),
+                      ],
+                      Text(
+                        headerTitle,
+                        style: AppTheme.heading(fontSize: 22),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Catat pertumbuhan tanamanmu bersama Petak',
+                        style: AppTheme.body(
+                          fontSize: 13,
+                          color: AppColors.inkMuted,
                         ),
                       ),
+                      const SizedBox(height: 18),
+                      if (_needsTwoStepSetup && _currentStep == 1)
+                        _buildStep1Setup()
+                      else
+                        _buildStep2Notes(),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 
-                      const SizedBox(height: 16),
+  Widget _buildStepperHeader() {
+    final step2Active = _currentStep == 2;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF6EE),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          _stepBadge(number: '1', active: true),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '1. Setup Buku & Kebun',
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.brand600,
+              ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: Text('·', style: TextStyle(color: AppColors.inkMuted)),
+          ),
+          _stepBadge(number: '2', active: step2Active),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '2. Lembar Catatan',
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                fontSize: 11.5,
+                fontWeight: step2Active ? FontWeight.w700 : FontWeight.w500,
+                color: step2Active ? AppColors.brand600 : AppColors.inkMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-                      // Kondisi Tanaman
-                      _buildLabel('Kondisi Tanaman'),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedCondition,
-                        isExpanded: true,
-                        decoration: _inputDecoration(),
-                        dropdownColor: AppColors.surface200,
-                        items: PlantConditionOption.all.map((opt) {
-                          return DropdownMenuItem(
-                            value: opt.value,
-                            child: Text(
-                              opt.label,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 13,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() {
-                              _selectedCondition = val;
-                            });
-                          }
-                        },
+  Widget _stepBadge({required String number, required bool active}) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: active
+            ? AppColors.brand600
+            : AppColors.brand300.withValues(alpha: 0.45),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          number,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: active ? Colors.white : AppColors.inkMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniCoverThumbnail() {
+    return Container(
+      width: 34,
+      height: 44,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: BookCoverArtwork(
+        pattern: _selectedCoverPattern,
+        coverColor: _coverColor,
+        borderRadius: BorderRadius.circular(5),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: 6,
+            height: double.infinity,
+            color: Colors.black.withValues(alpha: 0.14),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStep1Setup() {
+    final patches = _ecopatchOptions;
+    final plants = _plantsForEcopatch(_selectedEcopatch);
+    final coverOption = CoverPatternOption.fromValue(_selectedCoverPattern);
+
+    return Form(
+      key: _step1FormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel(
+            'Sampul Buku Jurnal',
+            'Pilih motif atau warna sampul favoritmu untuk tanaman ini:',
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF6EE),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                _buildMiniCoverThumbnail(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        coverOption.label,
+                        style: AppTheme.heading(fontSize: 14),
+                      ),
+                      Text(
+                        'Sampul buku jurnalmu',
+                        style: AppTheme.body(
+                          fontSize: 11.5,
+                          color: AppColors.inkMuted,
+                        ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // Tinggi Tanaman (cm)
-                  _buildLabel('Ukuran / Tinggi Tanaman (cm)', 'Opsional, untuk grafik pertumbuhan'),
-                  TextFormField(
-                    controller: _heightController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _inputDecoration(
-                      hint: 'cth: 24.5',
-                      icon: Icons.straighten,
+                ),
+                OutlinedButton(
+                  onPressed: _showCoverPickerSheet,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.ink,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
-                    validator: (val) {
-                      if (val != null && val.trim().isNotEmpty) {
-                        final num = double.tryParse(val.trim());
-                        if (num == null) return 'Harus berupa angka valid.';
-                        if (num < 0) return 'Ukuran tidak boleh negatif.';
+                  ),
+                  child: const Text(
+                    'Ganti sampul',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // EcoPatch * (Dropdown dari EcoPatch milik user)
+          _buildLabel('EcoPatch *'),
+          DropdownButtonFormField<String>(
+            key: ValueKey('ep-$_selectedEcopatch'),
+            initialValue: patches.contains(_selectedEcopatch)
+                ? _selectedEcopatch
+                : null,
+            isExpanded: true,
+            decoration: _inputDecoration(hint: 'Pilih EcoPatch...'),
+            dropdownColor: AppColors.surface200,
+            items: patches
+                .map(
+                  (name) => DropdownMenuItem(
+                    value: name,
+                    child: Text(
+                      name,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.body(fontSize: 13.5),
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: patches.isEmpty
+                ? null
+                : (val) {
+                    setState(() {
+                      _selectedEcopatch = val;
+                      final nextPlants = _plantsForEcopatch(val);
+                      if (!nextPlants.contains(_selectedPlant)) {
+                        _selectedPlant =
+                            nextPlants.length == 1 ? nextPlants.first : null;
                       }
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Judul Catatan (Wajib)
-                  _buildLabel('Judul Catatan *', 'Ringkasan cerita hari ini'),
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: _inputDecoration(
-                      hint: 'cth: Daun baru mulai mekar',
-                      icon: Icons.title,
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Judul catatan wajib diisi.';
+                      if (_selectedPlant != null) {
+                        _syncCoverFromExistingBook(_selectedPlant!);
                       }
-                      return null;
-                    },
-                  ),
+                    });
+                  },
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Pilih lokasi EcoPatch terlebih dahulu.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pilih lokasi EcoPatch tempat tanamanmu tumbuh.',
+            style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
+          ),
 
-                  const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-                  // Isi Catatan (Wajib)
-                  _buildLabel('Catatan Perkembangan *', 'Ceritakan apa yang kamu lihat dan lakukan'),
-                  TextFormField(
-                    controller: _notesController,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: 'Ada tunas baru? Sudah disiram pupuk? Tulis detailnya di sini...',
-                      hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
-                      ),
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Catatan wajib diisi.';
-                      }
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Pilihan Sampul Buku (Cover Pattern)
-                  _buildLabel('Pilihan Sampul Buku (Cover Pattern)', 'Motif cover buku untuk tanaman ini'),
-                  SizedBox(
-                    height: 54,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: CoverPatternOption.all.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (ctx, idx) {
-                        final opt = CoverPatternOption.all[idx];
-                        final isSelected = _selectedCoverPattern == opt.value;
-                        return InkWell(
-                          onTap: () {
-                            setState(() {
-                              _selectedCoverPattern = opt.value;
-                              if (opt.value == 'solid' && _coverColor.isEmpty) {
-                                _coverColor =
-                                    CoverPatternOption.solidColorPalette.first;
-                              }
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            width: 80,
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: opt.primaryColor,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isSelected ? Colors.white : Colors.transparent,
-                                width: isSelected ? 2.5 : 0,
-                              ),
-                              boxShadow: [
-                                if (isSelected)
-                                  const BoxShadow(
-                                    color: Color(0x40000000),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 2),
-                                  ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Text(
-                                opt.label,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'PlusJakartaSans',
-                                ),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+          // Nama Tanaman * (Dropdown dari tanaman yang terdaftar di EcoPatch terpilih)
+          _buildLabel('Nama Tanaman *'),
+          DropdownButtonFormField<String>(
+            key: ValueKey('pl-$_selectedEcopatch-$_selectedPlant'),
+            initialValue:
+                plants.contains(_selectedPlant) ? _selectedPlant : null,
+            isExpanded: true,
+            decoration: _inputDecoration(hint: 'Pilih tanaman...'),
+            dropdownColor: AppColors.surface200,
+            selectedItemBuilder: (context) => plants.map((name) {
+              final existingBook = _findExistingBook(name);
+              return Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.body(fontSize: 13.5),
                     ),
                   ),
-
-                  if (_selectedCoverPattern == 'solid') ...[
-                    const SizedBox(height: 12),
-                    _buildLabel('Pilih Warna Sampul Polos', 'Palet warna EcoPatch'),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: CoverPatternOption.solidColorPalette.map((hex) {
-                        final selected = _coverColor.toUpperCase() == hex;
-                        final color = Color(
-                          int.parse('FF${hex.replaceAll('#', '')}', radix: 16),
-                        );
-                        return InkWell(
-                          onTap: () => setState(() => _coverColor = hex),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: selected ? AppColors.ink : Colors.white,
-                                width: selected ? 2.5 : 1.5,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x22000000),
-                                  blurRadius: 3,
-                                  offset: Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: selected
-                                ? const Icon(Icons.check, size: 16, color: Colors.white)
-                                : null,
-                          ),
-                        );
-                      }).toList(),
-                    ),
+                  if (existingBook != null && existingBook.totalEntries > 0) ...[
+                    const SizedBox(width: 8),
+                    _existingBookBadge(existingBook.totalEntries),
                   ],
+                ],
+              );
+            }).toList(),
+            items: plants.map((name) {
+              final existingBook = _findExistingBook(name);
+              return DropdownMenuItem(
+                value: name,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(fontSize: 13.5),
+                      ),
+                    ),
+                    if (existingBook != null && existingBook.totalEntries > 0) ...[
+                      const SizedBox(width: 8),
+                      _existingBookBadge(existingBook.totalEntries),
+                    ],
+                  ],
+                ),
+              );
+            }).toList(),
+            onChanged: plants.isEmpty
+                ? null
+                : (val) {
+                    setState(() {
+                      _selectedPlant = val;
+                      if (val != null) {
+                        _syncCoverFromExistingBook(val);
+                      }
+                    });
+                  },
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Pilih tanaman dari EcoPatch terlebih dahulu.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            plants.isEmpty
+                ? 'Belum ada tanaman di kebun ini. Tambahkan tanaman di My EcoPatch dulu.'
+                : 'Pilih tanaman yang terdaftar di EcoPatch kamu.',
+            style: AppTheme.body(
+              fontSize: 11,
+              color: plants.isEmpty ? AppColors.danger : AppColors.inkMuted,
+            ),
+          ),
 
-                  const SizedBox(height: 20),
+          const SizedBox(height: 22),
 
-                  // Upload Foto
-                  _buildLabel('Foto Tanaman (Opsional)', 'JPG, PNG atau WebP (Maks 5 MB)'),
-                  InkWell(
-                    onTap: _showImageSourceSheet,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFAF6EE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.border,
-                          width: 1.2,
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _goToStep2,
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Lanjut ke Catatan'),
+                  SizedBox(width: 6),
+                  Icon(Icons.arrow_forward, size: 18),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.border),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              child: const Text(
+                'Batal',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStep2Notes() {
+    final plantLabel = _selectedPlant ?? '';
+    final patchLabel = _selectedEcopatch ?? '';
+
+    return Form(
+      key: _step2FormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Banner buku terpilih
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.brand300.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                _buildMiniCoverThumbnail(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Buku Jurnal Tanaman',
+                        style: AppTheme.body(
+                          fontSize: 11.5,
+                          color: AppColors.brand600,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      child: Column(
-                        children: [
-                          if (_pickedImage != null) ...[
-                            const Icon(Icons.check_circle, color: AppColors.brand600, size: 28),
-                            const SizedBox(height: 6),
-                            Text(
-                              _pickedImage!.name,
-                              style: AppTheme.body(fontSize: 12, fontWeight: FontWeight.w600),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Ketuk untuk mengganti foto',
-                              style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
-                            ),
-                          ] else if (widget.existingEntry?.image != null) ...[
-                            const Icon(Icons.image, color: AppColors.brand600, size: 28),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Sudah ada foto tersimpan',
-                              style: AppTheme.body(fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Ketuk untuk mengganti foto baru',
-                              style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
-                            ),
-                          ] else ...[
-                            const Icon(Icons.add_a_photo_outlined, color: AppColors.brand600, size: 30),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Ambil Foto atau Pilih dari Galeri',
-                              style: AppTheme.heading(fontSize: 13, color: AppColors.brand600),
-                            ),
+                      const SizedBox(height: 2),
+                      RichText(
+                        text: TextSpan(
+                          style: AppTheme.heading(
+                            fontSize: 14,
+                            color: AppColors.ink,
+                          ),
+                          children: [
+                            TextSpan(text: plantLabel),
+                            if (patchLabel.isNotEmpty)
+                              TextSpan(
+                                text: ' @ $patchLabel',
+                                style: AppTheme.body(
+                                  fontSize: 13,
+                                  color: AppColors.inkMuted,
+                                ),
+                              ),
                           ],
-                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_needsTwoStepSetup) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _currentStep = 1),
+                    icon: const Icon(Icons.edit_outlined, size: 14),
+                    label: const Text(
+                      'Ubah Setup /\nSampul',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink,
+                      backgroundColor: Colors.white.withValues(alpha: 0.65),
+                      side: const BorderSide(color: AppColors.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
                     ),
                   ),
+                ],
+              ],
+            ),
+          ),
 
-                  const SizedBox(height: 28),
+          const SizedBox(height: 18),
 
-                  // Tombol Simpan
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brand600,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        elevation: 1,
+          // Judul Catatan *
+          _buildLabel('Judul Catatan *'),
+          TextFormField(
+            controller: _titleController,
+            decoration: _inputDecoration(hint: 'cth: Daun baru mulai merekah'),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Judul catatan wajib diisi.';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          // Tanggal *
+          _buildLabel('Tanggal *'),
+          InkWell(
+            onTap: _selectDate,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}',
+                      style: AppTheme.body(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
                       ),
-                      onPressed: _isSubmitting ? null : _submit,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              _isEdit ? 'Simpan Perubahan' : 'Terbitkan Catatan',
-                              style: AppTheme.heading(fontSize: 15, color: Colors.white),
-                            ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 18,
+                    color: AppColors.inkMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Ukuran / Tinggi Tanaman (opsional)
+          _buildLabel('Ukuran / Tinggi Tanaman (opsional)'),
+          TextFormField(
+            controller: _heightController,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: false,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+            ],
+            decoration: _inputDecoration(hint: 'cth: 15').copyWith(
+              suffixText: 'cm',
+              suffixStyle: AppTheme.body(
+                fontSize: 13,
+                color: AppColors.inkMuted,
+              ),
+            ),
+            validator: (val) {
+              if (val != null && val.trim().isNotEmpty) {
+                final trimmed = val.trim();
+                if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(trimmed)) {
+                  return 'Tinggi tanaman harus berupa angka positif (contoh: 15 atau 15.5).';
+                }
+                final num = double.tryParse(trimmed);
+                if (num == null || num.isNaN || num.isInfinite) {
+                  return 'Harus berupa angka valid.';
+                }
+                if (num < 0) return 'Ukuran tidak boleh negatif.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Tinggi batang, panjang sulur, atau bentang tanaman dalam cm.',
+            style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Kondisi tanaman * (Grid 2 kolom)
+          _buildLabel('Kondisi tanaman *'),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.65,
+            ),
+            itemCount: PlantConditionOption.all.length,
+            itemBuilder: (ctx, idx) {
+              final opt = PlantConditionOption.all[idx];
+              final isSelected = _selectedCondition == opt.value;
+              return InkWell(
+                onTap: () => setState(() => _selectedCondition = opt.value),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.brand300.withValues(alpha: 0.35)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected ? AppColors.brand600 : AppColors.border,
+                      width: isSelected ? 1.6 : 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        _conditionMascotAsset(opt.value),
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _conditionIndoLabel(opt),
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                          color: isSelected
+                              ? AppColors.brand600
+                              : AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          // Catatan jurnal *
+          _buildLabel('Catatan jurnal *'),
+          TextFormField(
+            controller: _notesController,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText:
+                  'Ada daun baru? Perlu disiram? Tulis apa yang kamu lihat hari ini.',
+              hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide:
+                    const BorderSide(color: AppColors.brand600, width: 1.6),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Catatan wajib diisi.';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          // Foto tanaman (opsional)
+          _buildLabel('Foto tanaman (opsional)'),
+          InkWell(
+            onTap: _showImageSourceSheet,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF6EE),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.brand300.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _pickedImage != null || widget.existingEntry?.image != null
+                          ? Icons.check_circle
+                          : Icons.photo_camera_outlined,
+                      color: AppColors.brand600,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _pickedImage != null
+                              ? _pickedImage!.name
+                              : (widget.existingEntry?.image != null
+                                  ? 'Sudah ada foto tersimpan'
+                                  : 'Pilih foto tanaman'),
+                          style: AppTheme.heading(fontSize: 13.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'JPG/PNG, maks 5 MB. Foto tanaman bikin jurnalmu lebih hidup.',
+                          style: AppTheme.body(
+                            fontSize: 11.5,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _pickImage(ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                label: const Text('Kamera belakang'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => _pickImage(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined, size: 16),
+                label: const Text('Galeri'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 22),
+
+          if (_needsTwoStepSetup) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => setState(() => _currentStep = 1),
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: const Text('Kembali ke Setup'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
           ],
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.border),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              child: const Text(
+                'Batal',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _isSubmitting ? null : _submit,
+              icon: _isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.save_outlined, size: 18),
+              label: Text(
+                _isEdit ? 'Simpan Perubahan' : 'Simpan ke Buku',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _conditionMascotAsset(String value) {
+    switch (value) {
+      case 'needs_attention':
+        return 'assets/garden_journal/petak-penasaran.png';
+      case 'wilting':
+        return 'assets/garden_journal/petak-layu.png';
+      case 'flowering':
+        return 'assets/garden_journal/petak-semangat.png';
+      case 'fruiting':
+      case 'ready_to_harvest':
+        return 'assets/garden_journal/petak-bangga.png';
+      case 'healthy':
+      default:
+        return 'assets/garden_journal/petak-senang.png';
+    }
+  }
+
+  Widget _existingBookBadge(int totalEntries) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Text(
+        'Buku Ada ($totalEntries lembar)',
+        style: AppTheme.body(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: AppColors.inkMuted,
         ),
       ),
-    ),
     );
   }
 
@@ -697,24 +1320,23 @@ class _JournalFormPageState extends State<JournalFormPage> {
     );
   }
 
-  InputDecoration _inputDecoration({String? hint, IconData? icon}) {
+  InputDecoration _inputDecoration({String? hint}) {
     return InputDecoration(
       hintText: hint,
       hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-      prefixIcon: icon != null ? Icon(icon, size: 18, color: AppColors.brand600) : null,
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
       ),
     );
