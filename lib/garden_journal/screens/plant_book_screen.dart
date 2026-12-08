@@ -13,11 +13,13 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 /// Halaman membaca buku jurnal per tanaman (matching web `plant_history.html`).
 class PlantBookScreen extends StatefulWidget {
   final String plantName;
+  final String? ecopatchName;
   final JournalProvider provider;
 
   const PlantBookScreen({
     super.key,
     required this.plantName,
+    this.ecopatchName,
     required this.provider,
   });
 
@@ -40,7 +42,10 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
   DateTime? _selectedDate;
 
   List<GardenJournalEntry> get _allPlantEntries =>
-      widget.provider.getEntriesForPlant(widget.plantName);
+      widget.provider.getEntriesForPlant(
+        widget.plantName,
+        ecopatchName: widget.ecopatchName,
+      );
 
   List<GardenJournalEntry> get _filteredEntries {
     return _allPlantEntries.where((e) {
@@ -325,6 +330,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                     builder: (_) => JournalFormPage(
                       provider: widget.provider,
                       initialPlantName: widget.plantName,
+                      initialEcopatchName: widget.ecopatchName,
                     ),
                   ),
                 );
@@ -1022,6 +1028,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                     builder: (_) => JournalFormPage(
                       provider: widget.provider,
                       initialPlantName: widget.plantName,
+                      initialEcopatchName: widget.ecopatchName,
                     ),
                   ),
                 );

@@ -48,12 +48,15 @@ class JournalService {
             .toList()
         : const <GardenJournalBook>[];
 
-    // Deduplikasi 1 buku per nama tanaman (melindungi dari duplikat ORDER BY DISTINCT di server).
-    final seenBookNames = <String>{};
+    // Deduplikasi 1 buku per pasangan (plantName, ecopatchName).
+    final seenBookKeys = <String>{};
     final books = <GardenJournalBook>[];
     for (final b in rawBookList) {
-      final key = b.plantName.trim().toLowerCase();
-      if (key.isEmpty || !seenBookNames.add(key)) continue;
+      final plantKey = b.plantName.trim().toLowerCase();
+      final patchKey = b.ecopatchName.trim().toLowerCase();
+      if (plantKey.isEmpty || !seenBookKeys.add('$plantKey::$patchKey')) {
+        continue;
+      }
       books.add(b);
     }
 

@@ -265,4 +265,43 @@ void main() {
       'Bayam Hijau',
     ]);
   });
+
+  test('Tanaman sama di EcoPatch berbeda menghasilkan buku terpisah', () async {
+    final api = FakeJournalApi((request) async {
+      if (request.url.path.contains('books/')) {
+        return jsonResponse({
+          'status': 'success',
+          'total_books': 2,
+          'books': [
+            {
+              ...journalBookJson(plantName: 'Cabe', date: '2026-12-08'),
+              'ecopatch_name': 'Teras',
+            },
+            {
+              ...journalBookJson(plantName: 'Cabe', date: '2026-12-09'),
+              'ecopatch_name': 'Balkon',
+            },
+          ],
+          'has_ecopatch': true,
+          'has_user_plants': true,
+        });
+      }
+      return jsonResponse({
+        'count': 1,
+        'results': [
+          {
+            ...journalEntryJson(id: 1, plantName: 'Cabe', date: '2026-12-08'),
+            'ecopatch_name': 'Teras',
+          },
+        ],
+      });
+    });
+
+    final provider = JournalProvider(service: api.service);
+    await provider.loadData();
+
+    expect(provider.books.length, 2);
+    expect(provider.getEntriesForPlant('Cabe', ecopatchName: 'Teras').length, 1);
+    expect(provider.getEntriesForPlant('Cabe', ecopatchName: 'Balkon'), isEmpty);
+  });
 }

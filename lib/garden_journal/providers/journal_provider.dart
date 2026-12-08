@@ -79,7 +79,10 @@ class JournalProvider extends ChangeNotifier {
 
       bool matchesPhoto = true;
       if (_selectedPhotoFilter != null && _selectedPhotoFilter!.isNotEmpty) {
-        final plantEntries = getEntriesForPlant(b.plantName);
+        final plantEntries = getEntriesForPlant(
+          b.plantName,
+          ecopatchName: b.ecopatchName,
+        );
         if (_selectedPhotoFilter == 'with_photo') {
           matchesPhoto = plantEntries.isNotEmpty
               ? plantEntries.any((e) => e.image != null && e.image!.isNotEmpty)
@@ -327,11 +330,21 @@ class JournalProvider extends ChangeNotifier {
     });
   }
 
-  /// Mengambil semua entri untuk tanaman tertentu, terurut tanggal terbaru lebih dulu.
-  List<GardenJournalEntry> getEntriesForPlant(String plantName) {
-    final list = _allEntries
-        .where((e) => e.plantName.toLowerCase() == plantName.toLowerCase())
-        .toList();
+  /// Mengambil semua entri untuk tanaman (dan opsional EcoPatch) tertentu,
+  /// terurut tanggal terbaru lebih dulu.
+  List<GardenJournalEntry> getEntriesForPlant(
+    String plantName, {
+    String? ecopatchName,
+  }) {
+    final targetPlant = plantName.trim().toLowerCase();
+    final targetPatch = ecopatchName?.trim().toLowerCase();
+    final list = _allEntries.where((e) {
+      if (e.plantName.trim().toLowerCase() != targetPlant) return false;
+      if (targetPatch != null) {
+        return e.ecopatchName.trim().toLowerCase() == targetPatch;
+      }
+      return true;
+    }).toList();
     list.sort((a, b) {
       final cmp = b.date.compareTo(a.date);
       return cmp != 0 ? cmp : b.id.compareTo(a.id);
