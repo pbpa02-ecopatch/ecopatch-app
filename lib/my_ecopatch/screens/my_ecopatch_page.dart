@@ -49,6 +49,57 @@ class _PatchList extends StatefulWidget {
 
 class _PatchListState extends State<_PatchList> {
   late Future<List<EcoPatch>> _patches;
+  final _search = TextEditingController();
+  String _space = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() => setState(() {
+        _search.clear();
+        _space = '';
+      });
+
+  Widget _filters() => Column(
+        children: [
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Cari nama atau kota',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () => setState(_search.clear),
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: ValueKey(_space),
+            initialValue: _space,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Tipe ruang'),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('Semua tempat')),
+              for (final option in PlantOptions.spaces)
+                if (option.value != 'any')
+                  DropdownMenuItem(
+                      value: option.value,
+                      child: Text(
+                          option.value == 'indoor' ? 'Indoor' : option.label)),
+            ],
+            onChanged: (value) => setState(() => _space = value ?? ''),
+          ),
+          const SizedBox(height: 16),
+        ],
+      );
 
   @override
   void initState() {
@@ -93,6 +144,11 @@ class _PatchListState extends State<_PatchList> {
       future: _patches,
       builder: (context, snapshot) {
         final patches = snapshot.data ?? const <EcoPatch>[];
+        final query = _search.text.trim().toLowerCase();
+        final visible = patches.where((patch) =>
+            (_space.isEmpty || patch.spaceType == _space) &&
+            (patch.name.toLowerCase().contains(query) ||
+                patch.city.toLowerCase().contains(query)));
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
@@ -103,6 +159,7 @@ class _PatchListState extends State<_PatchList> {
                   patches: snapshot.hasError ? null : snapshot.data,
                   onCreate: _create),
               const SizedBox(height: 16),
+              if (patches.isNotEmpty && !snapshot.hasError) _filters(),
               if (snapshot.connectionState != ConnectionState.done &&
                   patches.isEmpty)
                 const Center(
@@ -120,8 +177,15 @@ class _PatchListState extends State<_PatchList> {
                 )
               else if (patches.isEmpty)
                 const _ListMessage(message: 'Kamu belum punya kebun.')
+              else if (visible.isEmpty)
+                _ListMessage(
+                  message: 'Tidak ada kebun yang cocok.',
+                  action: OutlinedButton(
+                      onPressed: _clearFilters,
+                      child: const Text('Reset filter')),
+                )
               else
-                for (final patch in patches)
+                for (final patch in visible)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Semantics(
