@@ -70,6 +70,22 @@ void main() {
     expect(image.contentType, isNull);
   });
 
+  test('nama file hanya berisi ekstensi tidak menghasilkan .png.png', () {
+    final image = SeedExchangeImage(bytes: _png(), filename: '.png');
+
+    expect(image.uploadFilename, 'foto.png');
+  });
+
+  test('PNG dengan tanda tangan tidak lengkap ditolak', () {
+    final image = SeedExchangeImage(
+      bytes: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0]),
+      filename: 'foto.png',
+    );
+
+    expect(image.error, 'Format foto harus JPG, PNG, atau WebP.');
+    expect(image.contentType, isNull);
+  });
+
   test('file kosong ditolak', () {
     final image = SeedExchangeImage(
       bytes: Uint8List(0),

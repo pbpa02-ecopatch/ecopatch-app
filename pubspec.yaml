@@ -73,6 +73,7 @@ flutter:
     - assets/smart_care/
     - assets/my_ecopatch/
     - assets/garden_journal/
+    - assets/seed_exchange/
 
   # Font web, dibundel supaya tampilan sama tanpa bergantung pada unduhan saat aplikasi dibuka
   fonts:

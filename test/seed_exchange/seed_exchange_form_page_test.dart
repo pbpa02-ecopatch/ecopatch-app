@@ -6,6 +6,7 @@ import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_image.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_dropdown_field.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,7 +96,7 @@ Future<void> _select(
   int index,
   String label,
 ) async {
-  await tester.tap(find.byType(DropdownButtonFormField<String>).at(index));
+  await tester.tap(find.byType(SeedDropdownField).at(index));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label).last);
   await tester.pumpAndSettle();
@@ -314,6 +315,40 @@ void main() {
     expect(body, contains('Bibit Mint Baru'));
     expect(body, contains('name="city"'));
     expect(body, isNot(contains('name="image"')));
+  });
+
+  testWidgets('mode ubah dengan foto baru tidak valid tidak mengirim PATCH', (
+    tester,
+  ) async {
+    var requests = 0;
+    final service = _service((request) async {
+      requests += 1;
+      return http.Response(
+        jsonEncode(_listingJson()),
+        200,
+        headers: _jsonHeaders,
+      );
+    });
+    final listing = SeedExchange.fromJson(
+      _listingJson(image: 'https://example.test/media/mint.png'),
+    );
+
+    await _pumpForm(
+      tester,
+      listing: listing,
+      service: service,
+      pickImage: (source) async => _gifImage(),
+    );
+
+    await tester.tap(find.text('Galeri'));
+    await tester.pumpAndSettle();
+    await _submit(tester, 'Simpan perubahan');
+
+    expect(requests, 0);
+    expect(
+      find.text('Format foto harus JPG, PNG, atau WebP.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('galat validasi server tampil sebagai banner', (tester) async {

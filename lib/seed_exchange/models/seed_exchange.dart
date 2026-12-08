@@ -71,7 +71,9 @@ class SeedExchange {
 
   factory SeedExchange.fromJson(Map<String, dynamic> json) {
     return SeedExchange(
-      id: json['id'] as int,
+      // `id` yang hilang atau bertipe lain jangan sampai menjatuhkan seluruh
+      // halaman; pakai 0 sebagai penanda data rusak.
+      id: json['id'] is int ? json['id'] as int : 0,
       title: json['title'] as String? ?? '',
       itemType: json['item_type'] as String? ?? '',
       itemTypeDisplay: json['item_type_display'] as String? ?? '',
