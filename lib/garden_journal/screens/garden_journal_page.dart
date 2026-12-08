@@ -167,13 +167,10 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
   }
 
   Widget _buildSearchAndFilters(JournalProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: AppTheme.card(),
-      child: Column(
-        children: [
-          // Search input
-          TextField(
+    return Column(
+      children: [
+        // Search input
+        TextField(
             controller: _searchController,
             onChanged: (val) => provider.setSearchQuery(val),
             decoration: InputDecoration(
@@ -194,7 +191,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
                     )
                   : null,
               filled: true,
-              fillColor: const Color(0xFFFAF8F3),
+              fillColor: AppColors.surface200,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -326,8 +323,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
               ],
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
