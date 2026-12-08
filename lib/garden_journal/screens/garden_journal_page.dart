@@ -447,9 +447,9 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
             : (constraints.maxWidth - spacing) / 2;
         final cardHeight = cardWidth / 0.64;
 
-        return Align(
-          alignment: Alignment.centerLeft,
+        return Center(
           child: Wrap(
+            alignment: WrapAlignment.center,
             spacing: spacing,
             runSpacing: spacing,
             children: [
