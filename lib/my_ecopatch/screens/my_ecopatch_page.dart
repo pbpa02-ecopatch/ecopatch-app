@@ -10,6 +10,7 @@ import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_place_art.dart';
 import 'package:ecopatch_app/widgets/locked_page.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_hero.dart';
 
@@ -250,29 +251,34 @@ class _PatchCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: AppTheme.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(patch.name, style: AppTheme.heading(fontSize: 20)),
-          if (meta.isNotEmpty || size != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              [
-                ...meta,
-                if (size != null) '${size % 1 == 0 ? size.toInt() : size} m²'
-              ].join(' · '),
-              style: AppTheme.body(color: AppColors.inkMuted),
-            ),
+      child: Row(children: [
+        EcoPatchPlaceArt(space: patch.spaceType, width: 64),
+        const SizedBox(width: 14),
+        Expanded(
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(patch.name, style: AppTheme.heading(fontSize: 20)),
+            if (meta.isNotEmpty || size != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                [
+                  ...meta,
+                  if (size != null) '${size % 1 == 0 ? size.toInt() : size} m²'
+                ].join(' · '),
+                style: AppTheme.body(color: AppColors.inkMuted),
+              ),
+            ],
+            if (patch.goal.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(patch.goal,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.body()),
+            ],
           ],
-          if (patch.goal.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(patch.goal,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.body()),
-          ],
-        ],
-      ),
+        )),
+      ]),
     );
   }
 }

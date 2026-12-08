@@ -7,6 +7,7 @@ import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/patch_plants_panel.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_place_art.dart';
 
 class EcoPatchDetailPage extends StatefulWidget {
   const EcoPatchDetailPage(
@@ -103,6 +104,8 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      EcoPatchPlaceArt(space: patch.spaceType, width: 104),
+                      const SizedBox(height: 8),
                       Text(patch.name, style: AppTheme.heading(fontSize: 24)),
                       const SizedBox(height: 8),
                       Text(patch.spaceType == 'indoor'
