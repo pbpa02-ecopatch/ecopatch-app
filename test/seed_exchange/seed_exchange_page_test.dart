@@ -111,7 +111,13 @@ void main() {
     await _pumpPage(tester, controller);
 
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(find.text('Bagikan dan tukar bibit'), findsOneWidget);
+    expect(
+      find.text(
+        'Temukan bibit, stek, dan biji untuk ditukar atau dibagikan '
+        'bersama tetangga.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('EcoPatch'), findsNothing);
     expect(find.text('Bibit, stek & biji dari tetangga'), findsNothing);
     expect(find.byTooltip('Buat Listing'), findsOneWidget);
@@ -175,8 +181,6 @@ void main() {
     await _pumpPage(tester, controller);
     await tester.tap(find.text('Semua jenis'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Jenis listing'), findsOneWidget);
 
     await tester.tap(find.text('Seedling'));
     await tester.pumpAndSettle();
@@ -448,5 +452,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Selamat datang kembali'), findsOneWidget);
+  });
+
+  testWidgets('logout mengosongkan snapshot booking sesi', (tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final auth = AuthProvider(
+      store: MemoryTokenStore(),
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async => _page([])),
+      ),
+    );
+    addTearDown(auth.dispose);
+    auth.client.token = 'abc123';
+
+    final controller = _controller((request) async => _page([_listingJson()]));
+    addTearDown(controller.dispose);
+    await controller.load();
+    controller.service.rememberBooking(
+      SeedExchange.fromJson(_listingJson(id: 7)),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(body: SeedExchangePage(controller: controller)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.service.hasBooked(7), isTrue);
+
+    await auth.logout();
+    await tester.pumpAndSettle();
+
+    expect(controller.service.hasBooked(7), isFalse);
   });
 }

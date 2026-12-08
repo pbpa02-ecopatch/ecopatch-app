@@ -164,6 +164,31 @@ void main() {
     expect(find.text('Bibit Mint'), findsNothing);
   });
 
+  testWidgets('muat ulang melepas booking sesi saat listing kembali available',
+      (tester) async {
+    final service = _service(
+      (request) async => http.Response(
+        jsonEncode(_listingJson(status: 'available')),
+        200,
+        headers: _jsonHeaders,
+      ),
+    );
+    final listing = SeedExchange.fromJson(
+      _listingJson(status: 'requested', isRequester: false),
+    );
+    // Simulasi snapshot booking sesi: server tidak mengirim is_requester.
+    service.rememberBooking(listing);
+
+    await _pumpDetail(tester, listing, service: service);
+    expect(find.text('Batalkan booking saya'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Muat ulang'));
+    await tester.pumpAndSettle();
+
+    expect(service.hasBooked(1), isFalse);
+    expect(find.text('Booking listing ini'), findsOneWidget);
+  });
+
   testWidgets('gagal muat ulang menampilkan banner dan data lama',
       (tester) async {
     final listing = SeedExchange.fromJson(_listingJson());

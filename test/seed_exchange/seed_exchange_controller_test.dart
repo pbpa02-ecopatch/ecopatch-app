@@ -174,6 +174,24 @@ void main() {
       expect(controller.hasNext, isFalse);
     });
 
+    test('loadMore membuang listing yang id-nya sudah tampil', () async {
+      final controller = _controller((request) async {
+        if (request.url.queryParameters['page'] == '2') {
+          return _page(
+            [_listingJson(id: 1), _listingJson(id: 2)],
+            count: 2,
+          );
+        }
+        return _page([_listingJson(id: 1)], count: 2, next: true);
+      });
+      addTearDown(controller.dispose);
+
+      await controller.load();
+      await controller.loadMore();
+
+      expect(controller.listings.map((item) => item.id), [1, 2]);
+    });
+
     test('loadMore tidak jalan tanpa halaman berikutnya', () async {
       var requests = 0;
       final controller = _controller((request) async {
