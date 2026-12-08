@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
+import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_detail_page.dart';
+import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -54,6 +56,25 @@ class _PatchListState extends State<_PatchList> {
     _patches = widget.service.fetchPatches();
   }
 
+  Future<void> _create() async {
+    final patch = await Navigator.of(context).push<EcoPatch>(
+      MaterialPageRoute(
+          builder: (_) => EcoPatchFormPage(service: widget.service)),
+    );
+    if (mounted && patch != null) await _reload();
+  }
+
+  Future<void> _open(EcoPatch patch) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+          builder: (_) => EcoPatchDetailPage(
+                patchId: patch.id,
+                service: widget.service,
+              )),
+    );
+    if (mounted) await _reload();
+  }
+
   Future<void> _reload() async {
     final request = widget.service.fetchPatches();
     setState(() {
@@ -93,6 +114,15 @@ class _PatchListState extends State<_PatchList> {
                 ],
               ),
               const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: _create,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Tambah kebun'),
+                ),
+              ),
+              const SizedBox(height: 16),
               if (snapshot.connectionState != ConnectionState.done &&
                   patches.isEmpty)
                 const Center(
@@ -114,7 +144,14 @@ class _PatchListState extends State<_PatchList> {
                 for (final patch in patches)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _PatchCard(patch: patch),
+                    child: Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap: () => _open(patch),
+                        borderRadius: BorderRadius.circular(28),
+                        child: _PatchCard(patch: patch),
+                      ),
+                    ),
                   ),
             ],
           ),

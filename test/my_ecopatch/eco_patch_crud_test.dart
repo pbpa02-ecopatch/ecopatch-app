@@ -1,0 +1,80 @@
+import 'dart:convert';
+
+import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/my_ecopatch/screens/my_ecopatch_page.dart';
+import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  testWidgets('buat, buka, edit, batal hapus, dan hapus kebun', (tester) async {
+    Map<String, dynamic>? patch;
+    final service = EcoPatchService(
+        client: ApiClient(
+      baseUrl: 'https://ecopatch.example/api',
+      client: MockClient((request) async {
+        final isList = request.url.path == '/api/ecopatches/';
+        switch (request.method) {
+          case 'POST':
+            expect(isList, isTrue);
+            patch = {
+              'id': 1,
+              ...jsonDecode(request.body) as Map<String, dynamic>
+            };
+            return http.Response(jsonEncode(patch), 201);
+          case 'PATCH':
+            expect(request.url.path, '/api/ecopatches/1/');
+            patch!.addAll(jsonDecode(request.body) as Map<String, dynamic>);
+            return http.Response(jsonEncode(patch), 200);
+          case 'DELETE':
+            expect(request.url.path, '/api/ecopatches/1/');
+            patch = null;
+            return http.Response('', 204);
+          default:
+            return http.Response(
+                jsonEncode(
+                  isList ? [if (patch != null) patch] : patch,
+                ),
+                200);
+        }
+      }),
+    ));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(body: MyEcoPatchPage(service: service)),
+    ));
+    await tester.pumpAndSettle();
+
+    Future<void> tapText(String label) async {
+      final target = find.text(label).last;
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tapText('Tambah kebun');
+    await tester.enterText(find.byType(TextFormField).first, 'Kebun baru');
+    await tapText('Tipe ruang');
+    await tapText('Balkon');
+    await tapText('Simpan kebun');
+    expect(patch?['name'], 'Kebun baru');
+
+    await tapText('Kebun baru');
+    expect(find.text('Detail kebun'), findsOneWidget);
+    await tapText('Edit kebun');
+    await tester.enterText(find.byType(TextFormField).first, 'Kebun edit');
+    await tapText('Simpan kebun');
+    expect(find.text('Kebun edit'), findsOneWidget);
+
+    await tapText('Hapus kebun');
+    await tapText('Batal');
+    expect(patch?['name'], 'Kebun edit');
+    await tapText('Hapus kebun');
+    await tapText('Hapus kebun');
+    expect(patch, isNull);
+    expect(find.text('Kamu belum punya kebun.'), findsOneWidget);
+  });
+}
