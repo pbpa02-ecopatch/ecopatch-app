@@ -4,6 +4,7 @@ import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/patch_plants_panel.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -137,6 +138,12 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 20),
+                PatchPlantsPanel(
+                  patchId: patch.id,
+                  service: widget.service,
+                  disabled: _deleting,
                 ),
               ],
             );

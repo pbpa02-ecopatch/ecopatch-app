@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+
+import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/my_ecopatch/models/patch_plant.dart';
+import 'package:ecopatch_app/my_ecopatch/screens/patch_plant_form_page.dart';
+import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/theme/app_theme.dart';
+
+class PatchPlantsPanel extends StatefulWidget {
+  const PatchPlantsPanel(
+      {super.key,
+      required this.patchId,
+      required this.service,
+      this.disabled = false});
+
+  final int patchId;
+  final EcoPatchService service;
+  final bool disabled;
+
+  @override
+  State<PatchPlantsPanel> createState() => _PatchPlantsPanelState();
+}
+
+class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
+  late Future<List<PatchPlant>> _plants =
+      widget.service.fetchPlants(widget.patchId);
+  bool _busy = false;
+
+  void _reload() => setState(() {
+        _plants = widget.service.fetchPlants(widget.patchId);
+      });
+
+  Future<void> _add() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+          builder: (_) => PatchPlantFormPage(
+                patchId: widget.patchId,
+                service: widget.service,
+              )),
+    );
+    if (mounted && added == true) _reload();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy || widget.disabled) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (mounted) _reload();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+        error is ApiException
+            ? error.message
+            : 'Perubahan tanaman gagal. Coba lagi.',
+      )));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete(PatchPlant plant) async {
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus tanaman?'),
+        content: Text('${plant.name} akan dihapus dari kebun ini.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus tanaman'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && approved == true) {
+      await _run(() => widget.service.deletePlant(plant.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Tanaman di kebun', style: AppTheme.heading(fontSize: 20)),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: _busy || widget.disabled ? null : _add,
+            icon: const Icon(Icons.add),
+            label: const Text('Tambah tanaman'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FutureBuilder<List<PatchPlant>>(
+          future: _plants,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return OutlinedButton(
+                  onPressed: _reload,
+                  child: const Text('Coba muat tanaman lagi'));
+            }
+            final plants = snapshot.data ?? [];
+            if (plants.isEmpty) {
+              return Text('Belum ada tanaman di kebun ini.',
+                  style: AppTheme.body(color: AppColors.inkMuted));
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final plant in plants)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: AppTheme.card(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(plant.name.isEmpty ? 'Tanaman' : plant.name,
+                              style: AppTheme.heading(fontSize: 18)),
+                          Text('Jumlah ${plant.quantity}',
+                              style: AppTheme.body(color: AppColors.inkMuted)),
+                          if (DateTime.tryParse(plant.plantedAt ?? '')
+                              case final date?)
+                            Text(
+                                'Mulai tanam ${MaterialLocalizations.of(context).formatMediumDate(date)}',
+                                style:
+                                    AppTheme.body(color: AppColors.inkMuted)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              PopupMenuButton<String>(
+                                enabled: !_busy && !widget.disabled,
+                                tooltip: 'Ubah status tanaman',
+                                onSelected: (status) {
+                                  if (status != plant.status) {
+                                    _run(() => widget.service
+                                        .updatePlantStatus(plant.id, status));
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  for (final entry
+                                      in PatchPlant.statuses.entries)
+                                    PopupMenuItem(
+                                        value: entry.key,
+                                        child: Text(entry.value)),
+                                ],
+                                child: Chip(
+                                    label: Text(
+                                        PatchPlant.statuses[plant.status] ??
+                                            plant.status)),
+                              ),
+                              TextButton(
+                                onPressed: _busy || widget.disabled
+                                    ? null
+                                    : () => _delete(plant),
+                                child: const Text('Hapus tanaman'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
