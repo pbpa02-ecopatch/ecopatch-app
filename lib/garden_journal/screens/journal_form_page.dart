@@ -274,11 +274,16 @@ class _JournalFormPageState extends State<JournalFormPage> {
   }
 
   Future<void> _selectDate() async {
+    final first = DateTime(2020);
+    final last = DateTime.now().add(const Duration(days: 1));
+    final safeInitial = _selectedDate.isBefore(first)
+        ? first
+        : (_selectedDate.isAfter(last) ? last : _selectedDate);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDate: safeInitial,
+      firstDate: first,
+      lastDate: last,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

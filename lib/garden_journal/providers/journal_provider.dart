@@ -332,7 +332,10 @@ class JournalProvider extends ChangeNotifier {
     final list = _allEntries
         .where((e) => e.plantName.toLowerCase() == plantName.toLowerCase())
         .toList();
-    list.sort((a, b) => b.date.compareTo(a.date));
+    list.sort((a, b) {
+      final cmp = b.date.compareTo(a.date);
+      return cmp != 0 ? cmp : b.id.compareTo(a.id);
+    });
     return list;
   }
 

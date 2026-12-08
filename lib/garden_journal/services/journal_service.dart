@@ -158,14 +158,25 @@ class JournalService {
       query['sort'] = sort.trim();
     }
 
-    final json = await _client.getJson(_endpoint(), query: query);
-    final rawResults = json['results'];
-    if (rawResults is List) {
-      return rawResults
-          .map((e) => GardenJournalEntry.fromJson(e as Map<String, dynamic>))
-          .toList();
+    final allEntries = <GardenJournalEntry>[];
+    for (var page = 1; page <= 50; page++) {
+      final pageQuery = <String, String>{
+        ...query,
+        if (page > 1) 'page': '$page',
+      };
+      final json = await _client.getJson(_endpoint(), query: pageQuery);
+      final rawResults = json['results'];
+      if (rawResults is List) {
+        allEntries.addAll(
+          rawResults
+              .map((e) => GardenJournalEntry.fromJson(e as Map<String, dynamic>)),
+        );
+      }
+      if (json['next'] == null || rawResults is! List || rawResults.isEmpty) {
+        break;
+      }
     }
-    return const [];
+    return allEntries;
   }
 
   /// Mengambil detail satu catatan jurnal berdasarkan ID.
