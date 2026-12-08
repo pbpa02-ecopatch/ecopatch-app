@@ -79,6 +79,8 @@ void main() {
     expect(find.text('Kebun edit'), findsOneWidget);
 
     await tapText('Hapus kebun');
+    expect(find.textContaining('catatan Garden Journal'), findsOneWidget);
+    expect(find.textContaining('tugas Smart Care'), findsOneWidget);
     await tapText('Batal');
     expect(patch?['name'], 'Kebun edit');
     await tapText('Hapus kebun');

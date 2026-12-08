@@ -44,7 +44,7 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
       builder: (context) => AlertDialog(
         title: const Text('Hapus kebun?'),
         content: Text(
-            'Kebun ${patch.name} beserta tanaman di dalamnya akan dihapus.'),
+            'Kebun ${patch.name} akan dihapus beserta tanamannya, catatan Garden Journal yang terkait, dan tugas Smart Care untuk tanaman di kebun ini. Penghapusan ini permanen.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),

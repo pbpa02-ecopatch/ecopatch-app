@@ -66,7 +66,8 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus tanaman?'),
-        content: Text('${plant.name} akan dihapus dari kebun ini.'),
+        content: Text(
+            '${plant.name} akan dihapus dari kebun ini. Tugas Smart Care yang terkait dengan tanaman ini juga ikut terhapus.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
