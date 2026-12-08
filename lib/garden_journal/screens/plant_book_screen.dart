@@ -301,45 +301,218 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
           style: AppTheme.heading(fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add, color: AppColors.brand600),
-            tooltip: 'Tambah Catatan',
-            onPressed: () async {
-              final created = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => JournalFormPage(
-                    provider: widget.provider,
-                    initialPlantName: widget.plantName,
-                  ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah Catatan'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
                 ),
-              );
-              if (created == true && mounted) {
-                setState(() {
-                  _currentPageIndex = 0;
-                });
-              }
-            },
+                minimumSize: const Size(0, 36),
+                textStyle: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: () async {
+                final created = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => JournalFormPage(
+                      provider: widget.provider,
+                      initialPlantName: widget.plantName,
+                    ),
+                  ),
+                );
+                if (created == true && mounted) {
+                  setState(() {
+                    _currentPageIndex = 0;
+                  });
+                }
+              },
+            ),
           ),
         ],
       ),
       body: allEntries.isEmpty
           ? _buildEmptyState()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-              children: [
-                // Bar filter atas: "<N> catatan untuk <Tanaman>" + Semua Kondisi + dd/mm/yyyy
-                _buildTopFilterBar(entries.length),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop = constraints.maxWidth >= 760;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    isDesktop ? 24 : 16,
+                    4,
+                    isDesktop ? 24 : 16,
+                    32,
+                  ),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktop ? 1040 : double.infinity,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Bar filter atas: "<N> catatan untuk <Tanaman>" + Semua Kondisi + dd/mm/yyyy
+                            _buildTopFilterBar(
+                              entries.length,
+                              isDesktop: isDesktop,
+                            ),
 
-                const SizedBox(height: 12),
+                            const SizedBox(height: 12),
 
-                // Kartu buku terpadu (Ringkasan + Daftar Isi + Lembaran Catatan)
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: AppTheme.card(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                            if (isDesktop)
+                              _buildDesktopBookSpread(
+                                allEntries: allEntries,
+                                entries: entries,
+                                current: current,
+                                latestCond: latestCond,
+                                condOpt: condOpt,
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.all(18),
+                                decoration: AppTheme.card(),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildLeftSummarySection(
+                                      allEntries: allEntries,
+                                      entries: entries,
+                                      latestCond: latestCond,
+                                      condOpt: condOpt,
+                                    ),
+                                    if (current != null) ...[
+                                      const SizedBox(height: 16),
+                                      const Divider(
+                                        color: Color(0xFFEADBBE),
+                                        height: 1,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _buildPageContent(
+                                        current,
+                                        entries.length,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+
+                            if (entries.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              _buildBottomJumpBar(entries.length),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildDesktopBookSpread({
+    required List<GardenJournalEntry> allEntries,
+    required List<GardenJournalEntry> entries,
+    required GardenJournalEntry? current,
+    required String latestCond,
+    required PlantConditionOption condOpt,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface200,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2222301F),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(23),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Halaman Kiri: Ringkasan, Grafik & Daftar Isi
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(26),
+                  child: _buildLeftSummarySection(
+                    allEntries: allEntries,
+                    entries: entries,
+                    latestCond: latestCond,
+                    condOpt: condOpt,
+                  ),
+                ),
+              ),
+
+              // Lipatan / Punggung Tengah Buku
+              Container(
+                width: 14,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0x00D8CCB0),
+                      Color(0x55C8BA9A),
+                      Color(0xAAF7F3EA),
+                      Color(0x55C8BA9A),
+                      Color(0x00D8CCB0),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Halaman Kanan: Lembaran Catatan Aktif
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(26),
+                  child: current != null
+                      ? _buildPageContent(
+                          current,
+                          entries.length,
+                          expandToFill: true,
+                        )
+                      : Center(
+                          child: Text(
+                            'Tidak ada catatan yang cocok dengan filter.',
+                            style: AppTheme.body(
+                              fontSize: 13,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLeftSummarySection({
+    required List<GardenJournalEntry> allEntries,
+    required List<GardenJournalEntry> entries,
+    required String latestCond,
+    required PlantConditionOption condOpt,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
                       // 1. Header Tanaman + Maskot Petak
                       Row(
                         children: [
@@ -576,48 +749,32 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                               color: AppColors.inkMuted,
                             ).copyWith(fontStyle: FontStyle.italic),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFAF6EE),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(
-                              '${entries.length} entri',
-                              style: AppTheme.body(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      if (current != null) ...[
-                        const SizedBox(height: 16),
-                        const Divider(color: Color(0xFFEADBBE), height: 1),
-                        const SizedBox(height: 16),
-                        _buildPageContent(current, entries.length),
-                      ],
-                    ],
-                  ),
-                ),
-
-                if (entries.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildBottomJumpBar(entries.length),
-                ],
-              ],
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 3,
             ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF6EE),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              '${entries.length} entri',
+              style: AppTheme.body(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ],
     );
   }
 
-  Widget _buildTopFilterBar(int filteredCount) {
+  Widget _buildTopFilterBar(int filteredCount, {bool isDesktop = false}) {
     final condLabel = _selectedCondition == null
         ? 'Semua Kondisi'
         : PlantConditionOption.fromValue(_selectedCondition!).label;
@@ -947,14 +1104,23 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     );
   }
 
-  Widget _buildPageContent(GardenJournalEntry entry, int total) {
+  Widget _buildPageContent(
+    GardenJournalEntry entry,
+    int total, {
+    bool expandToFill = false,
+  }) {
     final isFirst = _currentPageIndex == 0;
     final isLast = _currentPageIndex == total - 1;
     final condOpt = PlantConditionOption.fromValue(entry.plantCondition);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment:
+          expandToFill ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
       children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
         // Header: Tanggal + tombol < > bulat
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1172,11 +1338,15 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
         ],
 
         const SizedBox(height: 18),
-        const Divider(color: Color(0xFFEADBBE), height: 1),
-        const SizedBox(height: 12),
+        ],
+        ),
+        Column(
+          children: [
+            const Divider(color: Color(0xFFEADBBE), height: 1),
+            const SizedBox(height: 12),
 
-        // Footer: Hal. 1 / 2 · Terkini + Edit & Hapus pill
-        Row(
+            // Footer: Hal. 1 / 2 · Terkini + Edit & Hapus pill
+            Row(
           children: [
             Expanded(
               child: Text(
@@ -1225,6 +1395,8 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
               label: const Text('Hapus', style: TextStyle(fontSize: 12.5)),
               onPressed: () => _confirmDelete(entry),
             ),
+          ],
+        ),
           ],
         ),
       ],
