@@ -8,6 +8,8 @@ class EcoPatchService {
   const EcoPatchService({required ApiClient client}) : _client = client;
 
   final ApiClient _client;
+
+  PlantService get library => PlantService(client: _client);
   static const _path = '/ecopatches/';
 
   Future<EcoPatch> fetchPatch(int id) async =>
@@ -38,7 +40,7 @@ class EcoPatchService {
       _client.delete('/patch-plants/$plantId/');
 
   Future<List<Plant>> fetchCatalog() async {
-    final service = PlantService(client: _client);
+    final service = library;
     final plants = <Plant>[];
     for (var page = 1;; page++) {
       final result = await service.fetchPlants(page: page);

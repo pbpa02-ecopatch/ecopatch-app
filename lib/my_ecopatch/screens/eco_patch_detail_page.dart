@@ -4,6 +4,7 @@ import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_suggestions.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/patch_plants_panel.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -148,6 +149,18 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   service: widget.service,
                   disabled: _deleting,
                 ),
+                if (!_deleting)
+                  EcoPatchSuggestions(
+                    library: widget.service.library,
+                    patch: (
+                      id: patch.id,
+                      space: patch.spaceType,
+                      sunlight: patch.sunlight
+                    ),
+                    onReturn: () => setState(() {
+                      _patch = widget.service.fetchPatch(widget.patchId);
+                    }),
+                  ),
               ],
             );
           },

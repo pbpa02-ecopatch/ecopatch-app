@@ -6,6 +6,7 @@ import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_detail_page.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_suggestions.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
@@ -198,6 +199,9 @@ class _PatchListState extends State<_PatchList> {
                       ),
                     ),
                   ),
+              if (snapshot.hasData && !snapshot.hasError)
+                EcoPatchSuggestions(
+                    library: widget.service.library, onReturn: _reload),
             ],
           ),
         );
