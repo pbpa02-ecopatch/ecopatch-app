@@ -36,10 +36,17 @@ class JournalProvider extends ChangeNotifier {
   List<GardenJournalBook> _books = [];
   List<GardenJournalEntry> _allEntries = [];
   List<GardenJournalEntry> _filteredEntries = [];
+  bool _hasEcoPatch = false;
+  bool _hasUserPlants = false;
+  bool _hasPlannedPlants = false;
+  List<UserPatchPlant> _userPlants = [];
+  List<String>? _ecopatchNames;
 
   // Filter state
   String _searchQuery = '';
   String? _selectedCondition;
+  String? _selectedEcopatch;
+  String? _selectedPhotoFilter; // null | 'with_photo' | 'without_photo'
   String _selectedSort = 'newest';
 
   bool get isLoading => _isLoading;
@@ -48,10 +55,17 @@ class JournalProvider extends ChangeNotifier {
   List<GardenJournalBook> get books => _books;
   List<GardenJournalEntry> get allEntries => _allEntries;
   List<GardenJournalEntry> get filteredEntries => _filteredEntries;
+  bool get hasEcoPatch => _hasEcoPatch;
+  bool get hasUserPlants => _hasUserPlants;
+  bool get hasPlannedPlants => _hasPlannedPlants;
+  List<UserPatchPlant> get userPlants => _userPlants;
+  List<String> get ecopatchNames => _ecopatchNames ?? const [];
+  bool get canWriteJournal => _hasEcoPatch && _hasUserPlants;
 
-  /// Daftar buku tersaring (pencarian & kondisi) dan terurut sesuai [selectedSort].
+  /// Daftar buku tersaring (pencarian, EcoPatch, kondisi, foto) dan terurut sesuai [selectedSort].
   List<GardenJournalBook> get filteredBooks {
     final query = _searchQuery.trim().toLowerCase();
+    final ecopatchFilter = _selectedEcopatch?.trim().toLowerCase();
     final list = _books.where((b) {
       final matchesSearch = query.isEmpty ||
           b.plantName.toLowerCase().contains(query) ||
@@ -59,7 +73,25 @@ class JournalProvider extends ChangeNotifier {
       final matchesCond = _selectedCondition == null ||
           _selectedCondition!.isEmpty ||
           b.latestCondition == _selectedCondition;
-      return matchesSearch && matchesCond;
+      final matchesEcopatch = ecopatchFilter == null ||
+          ecopatchFilter.isEmpty ||
+          b.ecopatchName.toLowerCase() == ecopatchFilter;
+
+      bool matchesPhoto = true;
+      if (_selectedPhotoFilter != null && _selectedPhotoFilter!.isNotEmpty) {
+        final plantEntries = getEntriesForPlant(b.plantName);
+        if (_selectedPhotoFilter == 'with_photo') {
+          matchesPhoto = plantEntries.isNotEmpty
+              ? plantEntries.any((e) => e.image != null && e.image!.isNotEmpty)
+              : (b.imageUrl != null && b.imageUrl!.isNotEmpty);
+        } else if (_selectedPhotoFilter == 'without_photo') {
+          matchesPhoto = plantEntries.isNotEmpty
+              ? plantEntries.any((e) => e.image == null || e.image!.isEmpty)
+              : (b.imageUrl == null || b.imageUrl!.isEmpty);
+        }
+      }
+
+      return matchesSearch && matchesCond && matchesEcopatch && matchesPhoto;
     }).toList();
 
     list.sort((a, b) {
@@ -84,9 +116,37 @@ class JournalProvider extends ChangeNotifier {
     return list;
   }
 
+  /// Daftar unik nama EcoPatch yang tersedia untuk dropdown filter.
+  List<String> get availableEcopatches {
+    final names = <String>{};
+    for (final b in _books) {
+      if (b.ecopatchName.trim().isNotEmpty) names.add(b.ecopatchName.trim());
+    }
+    for (final e in _allEntries) {
+      if (e.ecopatchName.trim().isNotEmpty) names.add(e.ecopatchName.trim());
+    }
+    for (final p in _userPlants) {
+      if (p.ecopatchName.trim().isNotEmpty) names.add(p.ecopatchName.trim());
+    }
+    for (final name in (_ecopatchNames ?? const <String>[])) {
+      if (name.trim().isNotEmpty) names.add(name.trim());
+    }
+    final sorted = names.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return sorted;
+  }
+
   String get searchQuery => _searchQuery;
   String? get selectedCondition => _selectedCondition;
+  String? get selectedEcopatch => _selectedEcopatch;
+  String? get selectedPhotoFilter => _selectedPhotoFilter;
   String get selectedSort => _selectedSort;
+  bool get hasActiveFilters =>
+      _searchQuery.isNotEmpty ||
+      _selectedCondition != null ||
+      _selectedEcopatch != null ||
+      _selectedPhotoFilter != null ||
+      _selectedSort != 'newest';
 
   int get totalBooks => _books.length;
   int get totalEntries => _allEntries.length;
@@ -129,29 +189,42 @@ class JournalProvider extends ChangeNotifier {
   }
 
   /// Memuat data rak buku dan seluruh entri jurnal dari API.
-  Future<void> loadData() async {
+  Future<void> loadData({bool silent = false}) async {
     if (_service.token == null || _service.token!.isEmpty) {
       _isLoading = false;
       _needsLogin = true;
       _books = [];
       _allEntries = [];
       _filteredEntries = [];
+      _hasEcoPatch = false;
+      _hasUserPlants = false;
+      _hasPlannedPlants = false;
+      _userPlants = [];
+      _ecopatchNames = [];
       _errorMessage = null;
       notifyListeners();
       return;
     }
 
-    _isLoading = true;
-    _needsLogin = false;
-    _errorMessage = null;
-    notifyListeners();
+    if (!silent) {
+      _isLoading = true;
+      _needsLogin = false;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
-      final booksFuture = _service.fetchBooks(sort: _selectedSort);
+      final booksFuture = _service.fetchBooksSummary(sort: _selectedSort);
       final entriesFuture = _service.fetchEntries(sort: _selectedSort);
 
       final results = await Future.wait([booksFuture, entriesFuture]);
-      _books = results[0] as List<GardenJournalBook>;
+      final summary = results[0] as JournalBooksResponse;
+      _books = summary.books;
+      _hasEcoPatch = summary.hasEcoPatch;
+      _hasUserPlants = summary.hasUserPlants;
+      _hasPlannedPlants = summary.hasPlannedPlants;
+      _userPlants = summary.userPlants;
+      _ecopatchNames = summary.ecopatchNames;
       _allEntries = results[1] as List<GardenJournalEntry>;
 
       _applyLocalFilters();
@@ -183,6 +256,20 @@ class JournalProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mengatur filter EcoPatch.
+  void setEcopatch(String? ecopatch) {
+    _selectedEcopatch = ecopatch;
+    _applyLocalFilters();
+    notifyListeners();
+  }
+
+  /// Mengatur filter foto (`null`, `'with_photo'`, `'without_photo'`).
+  void setPhotoFilter(String? photoFilter) {
+    _selectedPhotoFilter = photoFilter;
+    _applyLocalFilters();
+    notifyListeners();
+  }
+
   /// Mengatur urutan catatan (`newest`, `oldest`, `a_z`, `z_a`).
   void setSort(String sort) {
     _selectedSort = sort;
@@ -194,12 +281,15 @@ class JournalProvider extends ChangeNotifier {
   void resetFilters() {
     _searchQuery = '';
     _selectedCondition = null;
+    _selectedEcopatch = null;
+    _selectedPhotoFilter = null;
     _selectedSort = 'newest';
     _applyLocalFilters();
     notifyListeners();
   }
 
   void _applyLocalFilters() {
+    final ecopatchFilter = _selectedEcopatch?.trim().toLowerCase();
     _filteredEntries = _allEntries.where((entry) {
       final matchSearch = _searchQuery.isEmpty ||
           entry.plantName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -209,7 +299,17 @@ class JournalProvider extends ChangeNotifier {
           _selectedCondition!.isEmpty ||
           entry.plantCondition == _selectedCondition;
 
-      return matchSearch && matchCondition;
+      final matchEcopatch = ecopatchFilter == null ||
+          ecopatchFilter.isEmpty ||
+          entry.ecopatchName.toLowerCase() == ecopatchFilter;
+
+      final hasPhoto = entry.image != null && entry.image!.isNotEmpty;
+      final matchPhoto = _selectedPhotoFilter == null ||
+          _selectedPhotoFilter!.isEmpty ||
+          (_selectedPhotoFilter == 'with_photo' && hasPhoto) ||
+          (_selectedPhotoFilter == 'without_photo' && !hasPhoto);
+
+      return matchSearch && matchCondition && matchEcopatch && matchPhoto;
     }).toList();
 
     _filteredEntries.sort((a, b) {
@@ -232,7 +332,10 @@ class JournalProvider extends ChangeNotifier {
     final list = _allEntries
         .where((e) => e.plantName.toLowerCase() == plantName.toLowerCase())
         .toList();
-    list.sort((a, b) => b.date.compareTo(a.date));
+    list.sort((a, b) {
+      final cmp = b.date.compareTo(a.date);
+      return cmp != 0 ? cmp : b.id.compareTo(a.id);
+    });
     return list;
   }
 

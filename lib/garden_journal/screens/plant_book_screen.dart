@@ -26,13 +26,37 @@ class PlantBookScreen extends StatefulWidget {
 }
 
 class _PlantBookScreenState extends State<PlantBookScreen> {
-  int _currentPageIndex = 0;
+  static const _shortMonthsId = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+  static const _shortMonthsEn = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
 
-  List<GardenJournalEntry> get _plantEntries =>
+  int _currentPageIndex = 0;
+  String? _selectedCondition;
+  DateTime? _selectedDate;
+
+  List<GardenJournalEntry> get _allPlantEntries =>
       widget.provider.getEntriesForPlant(widget.plantName);
 
+  List<GardenJournalEntry> get _filteredEntries {
+    return _allPlantEntries.where((e) {
+      final matchCond = _selectedCondition == null ||
+          _selectedCondition!.isEmpty ||
+          e.plantCondition == _selectedCondition;
+      final matchDate = _selectedDate == null ||
+          (e.date.year == _selectedDate!.year &&
+              e.date.month == _selectedDate!.month &&
+              e.date.day == _selectedDate!.day);
+      return matchCond && matchDate;
+    }).toList();
+  }
+
   GardenJournalEntry? get _currentEntry {
-    final list = _plantEntries;
+    final list = _filteredEntries;
     if (list.isEmpty) return null;
     if (_currentPageIndex >= list.length) {
       _currentPageIndex = list.length - 1;
@@ -41,7 +65,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
   }
 
   double? get _latestHeight {
-    for (final e in _plantEntries) {
+    for (final e in _allPlantEntries) {
       if (e.plantHeight != null && e.plantHeight! > 0) {
         return e.plantHeight;
       }
@@ -50,13 +74,69 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
   }
 
   double? get _growthDiff {
-    final valid = _plantEntries
+    final valid = _allPlantEntries
         .where((e) => e.plantHeight != null && e.plantHeight! > 0)
         .toList();
     if (valid.length < 2) return null;
     final latest = valid.first.plantHeight!;
     final oldest = valid.last.plantHeight!;
     return latest - oldest;
+  }
+
+  String _formatFullDate(DateTime d) {
+    final dd = d.day.toString().padLeft(2, '0');
+    final mmm = _shortMonthsEn[d.month - 1];
+    return '$dd $mmm ${d.year}';
+  }
+
+  String _formatShortDate(DateTime d) {
+    final mmm = _shortMonthsId[d.month - 1];
+    return '${d.day} $mmm';
+  }
+
+  String _conditionMascotAsset(String value) {
+    switch (value) {
+      case 'needs_attention':
+        return 'assets/garden_journal/petak-penasaran.png';
+      case 'wilting':
+        return 'assets/garden_journal/petak-layu.png';
+      case 'flowering':
+        return 'assets/garden_journal/petak-semangat.png';
+      case 'fruiting':
+      case 'ready_to_harvest':
+        return 'assets/garden_journal/petak-bangga.png';
+      case 'healthy':
+      default:
+        return 'assets/garden_journal/petak-senang.png';
+    }
+  }
+
+  Future<void> _pickFilterDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.brand600,
+              onPrimary: Colors.white,
+              surface: AppColors.surface200,
+              onSurface: AppColors.ink,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDate = picked;
+        _currentPageIndex = 0;
+      });
+    }
   }
 
   Future<void> _quickPhotoUpload(int entryId) async {
@@ -79,7 +159,8 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColors.brand600),
+                leading:
+                    const Icon(Icons.photo_library, color: AppColors.brand600),
                 title: const Text('Galeri / File'),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
@@ -157,13 +238,16 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Batal', style: AppTheme.body(fontWeight: FontWeight.w600)),
+            child:
+                Text('Batal', style: AppTheme.body(fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -200,9 +284,11 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = _plantEntries;
+    final allEntries = _allPlantEntries;
+    final entries = _filteredEntries;
     final current = _currentEntry;
-    final latestCond = entries.isNotEmpty ? entries.first.plantCondition : 'healthy';
+    final latestCond =
+        allEntries.isNotEmpty ? allEntries.first.plantCondition : 'healthy';
     final condOpt = PlantConditionOption.fromValue(latestCond);
 
     return Scaffold(
@@ -237,32 +323,31 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
           ),
         ],
       ),
-      body: entries.isEmpty
+      body: allEntries.isEmpty
           ? _buildEmptyState()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
-                // 1. Header Tanaman + Mascot & Badge
+                // Bar filter atas: "<N> catatan untuk <Tanaman>" + Semua Kondisi + dd/mm/yyyy
+                _buildTopFilterBar(entries.length),
+
+                const SizedBox(height: 12),
+
+                // Kartu buku terpadu (Ringkasan + Daftar Isi + Lembaran Catatan)
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   decoration: AppTheme.card(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 1. Header Tanaman + Maskot Petak
                       Row(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: const BoxDecoration(
-                              color: AppColors.brand300,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.local_florist,
-                              color: AppColors.brand600,
-                              size: 24,
-                            ),
+                          Image.asset(
+                            _conditionMascotAsset(latestCond),
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.contain,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -274,7 +359,9 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                                   style: AppTheme.heading(fontSize: 20),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -283,7 +370,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: condOpt.badgeBg,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
                                         condOpt.label,
@@ -295,8 +382,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                                         ),
                                       ),
                                     ),
-                                    if (current != null && current.ecopatchName.isNotEmpty) ...[
-                                      const SizedBox(width: 6),
+                                    if (allEntries.first.ecopatchName.isNotEmpty)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
@@ -304,19 +390,32 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFFAF6EE),
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: AppColors.border),
-                                        ),
-                                        child: Text(
-                                          current.ecopatchName,
-                                          style: AppTheme.body(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.inkMuted,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.border,
                                           ),
                                         ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.location_on_outlined,
+                                              size: 12,
+                                              color: AppColors.inkMuted,
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              allEntries.first.ecopatchName,
+                                              style: AppTheme.body(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.inkMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ],
                                   ],
                                 ),
                               ],
@@ -327,12 +426,14 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
 
                       const SizedBox(height: 16),
 
-                      // 2. Tiga Mini Cards Ringkasan (matching web)
+                      // 2. RINGKASAN (3 mini card)
+                      _sectionCaption('RINGKASAN'),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
                             child: _miniSummaryCard(
-                              number: '${entries.length}',
+                              number: '${allEntries.length}',
                               label: 'catatan',
                             ),
                           ),
@@ -362,88 +463,368 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                         ],
                       ),
 
+                      const SizedBox(height: 14),
+
+                      // 3. Grafik Tinggi
+                      HeightChart(entries: allEntries, height: 120),
+
                       const SizedBox(height: 16),
 
-                      // 3. Embedded Height Chart
-                      const Text(
-                        'GRAFIK PERKEMBANGAN TINGGI',
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
+                      // 4. DAFTAR ISI (Vertical TOC rows matching web)
+                      _sectionCaption('DAFTAR ISI'),
                       const SizedBox(height: 8),
-                      HeightChart(entries: entries, height: 120),
+                      if (entries.isEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFAF6EE),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text(
+                            'Tidak ada catatan yang cocok dengan filter.',
+                            style: AppTheme.body(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        )
+                      else
+                        Column(
+                          children: List.generate(entries.length, (idx) {
+                            final e = entries[idx];
+                            final isSelected = idx == _currentPageIndex;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: InkWell(
+                                onTap: () =>
+                                    setState(() => _currentPageIndex = idx),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.brand300
+                                            .withValues(alpha: 0.25)
+                                        : const Color(0xFFFAF6EE),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.brand600
+                                          : AppColors.border,
+                                      width: isSelected ? 1.5 : 1.0,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.drag_indicator,
+                                        size: 16,
+                                        color: AppColors.inkMuted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        _formatShortDate(e.date),
+                                        style: AppTheme.body(
+                                          fontSize: 12,
+                                          color: AppColors.inkMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          e.title,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTheme.body(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.brand600,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+
+                      const SizedBox(height: 12),
+
+                      // Footer ringkasan buku: Buku Jurnal Tanaman | N entri
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Buku Jurnal Tanaman',
+                            style: AppTheme.body(
+                              fontSize: 11.5,
+                              color: AppColors.inkMuted,
+                            ).copyWith(fontStyle: FontStyle.italic),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAF6EE),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Text(
+                              '${entries.length} entri',
+                              style: AppTheme.body(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      if (current != null) ...[
+                        const SizedBox(height: 16),
+                        const Divider(color: Color(0xFFEADBBE), height: 1),
+                        const SizedBox(height: 16),
+                        _buildPageContent(current, entries.length),
+                      ],
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 16),
-
-                // 4. Daftar Isi (TOC) Horizontal Chips
-                SizedBox(
-                  height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: entries.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 6),
-                    itemBuilder: (ctx, idx) {
-                      final isSelected = idx == _currentPageIndex;
-                      final e = entries[idx];
-                      return InkWell(
-                        onTap: () {
-                          setState(() {
-                            _currentPageIndex = idx;
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.brand600 : AppColors.surface200,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isSelected ? AppColors.brand600 : AppColors.border,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                '${e.date.day}/${e.date.month}',
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected ? Colors.white : AppColors.inkMuted,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                e.title,
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isSelected ? Colors.white : AppColors.ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 5. Lembaran Catatan Aktif (Page Content)
-                if (current != null) _buildPageContent(current, entries.length),
+                if (entries.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _buildBottomJumpBar(entries.length),
+                ],
               ],
             ),
+    );
+  }
+
+  Widget _buildTopFilterBar(int filteredCount) {
+    final condLabel = _selectedCondition == null
+        ? 'Semua Kondisi'
+        : PlantConditionOption.fromValue(_selectedCondition!).label;
+    final dateLabel = _selectedDate == null
+        ? 'dd/mm/yyyy'
+        : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RichText(
+          text: TextSpan(
+            style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+            children: [
+              TextSpan(
+                text: '$filteredCount',
+                style: AppTheme.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const TextSpan(text: ' catatan untuk '),
+              TextSpan(
+                text: widget.plantName,
+                style: AppTheme.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            PopupMenuButton<String>(
+              onSelected: (val) {
+                setState(() {
+                  _selectedCondition = val == '__all__' ? null : val;
+                  _currentPageIndex = 0;
+                });
+              },
+              color: AppColors.surface200,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: '__all__',
+                  child: Text('Semua Kondisi'),
+                ),
+                ...PlantConditionOption.all.map(
+                  (opt) => PopupMenuItem(
+                    value: opt.value,
+                    child: Text(opt.label),
+                  ),
+                ),
+              ],
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface200,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _selectedCondition != null
+                        ? AppColors.brand600
+                        : AppColors.border,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      condLabel,
+                      style: AppTheme.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_drop_down,
+                        size: 18, color: AppColors.inkMuted),
+                  ],
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: _pickFilterDate,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface200,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _selectedDate != null
+                        ? AppColors.brand600
+                        : AppColors.border,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.calendar_today_outlined,
+                        size: 14, color: AppColors.inkMuted),
+                    const SizedBox(width: 6),
+                    Text(
+                      dateLabel,
+                      style: AppTheme.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: _selectedDate != null
+                            ? AppColors.ink
+                            : AppColors.inkMuted,
+                      ),
+                    ),
+                    if (_selectedDate != null) ...[
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          _selectedDate = null;
+                          _currentPageIndex = 0;
+                        }),
+                        child: const Icon(Icons.close,
+                            size: 15, color: AppColors.inkMuted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionCaption(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontFamily: 'PlusJakartaSans',
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.6,
+        color: AppColors.inkMuted,
+      ),
+    );
+  }
+
+  Widget _buildBottomJumpBar(int total) {
+    final isAtOldest = _currentPageIndex >= total - 1;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Halaman ${_currentPageIndex + 1} dari $total',
+          style: AppTheme.body(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkMuted,
+          ),
+        ),
+        if (total > 1) ...[
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: () {
+              setState(() {
+                _currentPageIndex = isAtOldest ? 0 : total - 1;
+              });
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              backgroundColor: AppColors.surface200,
+              side: const BorderSide(color: AppColors.border),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isAtOldest ? 'Terbaru' : 'Hari Pertama (Awal)',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  isAtOldest ? Icons.first_page : Icons.last_page,
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -471,7 +852,9 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.brand600,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Tulis Lembaran Pertama'),
@@ -531,252 +914,320 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     );
   }
 
+  Widget _circleNavButton({
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required String tooltip,
+  }) {
+    final enabled = onPressed != null;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surface200,
+            border: Border.all(
+              color: enabled
+                  ? AppColors.border
+                  : AppColors.border.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: enabled ? AppColors.ink : AppColors.inkMuted.withValues(alpha: 0.4),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPageContent(GardenJournalEntry entry, int total) {
     final isFirst = _currentPageIndex == 0;
     final isLast = _currentPageIndex == total - 1;
     final condOpt = PlantConditionOption.fromValue(entry.plantCondition);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: AppTheme.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Navigasi tombol halaman < dan >
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${entry.date.day}/${entry.date.month}/${entry.date.year}',
-                style: AppTheme.heading(fontSize: 13, color: AppColors.inkMuted),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header: Tanggal + tombol < > bulat
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _formatFullDate(entry.date),
+              style: AppTheme.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.inkMuted,
               ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: isLast
-                        ? null
-                        : () {
-                            setState(() {
-                              _currentPageIndex++;
-                            });
-                          },
-                    tooltip: 'Halaman Lebih Lama',
-                  ),
-                  Text(
-                    'Hal ${_currentPageIndex + 1} / $total',
-                    style: AppTheme.body(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.brand600,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: isFirst
-                        ? null
-                        : () {
-                            setState(() {
-                              _currentPageIndex--;
-                            });
-                          },
-                    tooltip: 'Halaman Lebih Baru',
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // Judul
-          Text(
-            entry.title,
-            style: AppTheme.heading(fontSize: 18, color: AppColors.ink),
-          ),
-
-          const SizedBox(height: 10),
-
-          // Badges
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: condOpt.badgeBg,
-                  borderRadius: BorderRadius.circular(6),
+            ),
+            Row(
+              children: [
+                _circleNavButton(
+                  icon: Icons.chevron_left,
+                  tooltip: 'Halaman Lebih Baru',
+                  onPressed: isFirst
+                      ? null
+                      : () => setState(() => _currentPageIndex--),
                 ),
-                child: Text(
-                  entry.plantConditionDisplay,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: condOpt.badgeTextColor,
-                  ),
-                ),
-              ),
-              if (entry.plantHeight != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFAF6EE),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    '${entry.plantHeight} cm',
-                    style: AppTheme.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                _circleNavButton(
+                  icon: Icons.chevron_right,
+                  tooltip: 'Halaman Lebih Lama',
+                  onPressed: isLast
+                      ? null
+                      : () => setState(() => _currentPageIndex++),
                 ),
               ],
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // Notes
-          Text(
-            entry.notes,
-            style: AppTheme.body(
-              fontSize: 13.5,
-              height: 1.6,
-              color: AppColors.ink,
             ),
-          ),
+          ],
+        ),
 
-          const SizedBox(height: 16),
+        const SizedBox(height: 10),
 
-          // Polaroid Photo Slot (dengan quick upload)
-          if (entry.image != null && entry.image!.isNotEmpty) ...[
+        // Judul
+        Text(
+          entry.title,
+          style: AppTheme.heading(fontSize: 19, color: AppColors.ink),
+        ),
+
+        const SizedBox(height: 8),
+
+        // Badges: Kondisi + EcoPatch + Tinggi
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFEADBBE)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x15000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+                color: condOpt.badgeBg,
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.network(
-                      JournalImage.resolveUrl(entry.image) ?? entry.image!,
-                      height: 170,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 120,
-                        color: const Color(0xFFFAF6EE),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Foto tidak dapat dimuat',
-                          style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
+              child: Text(
+                entry.plantConditionDisplay,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: condOpt.badgeTextColor,
+                ),
+              ),
+            ),
+            if (entry.ecopatchName.isNotEmpty)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF6EE),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Text(
+                  entry.ecopatchName,
+                  style: AppTheme.body(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+              ),
+            if (entry.plantHeight != null)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF6EE),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Text(
+                  '${entry.plantHeight} cm',
+                  style: AppTheme.body(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 14),
+
+        // Catatan (italic seperti web)
+        Text(
+          entry.notes,
+          style: AppTheme.body(
+            fontSize: 13.5,
+            height: 1.6,
+            color: AppColors.ink,
+          ).copyWith(fontStyle: FontStyle.italic),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Polaroid Photo Slot
+        if (entry.image != null && entry.image!.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFEADBBE)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    JournalImage.resolveUrl(entry.image) ?? entry.image!,
+                    height: 190,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 120,
+                      color: const Color(0xFFFAF6EE),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Foto tidak dapat dimuat',
+                        style: AppTheme.body(
+                          fontSize: 11,
+                          color: AppColors.inkMuted,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Foto: ${entry.date.day}/${entry.date.month}/${entry.date.year}',
-                        style: AppTheme.body(fontSize: 10.5, color: AppColors.inkMuted),
-                      ),
-                      TextButton(
-                        onPressed: () => _quickPhotoUpload(entry.id),
-                        child: const Text('Ganti foto', style: TextStyle(fontSize: 11)),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Foto: ${_formatFullDate(entry.date)}',
+                  style: AppTheme.body(
+                    fontSize: 11.5,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                TextButton(
+                  onPressed: () => _quickPhotoUpload(entry.id),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.brand600,
+                    minimumSize: Size.zero,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    'Ganti foto',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          InkWell(
+            onTap: () => _quickPhotoUpload(entry.id),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF6EE),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.add_a_photo_outlined,
+                    size: 18,
+                    color: AppColors.brand600,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Tambah foto untuk catatan ini',
+                    style: AppTheme.heading(
+                      fontSize: 12,
+                      color: AppColors.brand600,
+                    ),
                   ),
                 ],
               ),
             ),
-          ] else ...[
-            InkWell(
-              onTap: () => _quickPhotoUpload(entry.id),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAF6EE),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.add_a_photo_outlined, size: 18, color: AppColors.brand600),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Tambah foto untuk catatan ini',
-                      style: AppTheme.heading(fontSize: 12, color: AppColors.brand600),
-                    ),
-                  ],
+          ),
+        ],
+
+        const SizedBox(height: 18),
+        const Divider(color: Color(0xFFEADBBE), height: 1),
+        const SizedBox(height: 12),
+
+        // Footer: Hal. 1 / 2 · Terkini + Edit & Hapus pill
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Hal. ${_currentPageIndex + 1} / $total${_currentPageIndex == 0 ? ' · Terkini' : ''}',
+                style: AppTheme.body(
+                  fontSize: 12,
+                  color: AppColors.inkMuted,
                 ),
               ),
             ),
-          ],
-
-          const SizedBox(height: 20),
-          const Divider(color: Color(0xFFEADBBE), height: 1),
-          const SizedBox(height: 12),
-
-          // Footer: Tombol Edit & Hapus
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  side: const BorderSide(color: AppColors.border),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                icon: const Icon(Icons.edit_outlined, size: 15),
-                label: const Text('Edit'),
-                onPressed: () async {
-                  final updated = await Navigator.push<bool>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => JournalFormPage(
-                        provider: widget.provider,
-                        existingEntry: entry,
-                      ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.border),
+                shape: const StadiumBorder(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              ),
+              icon: const Icon(Icons.edit_outlined, size: 15),
+              label: const Text('Edit', style: TextStyle(fontSize: 12.5)),
+              onPressed: () async {
+                final updated = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => JournalFormPage(
+                      provider: widget.provider,
+                      existingEntry: entry,
                     ),
-                  );
-                  if (updated == true && mounted) {
-                    setState(() {});
-                  }
-                },
+                  ),
+                );
+                if (updated == true && mounted) {
+                  setState(() {});
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
+                shape: const StadiumBorder(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: Color(0xFFFCA5A5)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                icon: const Icon(Icons.delete_outline, size: 15),
-                label: const Text('Hapus'),
-                onPressed: () => _confirmDelete(entry),
-              ),
-            ],
-          ),
-        ],
-      ),
+              icon: const Icon(Icons.delete_outline, size: 15),
+              label: const Text('Hapus', style: TextStyle(fontSize: 12.5)),
+              onPressed: () => _confirmDelete(entry),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
-/// Strip kalender aktivitas 7 hari terakhir (matching web).
+/// Strip kalender aktivitas 7 hari terakhir (matching web `journal-week-calendar-wrap`).
 class JournalWeekCalendar extends StatelessWidget {
   final List<WeekDayActivity> days;
 
@@ -13,50 +15,84 @@ class JournalWeekCalendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.surface200,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1.0),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: AppTheme.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 15,
-                color: AppColors.brand600,
-              ),
-              const SizedBox(width: 6),
               Text(
-                '7 Hari Terakhir',
+                '7 hari terakhir',
                 style: AppTheme.heading(
-                  fontSize: 13,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: days.map((day) => _buildDayCol(day)).toList(),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: days.map((day) => _buildDayCol(day)).toList(),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.border.withValues(alpha: 0.65),
           ),
-          const SizedBox(height: 8),
-          const Divider(height: 1, color: Color(0xFFF0E5D0)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           // Legenda kalender
           Wrap(
-            alignment: WrapAlignment.center,
             spacing: 14,
             runSpacing: 4,
             children: [
-              _legendItem(const Color(0xFF1F9142), 'Sudah mencatat'),
-              _legendItem(const Color(0xFFE8DECA), 'Belum ada'),
-              _legendItem(AppColors.accentMango, 'Hari ini'),
+              _legendItem(
+                dot: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: const BoxDecoration(
+                    color: AppColors.brand600,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                text: 'Sudah mencatat',
+              ),
+              _legendItem(
+                dot: const SizedBox(
+                  width: 9,
+                  height: 9,
+                  child: CustomPaint(
+                    painter: _DashedCirclePainter(
+                      color: AppColors.inkMuted,
+                      strokeWidth: 1.2,
+                    ),
+                  ),
+                ),
+                text: 'Belum ada',
+              ),
+              _legendItem(
+                dot: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.brand600, width: 1.8),
+                  ),
+                ),
+                text: 'Hari ini',
+              ),
             ],
           ),
         ],
@@ -69,81 +105,102 @@ class JournalWeekCalendar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: day.hasEntry
-                ? const Color(0xFF1F9142)
-                : (day.isToday ? const Color(0xFFFFF7ED) : const Color(0xFFFAF7F0)),
-            border: Border.all(
-              color: day.hasEntry
-                  ? const Color(0xFF157A3C)
-                  : (day.isToday ? AppColors.accentMango : const Color(0xFFE5D7BE)),
-              width: day.isToday ? 1.6 : 1.0,
-            ),
-          ),
-          child: Center(
-            child: day.hasEntry
-                ? const Icon(Icons.check, size: 16, color: Colors.white)
-                : Text(
-                    '${day.date.day}',
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 11,
-                      fontWeight: day.isToday ? FontWeight.w700 : FontWeight.w500,
-                      color: day.isToday ? AppColors.accentMango : AppColors.inkMuted,
-                    ),
+          width: 24,
+          height: 24,
+          padding: day.isToday ? const EdgeInsets.all(2) : EdgeInsets.zero,
+          decoration: day.isToday
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.brand600, width: 1.6),
+                )
+              : null,
+          child: day.hasEntry
+              ? Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.brand600,
+                    shape: BoxShape.circle,
                   ),
-          ),
+                  child: const Center(
+                    child: Icon(Icons.check, size: 15, color: Colors.white),
+                  ),
+                )
+              : CustomPaint(
+                  painter: _DashedCirclePainter(
+                    color: day.isToday
+                        ? AppColors.brand600.withValues(alpha: 0.65)
+                        : AppColors.border,
+                    strokeWidth: 1.4,
+                  ),
+                ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 5),
         Text(
           day.dayName,
-          style: TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 10,
-            fontWeight: day.isToday ? FontWeight.w700 : FontWeight.w500,
+          style: AppTheme.body(
+            fontSize: 11,
+            fontWeight: day.isToday ? FontWeight.w700 : FontWeight.w600,
             color: day.isToday ? AppColors.brand600 : AppColors.inkMuted,
+            height: 1.2,
           ),
         ),
-        if (day.isToday)
-          Container(
-            width: 4,
-            height: 4,
-            margin: const EdgeInsets.only(top: 2),
-            decoration: const BoxDecoration(
-              color: AppColors.accentMango,
-              shape: BoxShape.circle,
-            ),
-          )
-        else
-          const SizedBox(height: 6),
       ],
     );
   }
 
-  Widget _legendItem(Color color, String text) {
+  Widget _legendItem({required Widget dot, required String text}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 4),
+        dot,
+        const SizedBox(width: 5),
         Text(
           text,
           style: AppTheme.body(
-            fontSize: 10,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
             color: AppColors.inkMuted,
+            height: 1.2,
           ),
         ),
       ],
     );
   }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  const _DashedCirclePainter({
+    required this.color,
+    required this.strokeWidth,
+  });
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    const dashCount = 10;
+    const step = (2 * math.pi) / dashCount;
+    const sweep = step * 0.56;
+
+    for (var i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        i * step,
+        sweep,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }

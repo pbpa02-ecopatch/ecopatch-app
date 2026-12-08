@@ -56,3 +56,46 @@ class GardenJournalBook {
     };
   }
 }
+
+/// Tanaman terdaftar di My EcoPatch milik user untuk integrasi Garden Journal.
+class UserPatchPlant {
+  final String plantName;
+  final int? ecopatchId;
+  final String ecopatchName;
+  final String status;
+
+  const UserPatchPlant({
+    required this.plantName,
+    this.ecopatchId,
+    required this.ecopatchName,
+    required this.status,
+  });
+
+  factory UserPatchPlant.fromJson(Map<String, dynamic> json) {
+    return UserPatchPlant(
+      plantName: json['plant_name'] as String? ?? '',
+      ecopatchId: json['ecopatch_id'] as int?,
+      ecopatchName: json['ecopatch_name'] as String? ?? '',
+      status: json['status'] as String? ?? 'planned',
+    );
+  }
+}
+
+/// Respons lengkap dari `GET /api/journals/books/`.
+class JournalBooksResponse {
+  final List<GardenJournalBook> books;
+  final bool hasEcoPatch;
+  final bool hasUserPlants;
+  final bool hasPlannedPlants;
+  final List<UserPatchPlant> userPlants;
+  final List<String> ecopatchNames;
+
+  const JournalBooksResponse({
+    required this.books,
+    required this.hasEcoPatch,
+    required this.hasUserPlants,
+    required this.hasPlannedPlants,
+    required this.userPlants,
+    this.ecopatchNames = const [],
+  });
+}

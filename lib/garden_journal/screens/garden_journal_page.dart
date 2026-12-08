@@ -7,8 +7,8 @@ import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/garden_journal/screens/journal_form_page.dart';
 import 'package:ecopatch_app/garden_journal/screens/plant_book_screen.dart';
 import 'package:ecopatch_app/garden_journal/widgets/book_cover_tile.dart';
-import 'package:ecopatch_app/garden_journal/widgets/journal_stats_pills.dart';
-import 'package:ecopatch_app/garden_journal/widgets/journal_week_calendar.dart';
+import 'package:ecopatch_app/garden_journal/widgets/journal_hero_banner.dart';
+import 'package:ecopatch_app/my_ecopatch/screens/my_ecopatch_page.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -69,12 +69,42 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     _journalProvider.loadData();
   }
 
+  Future<void> _openMyEcoPatch() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('My EcoPatch')),
+          body: const MyEcoPatchPage(),
+        ),
+      ),
+    );
+    if (mounted) {
+      _syncAuthAndLoad();
+    }
+  }
+
+  Future<void> _openCreateJournal(JournalProvider provider) async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => JournalFormPage(provider: provider),
+      ),
+    );
+    if (created == true && mounted) {
+      _syncAuthAndLoad();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<JournalProvider>.value(
       value: _journalProvider,
       child: Consumer<JournalProvider>(
         builder: (context, provider, _) {
+          final showFilters =
+              provider.totalBooks > 0 || provider.totalEntries > 0;
+
           return Scaffold(
             backgroundColor: AppColors.surface100,
             body: RefreshIndicator(
@@ -84,36 +114,49 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
                 _syncAuthAndLoad();
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                padding: EdgeInsets.zero,
                 children: [
-                  // 1. Botanical Hero Card
-                  _buildHeroHeader(provider),
+                  // 1. Botanical Hero Banner (Full-Width Scenic Header)
+                  JournalHeroBanner(
+                    provider: provider,
+                    onCreateTap: provider.needsLogin
+                        ? null
+                        : () => _openCreateJournal(provider),
+                    onOpenMyEcoPatch:
+                        provider.needsLogin ? null : _openMyEcoPatch,
+                  ),
 
-                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    child: Column(
+                      children: [
+                        // 2. Search & Filter Bar (hanya tampil jika sudah ada buku/jurnal)
+                        if (showFilters) ...[
+                          _buildSearchAndFilters(provider),
+                          const SizedBox(height: 14),
+                        ],
 
-                  // 2. Search & Filter Bar
-                  _buildSearchAndFilters(provider),
-
-                  const SizedBox(height: 14),
-
-                  // 3. Rak Buku (Book Shelf) Content
-                  if (provider.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.brand600,
-                        ),
-                      ),
-                    )
-                  else if (provider.needsLogin)
-                    _buildGuestState(context)
-                  else if (provider.errorMessage != null)
-                    _buildErrorState(provider)
-                  else if (provider.totalEntries == 0)
-                    _buildOnboardingCard()
-                  else
-                    _buildBookGrid(provider),
+                        // 3. Rak Buku (Book Shelf) Content
+                        if (provider.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 40),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.brand600,
+                              ),
+                            ),
+                          )
+                        else if (provider.needsLogin)
+                          _buildGuestState(context)
+                        else if (provider.errorMessage != null)
+                          _buildErrorState(provider)
+                        else if (provider.totalEntries == 0)
+                          _buildOnboardingCard(provider)
+                        else
+                          _buildBookGrid(provider),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -123,146 +166,11 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     );
   }
 
-  Widget _buildHeroHeader(JournalProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: AppTheme.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: AppColors.brand300,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.menu_book,
-                  color: AppColors.brand600,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Garden Journal',
-                      style: AppTheme.heading(fontSize: 22),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Rekam cerita tumbuh kebunmu, satu lembar setiap hari.',
-                      style: AppTheme.body(
-                        fontSize: 12,
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // Speech Bubble Mascot Dialog (Matching Web)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAF6EE),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border, width: 0.8),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.eco,
-                  color: AppColors.brand600,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Sudah catat kabar kebunmu hari ini? Rekam pertumbuhan dan cerita kebunmu yuk!',
-                    style: AppTheme.body(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // 3 Stat Pills Summary
-          JournalStatsPills(
-            totalBooks: provider.totalBooks,
-            totalEntries: provider.totalEntries,
-            daysWritten: provider.daysWrittenCount,
-          ),
-
-          const SizedBox(height: 14),
-
-          // Kalender 7 Hari Terakhir
-          JournalWeekCalendar(days: provider.last7Days),
-
-          const SizedBox(height: 16),
-
-          // Tombol Utama: "+ Tulis Jurnal Baru"
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brand600,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 1,
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(
-                'Tulis Jurnal Baru',
-                style: AppTheme.heading(fontSize: 14, color: Colors.white),
-              ),
-              onPressed: provider.needsLogin
-                  ? null
-                  : () async {
-                      final created = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => JournalFormPage(provider: provider),
-                        ),
-                      );
-                      if (created == true) {
-                        _syncAuthAndLoad();
-                      }
-                    },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchAndFilters(JournalProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: AppTheme.card(),
-      child: Column(
-        children: [
-          // Search input
-          TextField(
+    return Column(
+      children: [
+        // Search input
+        TextField(
             controller: _searchController,
             onChanged: (val) => provider.setSearchQuery(val),
             decoration: InputDecoration(
@@ -283,7 +191,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
                     )
                   : null,
               filled: true,
-              fillColor: const Color(0xFFFAF8F3),
+              fillColor: AppColors.surface200,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -302,136 +210,197 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
 
           const SizedBox(height: 10),
 
-          // Filter Condition & Sort Row
-          Row(
-            children: [
-              // Filter Kondisi
-              Expanded(
-                child: DropdownButtonFormField<String?>(
-                  key: ValueKey('cond-${provider.selectedCondition}'),
-                  initialValue: provider.selectedCondition,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Kondisi',
-                    labelStyle: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
-                    filled: true,
-                    fillColor: const Color(0xFFFAF8F3),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                  ),
-                  dropdownColor: AppColors.surface200,
-                  items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text(
-                        'Semua Kondisi',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 12),
+          // Filter pills: EcoPatch, Kondisi, Catatan (Foto), Urutkan
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _buildFilterPillMenu(
+                  label: provider.selectedEcopatch ?? 'Semua EcoPatch',
+                  isActive: provider.selectedEcopatch != null,
+                  selectedValue: provider.selectedEcopatch ?? '__all__',
+                  options: [
+                    const MapEntry('__all__', 'Semua EcoPatch'),
+                    ...provider.availableEcopatches.map((e) => MapEntry(e, e)),
+                  ],
+                  onSelected: (val) =>
+                      provider.setEcopatch(val == '__all__' ? null : val),
+                ),
+                _buildFilterPillMenu(
+                  label: provider.selectedCondition == null
+                      ? 'Semua Kondisi'
+                      : (PlantConditionOption.all
+                              .where((o) => o.value == provider.selectedCondition)
+                              .firstOrNull
+                              ?.label ??
+                          provider.selectedCondition!),
+                  isActive: provider.selectedCondition != null,
+                  selectedValue: provider.selectedCondition ?? '__all__',
+                  options: [
+                    const MapEntry('__all__', 'Semua Kondisi'),
+                    ...PlantConditionOption.all
+                        .map((opt) => MapEntry(opt.value, opt.label)),
+                  ],
+                  onSelected: (val) =>
+                      provider.setCondition(val == '__all__' ? null : val),
+                ),
+                _buildFilterPillMenu(
+                  label: switch (provider.selectedPhotoFilter) {
+                    'with_photo' => 'Ada Foto',
+                    'without_photo' => 'Tanpa Foto',
+                    _ => 'Semua Catatan',
+                  },
+                  isActive: provider.selectedPhotoFilter != null,
+                  selectedValue: provider.selectedPhotoFilter ?? '__all__',
+                  options: const [
+                    MapEntry('__all__', 'Semua Catatan'),
+                    MapEntry('with_photo', 'Ada Foto'),
+                    MapEntry('without_photo', 'Tanpa Foto'),
+                  ],
+                  onSelected: (val) =>
+                      provider.setPhotoFilter(val == '__all__' ? null : val),
+                ),
+                _buildFilterPillMenu(
+                  label: switch (provider.selectedSort) {
+                    'oldest' => 'Terlama',
+                    'a_z' => 'A → Z',
+                    'z_a' => 'Z → A',
+                    _ => 'Urutkan',
+                  },
+                  isActive: provider.selectedSort != 'newest',
+                  selectedValue: provider.selectedSort,
+                  options: const [
+                    MapEntry('newest', 'Terbaru'),
+                    MapEntry('oldest', 'Terlama'),
+                    MapEntry('a_z', 'A → Z'),
+                    MapEntry('z_a', 'Z → A'),
+                  ],
+                  onSelected: (val) => provider.setSort(val),
+                ),
+                if (provider.hasActiveFilters)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () {
+                      _searchController.clear();
+                      provider.resetFilters();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
                       ),
-                    ),
-                    ...PlantConditionOption.all.map((opt) {
-                      return DropdownMenuItem(
-                        value: opt.value,
-                        child: Text(
-                          opt.label,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.brand300.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppColors.brand600.withValues(alpha: 0.4),
                         ),
-                      );
-                    }),
-                  ],
-                  onChanged: (val) => provider.setCondition(val),
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              // Filter Urutkan
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey('sort-${provider.selectedSort}'),
-                  initialValue: provider.selectedSort,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Urutan',
-                    labelStyle: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
-                    filled: true,
-                    fillColor: const Color(0xFFFAF8F3),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.refresh,
+                            size: 14,
+                            color: AppColors.brand600,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Reset',
+                            style: AppTheme.body(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.brand600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  dropdownColor: AppColors.surface200,
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'newest',
-                      child: Text(
-                        'Terbaru',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'oldest',
-                      child: Text(
-                        'Terlama',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'a_z',
-                      child: Text(
-                        'A → Z',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'z_a',
-                      child: Text(
-                        'Z → A',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) provider.setSort(val);
-                  },
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFilterPillMenu({
+    required String label,
+    required bool isActive,
+    required String selectedValue,
+    required List<MapEntry<String, String>> options,
+    required ValueChanged<String> onSelected,
+  }) {
+    return PopupMenuButton<String>(
+      onSelected: onSelected,
+      color: AppColors.surface200,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      itemBuilder: (context) => options.map((entry) {
+        final isSelected = entry.key == selectedValue;
+        return PopupMenuItem<String>(
+          value: entry.key,
+          height: 40,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.brand600.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              entry.value,
+              style: AppTheme.body(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? AppColors.brand600 : AppColors.ink,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppColors.brand300.withValues(alpha: 0.35)
+              : const Color(0xFFFAF8F3),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: isActive ? AppColors.brand600 : AppColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: AppTheme.body(
+                  fontSize: 12,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isActive ? AppColors.brand600 : AppColors.ink,
                 ),
               ),
-
-              // Tombol Reset jika filter aktif
-              if (provider.searchQuery.isNotEmpty ||
-                  provider.selectedCondition != null ||
-                  provider.selectedSort != 'newest') ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  icon: const Icon(Icons.refresh, color: AppColors.brand600, size: 20),
-                  tooltip: 'Reset Filter',
-                  onPressed: () {
-                    _searchController.clear();
-                    provider.resetFilters();
-                  },
-                ),
-              ],
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 18,
+              color: isActive ? AppColors.brand600 : AppColors.inkMuted,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -470,152 +439,317 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
       );
     }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: books.length + 1, // +1 untuk tile "Buku Baru"
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 14,
-        childAspectRatio: 0.72,
-      ),
-      itemBuilder: (context, index) {
-        if (index < books.length) {
-          final book = books[index];
-          return BookCoverTile(
-            book: book,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PlantBookScreen(
-                    plantName: book.plantName,
-                    provider: provider,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 18.0;
+        final cardWidth = constraints.maxWidth >= 360
+            ? 168.0
+            : (constraints.maxWidth - spacing) / 2;
+        final cardHeight = cardWidth / 0.64;
+
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              ...books.map(
+                (book) => SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: BookCoverTile(
+                    book: book,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PlantBookScreen(
+                            plantName: book.plantName,
+                            provider: provider,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-              );
-            },
-          );
-        } else {
-          return AddBookCoverTile(
-            onTap: () async {
-              final created = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => JournalFormPage(provider: provider),
+              ),
+              SizedBox(
+                width: cardWidth,
+                height: cardHeight,
+                child: AddBookCoverTile(
+                  onTap: () {
+                    if (provider.canWriteJournal) {
+                      _openCreateJournal(provider);
+                    } else {
+                      _openMyEcoPatch();
+                    }
+                  },
                 ),
-              );
-              if (created == true) {
-                _syncAuthAndLoad();
-              }
-            },
-          );
-        }
+              ),
+            ],
+          ),
+        );
       },
     );
   }
 
-  Widget _buildOnboardingCard() {
+  Widget _buildOnboardingCard(JournalProvider provider) {
+    final canWrite = provider.canWriteJournal;
+
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: AppTheme.card(),
       child: Column(
         children: [
           Text(
             'Bikin buku jurnal dalam 3 langkah',
-            style: AppTheme.heading(fontSize: 17),
+            style: AppTheme.heading(fontSize: 22, fontWeight: FontWeight.w800),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
-            'Dari memilih tanaman sampai buku jurnalmu siap dibuka.',
-            style: AppTheme.body(fontSize: 12, color: AppColors.inkMuted),
+            'Dari memilih tanaman sampai buku jurnalmu siap dibuka. Cuma sekitar 1 menit.',
+            style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
-          _onboardingStep(
-            number: '1',
+          const SizedBox(height: 18),
+
+          // Step 1: Siapkan tanamanmu
+          _onboardingStepCard(
+            stepNumber: '1',
+            completed: canWrite,
+            active: !canWrite,
             icon: Icons.yard_outlined,
             title: 'Siapkan tanamanmu',
-            desc: 'Pilih nama tanamanmu yang ada di kebun.',
+            desc:
+                'Daftarkan tanaman di My EcoPatch. Nama bukunya mengikuti nama tanamanmu.',
+            footer: canWrite
+                ? Column(
+                    children: [
+                      _statusPill(
+                        label: '✓ ${provider.userPlants.length} tanaman siap',
+                        bg: const Color(0xFFE2F4E5),
+                        fg: const Color(0xFF15652F),
+                      ),
+                      if (provider.userPlants.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: provider.userPlants.take(6).map((p) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface200,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Text(
+                                p.plantName,
+                                style: AppTheme.body(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  )
+                : Column(
+                    children: [
+                      _statusPill(
+                        label: 'Belum ada tanaman',
+                        bg: const Color(0xFFFDE9C9),
+                        fg: const Color(0xFF96540C),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: _openMyEcoPatch,
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          textStyle: AppTheme.body(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: const Text('Buka My EcoPatch →'),
+                      ),
+                    ],
+                  ),
           ),
-          const SizedBox(height: 12),
-          _onboardingStep(
-            number: '2',
-            icon: Icons.edit_note,
-            title: 'Tulis catatan harian',
-            desc: 'Catat kondisi, tinggi cm, dan foto hari ini.',
-          ),
-          const SizedBox(height: 12),
-          _onboardingStep(
-            number: '3',
-            icon: Icons.menu_book,
-            title: 'Buku jurnal siap dibuka',
-            desc: 'Perkembangan tanaman tersimpan rapi per buku.',
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brand600,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 22,
+              color: AppColors.inkMuted,
             ),
-            onPressed: () async {
-              final created = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => JournalFormPage(provider: _journalProvider),
-                ),
-              );
-              if (created == true) {
-                _syncAuthAndLoad();
-              }
-            },
-            child: const Text('Mulai Tulis Sekarang'),
+          ),
+
+          // Step 2: Tulis catatan harian
+          _onboardingStepCard(
+            stepNumber: '2',
+            completed: false,
+            active: canWrite,
+            icon: Icons.description_outlined,
+            title: 'Tulis catatan harian',
+            desc: 'Pilih kondisi, catat tinggi, dan tambah foto hari ini.',
+            footer: canWrite
+                ? FilledButton(
+                    onPressed: () => _openCreateJournal(provider),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 10,
+                      ),
+                      textStyle: AppTheme.body(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    child: const Text('Giliranmu sekarang'),
+                  )
+                : _statusPill(
+                    label: 'Setelah tanaman siap',
+                    bg: const Color(0xFFFDE9C9),
+                    fg: const Color(0xFF96540C),
+                  ),
+          ),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 22,
+              color: AppColors.inkMuted,
+            ),
+          ),
+
+          // Step 3: Buku jurnal siap dibuka
+          _onboardingStepCard(
+            stepNumber: '3',
+            completed: false,
+            active: false,
+            icon: Icons.menu_book_outlined,
+            title: 'Buku jurnal siap dibuka',
+            desc:
+                'Semua catatan dan foto perkembangan tanamanmu tersimpan rapi.',
+            footer: _statusPill(
+              label: 'Otomatis',
+              bg: const Color(0xFFFDE9C9),
+              fg: const Color(0xFF96540C),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _onboardingStep({
-    required String number,
+  Widget _statusPill({
+    required String label,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: AppTheme.body(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: fg,
+          height: 1.3,
+        ),
+      ),
+    );
+  }
+
+  Widget _onboardingStepCard({
+    required String stepNumber,
+    required bool completed,
+    required bool active,
     required IconData icon,
     required String title,
     required String desc,
+    required Widget footer,
   }) {
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: AppColors.brand300,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.brand600, width: 1.4),
-          ),
-          child: Center(
-            child: Text(
-              number,
-              style: AppTheme.heading(fontSize: 13, color: AppColors.brand600),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      decoration: BoxDecoration(
+        color: AppColors.surface200,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? AppColors.brand600 : AppColors.border,
+          width: active ? 1.6 : 1.0,
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: completed ? AppColors.brand600 : const Color(0xFFE2F4E5),
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: completed
+                  ? const Icon(Icons.check, size: 15, color: Colors.white)
+                  : Text(
+                      stepNumber,
+                      style: AppTheme.body(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF15652F),
+                        height: 1.1,
+                      ),
+                    ),
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTheme.heading(fontSize: 13.5)),
-              Text(
-                desc,
-                style: AppTheme.body(fontSize: 11.5, color: AppColors.inkMuted),
-              ),
-            ],
+          const SizedBox(height: 10),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE8F6EC),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 22, color: AppColors.brand600),
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: AppTheme.heading(fontSize: 16, fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            desc,
+            style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          footer,
+        ],
+      ),
     );
   }
 
