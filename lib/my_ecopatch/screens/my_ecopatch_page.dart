@@ -8,6 +8,8 @@ import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_suggestions.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
+import 'package:ecopatch_app/plant_library/widgets/plant_colors.dart';
+import 'package:ecopatch_app/plant_library/widgets/plant_menu.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -65,43 +67,114 @@ class _PatchListState extends State<_PatchList> {
         _space = '';
       });
 
-  Widget _filters() => Column(
-        children: [
-          TextField(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: 'Cari nama atau kota',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Hapus pencarian',
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close),
-                    ),
+  Widget _filters() {
+    final active = _space.isNotEmpty;
+    final color = active ? PlantColors.brandStrong : PlantColors.muted;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: PlantColors.line, width: 1.5),
+    );
+    String placeLabel(PlantOption option) =>
+        option.value == 'indoor' ? 'Indoor' : option.label;
+    final spaces = PlantOptions.spaces.where((option) => option.value != 'any');
+    final selected =
+        spaces.where((option) => option.value == _space).firstOrNull;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          style: AppTheme.body(fontSize: 14, color: PlantColors.ink),
+          decoration: InputDecoration(
+            hintText: 'Cari nama atau kota',
+            hintStyle: AppTheme.body(fontSize: 13, color: PlantColors.muted),
+            prefixIcon:
+                const Icon(Icons.search, color: PlantColors.muted, size: 20),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Hapus pencarian',
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.close,
+                        color: PlantColors.muted, size: 18),
+                  ),
+            filled: true,
+            fillColor: PlantColors.cream,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border.copyWith(
+              borderSide:
+                  const BorderSide(color: PlantColors.brandStrong, width: 1.5),
             ),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_space),
-            initialValue: _space,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Tipe ruang'),
-            items: [
-              const DropdownMenuItem(value: '', child: Text('Semua tempat')),
-              for (final option in PlantOptions.spaces)
-                if (option.value != 'any')
-                  DropdownMenuItem(
-                      value: option.value,
-                      child: Text(
-                          option.value == 'indoor' ? 'Indoor' : option.label)),
-            ],
-            onChanged: (value) => setState(() => _space = value ?? ''),
+        ),
+        const SizedBox(height: 10),
+        PlantMenu(
+          items: [
+            PlantMenuItem(label: 'Semua tempat', selected: !active),
+            for (final option in spaces)
+              PlantMenuItem(
+                label: placeLabel(option),
+                value: option.value,
+                selected: option.value == _space,
+              ),
+          ],
+          onSelected: (value) => setState(() => _space = value ?? ''),
+          builder: (context, isOpen, toggle) => Semantics(
+            button: true,
+            expanded: isOpen,
+            child: Material(
+              color: active ? PlantColors.brandSoft : PlantColors.cream,
+              shape: StadiumBorder(
+                  side: BorderSide(
+                color: active ? PlantColors.brandStrong : PlantColors.lineSoft,
+                width: 1.5,
+              )),
+              child: InkWell(
+                onTap: toggle,
+                customBorder: const StadiumBorder(),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (active) ...[
+                        const Icon(Icons.circle,
+                            size: 7, color: PlantColors.brandStrong),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                          selected == null
+                              ? 'Semua tempat'
+                              : placeLabel(selected),
+                          style: AppTheme.body(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: color)),
+                      const SizedBox(width: 3),
+                      Icon(
+                          isOpen
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          size: 15,
+                          color: color),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-        ],
-      );
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
 
   @override
   void initState() {
