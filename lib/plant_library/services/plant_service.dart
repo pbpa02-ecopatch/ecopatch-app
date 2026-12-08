@@ -49,8 +49,9 @@ class PlantService {
         throw const ApiException(401, 'Sesi sudah berubah.');
       }
       final raw = json['results'];
-      if (raw is! List)
+      if (raw is! List) {
         throw const FormatException('Daftar kebun tidak valid.');
+      }
       patches.addAll(
           raw.whereType<Map<String, dynamic>>().map(EcoPatchSummary.fromJson));
 

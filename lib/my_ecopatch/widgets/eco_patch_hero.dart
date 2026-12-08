@@ -190,14 +190,14 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
                     'assets/my_ecopatch/garden-scene.svg',
                     key: const Key('ecopatch-hero-landscape'),
                     fit: BoxFit.cover,
-                    alignment: const Alignment(0, 0.45),
+                    alignment: Alignment.bottomCenter,
                   ),
                   AnimatedBuilder(
                     animation: _motion,
                     child: SvgPicture.asset(
                       'assets/my_ecopatch/garden-clouds.svg',
                       fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.45),
+                      alignment: Alignment.bottomCenter,
                     ),
                     builder: (context, child) => Transform.translate(
                       offset:
@@ -213,20 +213,23 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: LayoutBuilder(builder: (context, constraints) {
               if (constraints.maxWidth >= 580) {
-                return Row(
-                  children: [
-                    Expanded(child: introduction),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: garden,
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 244),
+                  child: Row(
+                    children: [
+                      Expanded(child: introduction),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: garden,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               }
               return Column(
