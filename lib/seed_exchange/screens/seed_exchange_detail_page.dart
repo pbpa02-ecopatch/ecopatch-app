@@ -72,7 +72,13 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     try {
       final latest = await _service.fetchListing(_listing.id);
       if (!mounted) return;
-      if (latest.isRequester) _service.rememberBooking(latest);
+      if (latest.isRequester) {
+        _service.rememberBooking(latest);
+      } else if (latest.isAvailable && _service.hasBooked(latest.id)) {
+        // Server tidak mengirim `is_requester`, jadi status `available` adalah
+        // tanda paling aman bahwa booking pengguna sudah tidak berlaku.
+        _service.forgetBooking(latest.id);
+      }
       setState(() => _listing = latest);
     } catch (error) {
       if (!mounted) return;
@@ -175,7 +181,10 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
       // Token kini ikut lewat klien bersama AuthProvider; segarkan dulu
       // supaya status pemilik/booking paling baru.
       await _refresh();
-      if (!mounted || !_listing.canBook) return;
+      if (!mounted) return;
+      // Jangan lanjut booking memakai data lama kalau refresh gagal.
+      if (_error != null) return;
+      if (!_listing.canBook) return;
     }
     await _runAction(
       () => _service.book(_listing.id),

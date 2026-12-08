@@ -157,7 +157,13 @@ class SeedExchangeController extends ChangeNotifier {
       }
       if (generation != _generation || _disposed) return;
       _page = page;
-      _listings = [..._listings, ...visible];
+      // Halaman berikutnya bisa tumpang tindih (mis. ada listing baru masuk
+      // saat memuat), jadi saring id yang sudah tampil agar kartu tidak ganda.
+      final seenIds = _listings.map((listing) => listing.id).toSet();
+      final fresh = visible
+          .where((listing) => seenIds.add(listing.id))
+          .toList(growable: false);
+      _listings = [..._listings, ...fresh];
       _hasNext = result.hasNext;
       _total = _tab == SeedExchangeTab.browse ? _listings.length : result.count;
       _tabTotals[_tab] = _total;

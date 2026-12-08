@@ -20,7 +20,11 @@ class SeedExchangeImage {
         data[0] == 0x89 &&
         data[1] == 0x50 &&
         data[2] == 0x4E &&
-        data[3] == 0x47) {
+        data[3] == 0x47 &&
+        data[4] == 0x0D &&
+        data[5] == 0x0A &&
+        data[6] == 0x1A &&
+        data[7] == 0x0A) {
       return 'image/png';
     }
     if (data.length >= 3 &&
@@ -59,8 +63,11 @@ class SeedExchangeImage {
       _ => 'jpg',
     };
     final dot = filename.lastIndexOf('.');
-    final base = dot > 0 ? filename.substring(0, dot) : filename;
-    return '$base.$extension';
+    var base = dot > 0 ? filename.substring(0, dot) : filename;
+    // Nama seperti ".png" tidak punya batang nama; jangan sampai menghasilkan
+    // ".png.png". Beri nama cadangan agar server tetap menerima file.
+    if (base.startsWith('.')) base = '';
+    return '${base.isEmpty ? 'foto' : base}.$extension';
   }
 
   /// Pesan kesalahan pertama, atau null bila foto lolos validasi lokal.
