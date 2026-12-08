@@ -8,8 +8,8 @@ import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/utils/seed_exchange_format.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_pill.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
@@ -127,7 +127,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: SeedColors.late),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Hapus'),
           ),
@@ -260,9 +260,11 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
         Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface100,
+        backgroundColor: SeedColors.sheetTop,
         appBar: AppBar(
           title: const Text('Seed Exchange'),
+          backgroundColor: SeedColors.cream,
+          foregroundColor: SeedColors.ink,
           actions: [
             IconButton(
               tooltip: 'Muat ulang',
@@ -279,7 +281,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.brand600,
+                        color: SeedColors.brandStrong,
                       ),
                     ),
                   ),
@@ -314,12 +316,12 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                           Icon(
                             Icons.delete_outline,
                             size: 18,
-                            color: AppColors.danger,
+                            color: SeedColors.late,
                           ),
                           SizedBox(width: 10),
                           Text(
                             'Hapus listing',
-                            style: TextStyle(color: AppColors.danger),
+                            style: TextStyle(color: SeedColors.late),
                           ),
                         ],
                       ),
@@ -328,193 +330,211 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                 ),
           ],
         ),
-        body: RefreshIndicator(
-          color: AppColors.brand600,
-          onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [
-              if (_isRefreshing)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: LinearProgressIndicator(
-                    minHeight: 2,
-                    color: AppColors.brand600,
-                    backgroundColor: AppColors.surface300,
+        body: Container(
+          decoration: const BoxDecoration(gradient: SeedColors.sheetGradient),
+          child: RefreshIndicator(
+            color: SeedColors.brandStrong,
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: [
+                if (_isRefreshing)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(
+                      minHeight: 2,
+                      color: SeedColors.brandStrong,
+                      backgroundColor: SeedColors.brandSoft,
+                    ),
                   ),
-                ),
-              if (_error != null) ...[
-                _ErrorBanner(message: _error!, onRetry: _refresh),
-                const SizedBox(height: 12),
-              ],
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: AppTheme.card(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _OwnerCard(
-                      listing: _listing,
-                      showContact: _canSeeContact,
-                      flat: true,
-                    ),
-                    const Divider(
-                      color: AppColors.border,
-                      height: 28,
-                      thickness: 1,
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _listing.title,
-                            style: AppTheme.heading(fontSize: 26),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SeedExchangePill.status(_listing),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.place_outlined,
-                          size: 16,
-                          color: AppColors.inkMuted,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            _listing.plantName.isEmpty
-                                ? _listing.city
-                                : '${_listing.city} · ${_listing.plantName}',
-                            style: AppTheme.body(
-                              fontSize: 13,
-                              color: AppColors.inkMuted,
+                if (_error != null) ...[
+                  _ErrorBanner(message: _error!, onRetry: _refresh),
+                  const SizedBox(height: 12),
+                ],
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: SeedColors.detailCard(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _OwnerCard(
+                        listing: _listing,
+                        showContact: _canSeeContact,
+                        flat: true,
+                      ),
+                      const Divider(
+                        color: SeedColors.lineSoft,
+                        height: 28,
+                        thickness: 1,
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _listing.title,
+                              style: AppTheme.heading(
+                                fontSize: 26,
+                                color: SeedColors.ink,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 10),
+                          SeedExchangePill.status(_listing),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.place_outlined,
+                            size: 16,
+                            color: SeedColors.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              _listing.plantName.isEmpty
+                                  ? _listing.city
+                                  : '${_listing.city} · ${_listing.plantName}',
+                              style: AppTheme.body(
+                                fontSize: 13,
+                                color: SeedColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          SeedExchangePill.itemType(_listing),
+                          SeedExchangePill.transaction(_listing),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _Hero(image: _listing.image),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Catatan',
+                        style: AppTheme.heading(
+                          fontSize: 16,
+                          color: SeedColors.ink,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        SeedExchangePill.itemType(_listing),
-                        SeedExchangePill.transaction(_listing),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _Hero(image: _listing.image),
-                    const SizedBox(height: 14),
-                    Text('Catatan', style: AppTheme.heading(fontSize: 16)),
-                    const SizedBox(height: 6),
-                    Text(
-                      _listing.description.isEmpty
-                          ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
-                          : _listing.description,
-                      style: AppTheme.body(
-                        fontSize: 14,
-                        color: _listing.description.isEmpty
-                            ? AppColors.inkMuted
-                            : AppColors.ink,
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Diperbarui '
-                      '${formatSeedExchangeDate(_listing.updatedAt)}',
-                      style: AppTheme.body(
-                        fontSize: 11.5,
-                        color: AppColors.inkMuted,
+                      const SizedBox(height: 6),
+                      Text(
+                        _listing.description.isEmpty
+                            ? 'Pemilik belum menulis catatan. Tanya lewat booking, ya.'
+                            : _listing.description,
+                        style: AppTheme.body(
+                          fontSize: 14,
+                          color: _listing.description.isEmpty
+                              ? SeedColors.muted
+                              : SeedColors.ink,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (_isActing) ...[
-                const LinearProgressIndicator(
-                  minHeight: 2,
-                  color: AppColors.brand600,
-                  backgroundColor: AppColors.surface300,
+                      const SizedBox(height: 14),
+                      Text(
+                        'Diperbarui '
+                        '${formatSeedExchangeDate(_listing.updatedAt)}',
+                        style: AppTheme.body(
+                          fontSize: 11.5,
+                          color: SeedColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
-              ],
-              if (_listing.isOwner) ...[
-                if (!_listing.isAvailable)
-                  _OwnerBookingActions(
-                    listing: _listing,
-                    busy: _isActing,
-                    onAccept: _accept,
-                    onReject: _reopen,
-                    onComplete: _complete,
-                    onReopen: _reopen,
-                  )
-                else
-                  Text(
-                    'Ini listing punyamu. Pastikan kontakmu benar agar '
-                    'peminat bisa menghubungimu.',
-                    style: AppTheme.body(
-                      fontSize: 12.5,
-                      color: AppColors.inkMuted,
+                if (_isActing) ...[
+                  const LinearProgressIndicator(
+                    minHeight: 2,
+                    color: SeedColors.brandStrong,
+                    backgroundColor: SeedColors.brandSoft,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (_listing.isOwner) ...[
+                  if (!_listing.isAvailable)
+                    _OwnerBookingActions(
+                      listing: _listing,
+                      busy: _isActing,
+                      onAccept: _accept,
+                      onReject: _reopen,
+                      onComplete: _complete,
+                      onReopen: _reopen,
+                    )
+                  else
+                    Text(
+                      'Ini listing punyamu. Pastikan kontakmu benar agar '
+                      'peminat bisa menghubungimu.',
+                      style: AppTheme.body(
+                        fontSize: 12.5,
+                        color: SeedColors.muted,
+                      ),
+                    ),
+                ] else if (_isRequester && _listing.isRequested) ...[
+                  _BookingBox(
+                    title: 'Booking-mu menunggu konfirmasi',
+                    message: 'Pemilik akan menerima atau menolak. Selama belum '
+                        'diterima, kamu bisa membatalkan booking ini.',
+                    action: OutlinedButton.icon(
+                      onPressed: _isActing ? null : _cancelBooking,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: SeedColors.late,
+                        side: const BorderSide(color: SeedColors.late),
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Batalkan booking saya'),
                     ),
                   ),
-              ] else if (_isRequester && _listing.isRequested) ...[
-                _BookingBox(
-                  title: 'Booking-mu menunggu konfirmasi',
-                  message: 'Pemilik akan menerima atau menolak. Selama belum '
-                      'diterima, kamu bisa membatalkan booking ini.',
-                  action: OutlinedButton.icon(
-                    onPressed: _isActing ? null : _cancelBooking,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.danger),
+                ] else if (_isAcceptedRequester) ...[
+                  const _BookingBox(
+                    title: 'Diterima! 🎉',
+                    message:
+                        'Pemilik sudah menerima booking-mu. Kontaknya ada di '
+                        'kartu pemilik, ya. Pembatalan sekarang lewat pemilik '
+                        'langsung.',
+                  ),
+                ] else if (_isCompletedRequester) ...[
+                  const _BookingBox(
+                    title: 'Selesai 🎉',
+                    message:
+                        'Booking ini sudah ditandai selesai. Kontak pemilik '
+                        'tetap tersimpan di kartu pemilik kalau kamu perlu '
+                        'menghubunginya lagi.',
+                  ),
+                ] else if (_listing.canBook) ...[
+                  SizedBox(
+                    height: 48,
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: SeedColors.brandStrong,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: _isActing ? null : _book,
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                      label: const Text('Booking listing ini'),
                     ),
-                    icon: const Icon(Icons.close, size: 18),
-                    label: const Text('Batalkan booking saya'),
                   ),
-                ),
-              ] else if (_isAcceptedRequester) ...[
-                const _BookingBox(
-                  title: 'Diterima! 🎉',
-                  message:
-                      'Pemilik sudah menerima booking-mu. Kontaknya ada di '
-                      'kartu pemilik, ya. Pembatalan sekarang lewat pemilik '
-                      'langsung.',
-                ),
-              ] else if (_isCompletedRequester) ...[
-                const _BookingBox(
-                  title: 'Selesai 🎉',
-                  message: 'Booking ini sudah ditandai selesai. Kontak pemilik '
-                      'tetap tersimpan di kartu pemilik kalau kamu perlu '
-                      'menghubunginya lagi.',
-                ),
-              ] else if (_listing.canBook) ...[
-                SizedBox(
-                  height: 48,
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _isActing ? null : _book,
-                    icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                    label: const Text('Booking listing ini'),
+                ] else if (_listing.isRequested) ...[
+                  const _HintText(
+                    'Listing ini sedang dipesan orang lain dan menunggu '
+                    'konfirmasi pemilik.',
                   ),
-                ),
-              ] else if (_listing.isRequested) ...[
-                const _HintText(
-                  'Listing ini sedang dipesan orang lain dan menunggu '
-                  'konfirmasi pemilik.',
-                ),
-              ] else if (_listing.isReserved) ...[
-                const _HintText('Listing ini sudah diterima orang lain.'),
-              ] else if (_listing.isCompleted) ...[
-                const _HintText('Listing ini sudah selesai.'),
+                ] else if (_listing.isReserved) ...[
+                  const _HintText('Listing ini sudah diterima orang lain.'),
+                ] else if (_listing.isCompleted) ...[
+                  const _HintText('Listing ini sudah selesai.'),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -530,7 +550,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
       child: AspectRatio(
         aspectRatio: 16 / 10,
         child: image == null
@@ -552,7 +572,7 @@ class _HeroPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface300,
+      color: SeedColors.brandSoft,
       alignment: Alignment.center,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -561,7 +581,7 @@ class _HeroPlaceholder extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Belum ada foto',
-            style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+            style: AppTheme.body(fontSize: 12.5, color: SeedColors.muted),
           ),
         ],
       ),
@@ -590,19 +610,19 @@ class _OwnerCard extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: AppColors.brand300,
+                color: SeedColors.brandSoft,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 _initial(listing.owner),
                 style: AppTheme.body(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.brand600,
+                  fontWeight: FontWeight.w800,
+                  color: SeedColors.brandStrong,
                   height: 1,
                 ),
               ),
@@ -617,7 +637,7 @@ class _OwnerCard extends StatelessWidget {
                     style: AppTheme.body(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.inkMuted,
+                      color: SeedColors.muted,
                     ),
                   ),
                   Text(
@@ -625,6 +645,7 @@ class _OwnerCard extends StatelessWidget {
                     style: AppTheme.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
+                      color: SeedColors.ink,
                     ),
                   ),
                   Row(
@@ -632,7 +653,7 @@ class _OwnerCard extends StatelessWidget {
                       const Icon(
                         Icons.place_outlined,
                         size: 13,
-                        color: AppColors.inkMuted,
+                        color: SeedColors.muted,
                       ),
                       const SizedBox(width: 3),
                       Flexible(
@@ -642,7 +663,7 @@ class _OwnerCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.body(
                             fontSize: 12,
-                            color: AppColors.inkMuted,
+                            color: SeedColors.muted,
                           ),
                         ),
                       ),
@@ -654,14 +675,14 @@ class _OwnerCard extends StatelessWidget {
             if (listing.isOwner)
               const SeedExchangePill(
                 label: 'Milikmu',
-                background: AppColors.brand300,
-                foreground: AppColors.brand600,
+                background: SeedColors.brandSoft,
+                foreground: SeedColors.brandStrong,
               ),
           ],
         ),
         if (showContact) ...[
           const SizedBox(height: 12),
-          const Divider(color: AppColors.border, height: 1),
+          const Divider(color: SeedColors.lineSoft, height: 1),
           const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,7 +690,7 @@ class _OwnerCard extends StatelessWidget {
               const Icon(
                 Icons.chat_bubble_outline,
                 size: 18,
-                color: AppColors.brand600,
+                color: SeedColors.brandStrong,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -678,6 +699,7 @@ class _OwnerCard extends StatelessWidget {
                   style: AppTheme.body(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
+                    color: SeedColors.ink,
                   ),
                 ),
               ),
@@ -692,9 +714,9 @@ class _OwnerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface200,
+        color: SeedColors.cream,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: SeedColors.lineSoft),
       ),
       child: content,
     );
@@ -735,6 +757,10 @@ class _OwnerBookingActions extends StatelessWidget {
             'listing kembali.';
         children.add(
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: SeedColors.brandStrong,
+              foregroundColor: Colors.white,
+            ),
             onPressed: busy ? null : onAccept,
             icon: const Icon(Icons.check, size: 18),
             label: const Text('Terima'),
@@ -742,6 +768,10 @@ class _OwnerBookingActions extends StatelessWidget {
         );
         children.add(
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: SeedColors.ink,
+              side: const BorderSide(color: SeedColors.line, width: 1.5),
+            ),
             onPressed: busy ? null : onReject,
             icon: const Icon(Icons.close, size: 18),
             label: const Text('Tolak'),
@@ -752,6 +782,10 @@ class _OwnerBookingActions extends StatelessWidget {
             'terjadi.';
         children.add(
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: SeedColors.brandStrong,
+              foregroundColor: Colors.white,
+            ),
             onPressed: busy ? null : onComplete,
             icon: const Icon(Icons.task_alt, size: 18),
             label: const Text('Tandai selesai'),
@@ -759,6 +793,10 @@ class _OwnerBookingActions extends StatelessWidget {
         );
         children.add(
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: SeedColors.ink,
+              side: const BorderSide(color: SeedColors.line, width: 1.5),
+            ),
             onPressed: busy ? null : onReopen,
             icon: const Icon(Icons.lock_open_outlined, size: 18),
             label: const Text('Buka kembali'),
@@ -769,6 +807,10 @@ class _OwnerBookingActions extends StatelessWidget {
             'Selesai. Buka kembali kalau masih ingin menawarkan listing ini.';
         children.add(
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: SeedColors.ink,
+              side: const BorderSide(color: SeedColors.line, width: 1.5),
+            ),
             onPressed: busy ? null : onReopen,
             icon: const Icon(Icons.lock_open_outlined, size: 18),
             label: const Text('Buka kembali'),
@@ -788,7 +830,7 @@ class _OwnerBookingActions extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           note,
-          style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+          style: AppTheme.body(fontSize: 12.5, color: SeedColors.muted),
         ),
       ],
     );
@@ -812,18 +854,21 @@ class _BookingBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface200,
+        color: SeedColors.cream,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: SeedColors.lineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTheme.heading(fontSize: 17)),
+          Text(
+            title,
+            style: AppTheme.heading(fontSize: 17, color: SeedColors.ink),
+          ),
           const SizedBox(height: 6),
           Text(
             message,
-            style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+            style: AppTheme.body(fontSize: 12.5, color: SeedColors.muted),
           ),
           if (action != null) ...[
             const SizedBox(height: 12),
@@ -846,13 +891,13 @@ class _HintText extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface200,
+        color: SeedColors.cream,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: SeedColors.lineSoft),
       ),
       child: Text(
         message,
-        style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
+        style: AppTheme.body(fontSize: 12.5, color: SeedColors.muted),
       ),
     );
   }
@@ -869,7 +914,7 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDE5CB),
+        color: SeedColors.warnBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -877,7 +922,7 @@ class _ErrorBanner extends StatelessWidget {
           const Icon(
             Icons.wifi_off_outlined,
             size: 18,
-            color: Color(0xFF9A4A12),
+            color: SeedColors.warn,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -885,11 +930,15 @@ class _ErrorBanner extends StatelessWidget {
               message,
               style: AppTheme.body(
                 fontSize: 12.5,
-                color: const Color(0xFF9A4A12),
+                color: SeedColors.warn,
               ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: SeedColors.warn),
+            onPressed: onRetry,
+            child: const Text('Coba lagi'),
+          ),
         ],
       ),
     );

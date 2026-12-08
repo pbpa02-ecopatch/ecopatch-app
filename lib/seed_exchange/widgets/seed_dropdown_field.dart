@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_menu.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Field pilihan bergaya `.seed-select-btn` + `.seed-menu` di web.
@@ -62,7 +61,7 @@ class SeedDropdownField extends StatelessWidget {
                   style: AppTheme.body(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.danger,
+                    color: SeedColors.late,
                   ),
                 ),
               ],
@@ -101,7 +100,7 @@ class SeedDropdownField extends StatelessWidget {
                 style: AppTheme.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.danger,
+                  color: SeedColors.late,
                 ),
               ),
             ],
@@ -144,7 +143,7 @@ class _Trigger extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: hasError ? AppColors.danger : SeedColors.fieldLine,
+          color: hasError ? SeedColors.late : SeedColors.fieldLine,
           width: 1.5,
         ),
       ),
@@ -166,8 +165,7 @@ class _Trigger extends StatelessWidget {
                       fontSize: 14,
                       fontWeight:
                           placeholder ? FontWeight.w500 : FontWeight.w600,
-                      color:
-                          placeholder ? SeedColors.muted : SeedColors.ink,
+                      color: placeholder ? SeedColors.muted : SeedColors.ink,
                     ),
                   ),
                 ),

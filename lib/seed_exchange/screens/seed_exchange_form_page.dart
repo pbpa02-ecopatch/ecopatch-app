@@ -6,8 +6,8 @@ import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_image.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_dropdown_field.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
@@ -184,167 +184,178 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface100,
+      backgroundColor: SeedColors.sheetTop,
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Ubah Listing' : 'Buat Listing'),
+        backgroundColor: SeedColors.cream,
+        foregroundColor: SeedColors.ink,
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-          children: [
-            _Header(isEditing: widget.isEditing),
-            const SizedBox(height: 14),
-            _SectionCard(
-              title: 'Detail bibit',
-              children: [
-                TextFormField(
-                  controller: _titleController,
-                  maxLength: 100,
-                  textInputAction: TextInputAction.next,
-                  style: AppTheme.body(fontSize: 14),
-                  decoration: _decoration(
-                    label: 'Judul listing',
-                    hint: 'cth: Bibit Cabai Rawit',
-                  ).copyWith(counterText: ''),
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.isEmpty) return 'Judul listing wajib diisi.';
-                    if (text.length > 100) {
-                      return 'Judul maksimal 100 karakter.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                SeedDropdownField(
-                  label: 'Jenis item',
-                  hint: 'Pilih jenis item',
-                  value: _itemType,
-                  options: SeedExchangeOptions.itemTypes,
-                  enabled: !_isSubmitting,
-                  onChanged: (value) => setState(() => _itemType = value),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _plantController,
-                  maxLength: 100,
-                  textInputAction: TextInputAction.next,
-                  style: AppTheme.body(fontSize: 14),
-                  decoration: _decoration(
-                    label: 'Nama tanaman (opsional)',
-                    hint: 'cth: Cabai Rawit',
-                  ).copyWith(counterText: ''),
-                ),
-                const SizedBox(height: 14),
-                SeedDropdownField(
-                  label: 'Jenis transaksi',
-                  hint: 'Pilih jenis transaksi',
-                  value: _transactionType,
-                  options: SeedExchangeOptions.transactionTypes,
-                  enabled: !_isSubmitting,
-                  onChanged: (value) =>
-                      setState(() => _transactionType = value),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _SectionCard(
-              title: 'Lokasi & kontak',
-              children: [
-                Text(
-                  'Kota dipakai untuk filter di Jelajahi. Kontak pemilik '
-                  'dibagikan otomatis saat booking diterima.',
-                  style: AppTheme.body(
-                    fontSize: 12.5,
-                    color: AppColors.inkMuted,
+      body: Container(
+        decoration: const BoxDecoration(gradient: SeedColors.sheetGradient),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            children: [
+              _Header(isEditing: widget.isEditing),
+              const SizedBox(height: 14),
+              _SectionCard(
+                title: 'Detail bibit',
+                children: [
+                  TextFormField(
+                    controller: _titleController,
+                    maxLength: 100,
+                    textInputAction: TextInputAction.next,
+                    style: AppTheme.body(fontSize: 14, color: SeedColors.ink),
+                    decoration: _decoration(
+                      label: 'Judul listing',
+                      hint: 'cth: Bibit Cabai Rawit',
+                    ).copyWith(counterText: ''),
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.isEmpty) return 'Judul listing wajib diisi.';
+                      if (text.length > 100) {
+                        return 'Judul maksimal 100 karakter.';
+                      }
+                      return null;
+                    },
                   ),
-                ),
-                const SizedBox(height: 12),
-                SeedDropdownField(
-                  label: 'Kota',
-                  hint: 'Pilih kota',
-                  value: _city,
-                  options: [
-                    for (final city in SeedExchangeOptions.cities)
-                      SeedExchangeOption(city, city),
-                  ],
-                  enabled: !_isSubmitting,
-                  onChanged: (value) => setState(() => _city = value),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _SectionCard(
-              title: 'Foto & catatan',
-              children: [
-                _PhotoPicker(
-                  picked: _image,
-                  existingImage: widget.listing?.image,
-                  error: _imageError,
-                  enabled: !_isSubmitting,
-                  onGallery: () => _pick(ImageSource.gallery),
-                  onCamera: () => _pick(ImageSource.camera),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _descriptionController,
-                  maxLength: 2000,
-                  maxLines: 5,
-                  minLines: 4,
-                  style: AppTheme.body(fontSize: 14),
-                  decoration: _decoration(
-                    label: 'Deskripsi (opsional)',
-                    hint:
-                        'Ceritakan kondisi bibit/tanaman, jumlah, cara ambil/tukar...',
+                  const SizedBox(height: 14),
+                  SeedDropdownField(
+                    label: 'Jenis item',
+                    hint: 'Pilih jenis item',
+                    value: _itemType,
+                    options: SeedExchangeOptions.itemTypes,
+                    enabled: !_isSubmitting,
+                    onChanged: (value) => setState(() => _itemType = value),
                   ),
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.length > 2000) {
-                      return 'Deskripsi maksimal 2000 karakter.';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-            if (_serverError != null) ...[
-              const SizedBox(height: 12),
-              _ErrorBanner(message: _serverError!),
-            ],
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 50,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        widget.isEditing
-                            ? 'Simpan perubahan'
-                            : 'Simpan listing',
-                        style: AppTheme.body(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _plantController,
+                    maxLength: 100,
+                    textInputAction: TextInputAction.next,
+                    style: AppTheme.body(fontSize: 14, color: SeedColors.ink),
+                    decoration: _decoration(
+                      label: 'Nama tanaman (opsional)',
+                      hint: 'cth: Cabai Rawit',
+                    ).copyWith(counterText: ''),
+                  ),
+                  const SizedBox(height: 14),
+                  SeedDropdownField(
+                    label: 'Jenis transaksi',
+                    hint: 'Pilih jenis transaksi',
+                    value: _transactionType,
+                    options: SeedExchangeOptions.transactionTypes,
+                    enabled: !_isSubmitting,
+                    onChanged: (value) =>
+                        setState(() => _transactionType = value),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed:
-                  _isSubmitting ? null : () => Navigator.of(context).pop(),
-              child: const Text('Batal'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              _SectionCard(
+                title: 'Lokasi & kontak',
+                children: [
+                  Text(
+                    'Kota dipakai untuk filter di Jelajahi. Kontak pemilik '
+                    'dibagikan otomatis saat booking diterima.',
+                    style: AppTheme.body(
+                      fontSize: 12.5,
+                      color: SeedColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SeedDropdownField(
+                    label: 'Kota',
+                    hint: 'Pilih kota',
+                    value: _city,
+                    options: [
+                      for (final city in SeedExchangeOptions.cities)
+                        SeedExchangeOption(city, city),
+                    ],
+                    enabled: !_isSubmitting,
+                    onChanged: (value) => setState(() => _city = value),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _SectionCard(
+                title: 'Foto & catatan',
+                children: [
+                  _PhotoPicker(
+                    picked: _image,
+                    existingImage: widget.listing?.image,
+                    error: _imageError,
+                    enabled: !_isSubmitting,
+                    onGallery: () => _pick(ImageSource.gallery),
+                    onCamera: () => _pick(ImageSource.camera),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLength: 2000,
+                    maxLines: 5,
+                    minLines: 4,
+                    style: AppTheme.body(fontSize: 14, color: SeedColors.ink),
+                    decoration: _decoration(
+                      label: 'Deskripsi (opsional)',
+                      hint:
+                          'Ceritakan kondisi bibit/tanaman, jumlah, cara ambil/tukar...',
+                    ),
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.length > 2000) {
+                        return 'Deskripsi maksimal 2000 karakter.';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+              if (_serverError != null) ...[
+                const SizedBox(height: 12),
+                _ErrorBanner(message: _serverError!),
+              ],
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SeedColors.brandStrong,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          widget.isEditing
+                              ? 'Simpan perubahan'
+                              : 'Simpan listing',
+                          style: AppTheme.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: SeedColors.muted),
+                onPressed:
+                    _isSubmitting ? null : () => Navigator.of(context).pop(),
+                child: const Text('Batal'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -354,22 +365,22 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-      hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+      labelStyle: AppTheme.body(fontSize: 13, color: SeedColors.muted),
+      hintStyle: AppTheme.body(fontSize: 13, color: SeedColors.muted),
       filled: true,
-      fillColor: AppColors.surface200,
+      fillColor: SeedColors.cream,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: _border(),
       enabledBorder: _border(),
-      focusedBorder: _border(color: AppColors.brand500, width: 1.5),
-      errorBorder: _border(color: AppColors.danger),
-      focusedErrorBorder: _border(color: AppColors.danger, width: 1.5),
+      focusedBorder: _border(color: SeedColors.brandStrong, width: 1.5),
+      errorBorder: _border(color: SeedColors.late),
+      focusedErrorBorder: _border(color: SeedColors.late, width: 1.5),
     );
   }
 
   OutlineInputBorder _border({
-    Color color = AppColors.border,
-    double width = 1,
+    Color color = SeedColors.fieldLine,
+    double width = 1.5,
   }) {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -387,7 +398,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.card(),
+      decoration: SeedColors.formCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -396,7 +407,7 @@ class _Header extends StatelessWidget {
             style: AppTheme.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.brand600,
+              color: SeedColors.brandStrong,
             ),
           ),
           const SizedBox(height: 8),
@@ -407,7 +418,7 @@ class _Header extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: AppColors.brand300,
+                  color: SeedColors.brandSoft,
                   shape: BoxShape.circle,
                 ),
                 child: const ModuleIcon(EcoModule.seedExchange, size: 24),
@@ -416,7 +427,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: Text(
                   isEditing ? 'Ubah Listing' : 'Buat Listing',
-                  style: AppTheme.heading(fontSize: 24),
+                  style: AppTheme.heading(fontSize: 24, color: SeedColors.ink),
                 ),
               ),
             ],
@@ -426,12 +437,12 @@ class _Header extends StatelessWidget {
             isEditing
                 ? 'Segarkan foto dan detail listingmu, biar makin gampang ketemu tetangga.'
                 : 'Bagikan atau tukar bibit, stek, biji, dan tanamanmu.',
-            style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+            style: AppTheme.body(fontSize: 13, color: SeedColors.muted),
           ),
           const SizedBox(height: 6),
           Text(
             '* wajib diisi',
-            style: AppTheme.body(fontSize: 12, color: AppColors.inkMuted),
+            style: AppTheme.body(fontSize: 12, color: SeedColors.muted),
           ),
         ],
       ),
@@ -450,11 +461,14 @@ class _SectionCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.card(),
+      decoration: SeedColors.card(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTheme.heading(fontSize: 18)),
+          Text(
+            title,
+            style: AppTheme.heading(fontSize: 18, color: SeedColors.ink),
+          ),
           const SizedBox(height: 12),
           ...children,
         ],
@@ -500,19 +514,23 @@ class _PhotoPicker extends StatelessWidget {
                   : 'Pilih foto listing'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTheme.body(fontSize: 12, color: AppColors.inkMuted),
+          style: AppTheme.body(fontSize: 12, color: SeedColors.muted),
         ),
         const SizedBox(height: 4),
         Text(
           'JPG/PNG/WebP, maks 5 MB. Foto asli bibit/stekmu bikin listing '
           'lebih cepat dilirik.',
-          style: AppTheme.body(fontSize: 11.5, color: AppColors.inkMuted),
+          style: AppTheme.body(fontSize: 11.5, color: SeedColors.muted),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SeedColors.ink,
+                  side: const BorderSide(color: SeedColors.line, width: 1.5),
+                ),
                 onPressed: enabled ? onGallery : null,
                 icon: const Icon(Icons.photo_library_outlined, size: 18),
                 label: const Text('Galeri'),
@@ -521,6 +539,10 @@ class _PhotoPicker extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SeedColors.ink,
+                  side: const BorderSide(color: SeedColors.line, width: 1.5),
+                ),
                 onPressed: enabled ? onCamera : null,
                 icon: const Icon(Icons.photo_camera_outlined, size: 18),
                 label: const Text('Kamera'),
@@ -535,7 +557,7 @@ class _PhotoPicker extends StatelessWidget {
             style: AppTheme.body(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.danger,
+              color: SeedColors.late,
             ),
           ),
         ],
@@ -571,7 +593,7 @@ class _PhotoPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface300,
+      color: SeedColors.brandSoft,
       alignment: Alignment.center,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -580,7 +602,7 @@ class _PhotoPlaceholder extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Belum ada foto',
-            style: AppTheme.body(fontSize: 12, color: AppColors.inkMuted),
+            style: AppTheme.body(fontSize: 12, color: SeedColors.muted),
           ),
         ],
       ),
@@ -598,7 +620,7 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFBE4E2),
+        color: SeedColors.lateBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -607,7 +629,7 @@ class _ErrorBanner extends StatelessWidget {
           const Icon(
             Icons.error_outline,
             size: 18,
-            color: AppColors.danger,
+            color: SeedColors.late,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -616,7 +638,7 @@ class _ErrorBanner extends StatelessWidget {
               style: AppTheme.body(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.danger,
+                color: SeedColors.late,
               ),
             ),
           ),

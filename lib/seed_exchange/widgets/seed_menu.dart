@@ -89,7 +89,7 @@ class _SeedMenuState extends State<SeedMenu> {
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: SeedColors.line, width: 1.5),
+            side: const BorderSide(color: SeedColors.lineSoft, width: 1.5),
           ),
         ),
         minimumSize: WidgetStatePropertyAll(Size(widget.minWidth, 0)),
@@ -109,11 +109,8 @@ class _SeedMenuState extends State<SeedMenu> {
               overflow: TextOverflow.ellipsis,
               style: AppTheme.body(
                 fontSize: 13.5,
-                fontWeight:
-                    item.selected ? FontWeight.w800 : FontWeight.w600,
-                color: item.selected
-                    ? SeedColors.brandStrong
-                    : SeedColors.ink,
+                fontWeight: item.selected ? FontWeight.w800 : FontWeight.w600,
+                color: item.selected ? SeedColors.brandStrong : SeedColors.ink,
               ),
             ),
           ),
