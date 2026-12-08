@@ -74,6 +74,7 @@ flutter:
     - assets/my_ecopatch/
     - assets/garden_journal/
     - assets/seed_exchange/
+    - assets/plant_library/
 
   # Font web, dibundel supaya tampilan sama tanpa bergantung pada unduhan saat aplikasi dibuka
   fonts:

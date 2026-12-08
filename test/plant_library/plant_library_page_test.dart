@@ -111,6 +111,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Gagal memuat tanaman'), findsOneWidget);
+    await tester.ensureVisible(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
 

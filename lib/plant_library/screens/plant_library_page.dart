@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
@@ -16,9 +17,7 @@ import 'package:ecopatch_app/plant_library/widgets/plant_menu.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_state_view.dart';
 import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
-import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
-import 'package:ecopatch_app/widgets/module_icon.dart';
 
 /// Halaman utama Plant Library: katalog, pencarian, filter, rekomendasi,
 /// dan CRUD master data khusus admin (`is_staff`).
@@ -173,7 +172,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          _HeaderCard(
+          _PlantHero(
             isAdmin: isAdmin,
             onCreatePressed: () => _openCreate(controller),
           ),
@@ -381,8 +380,8 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
   }
 }
 
-class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({
+class _PlantHero extends StatelessWidget {
+  const _PlantHero({
     required this.isAdmin,
     required this.onCreatePressed,
   });
@@ -392,56 +391,217 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: AppTheme.card(),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.brand300,
-              shape: BoxShape.circle,
-            ),
-            child: const ModuleIcon(EcoModule.plantLibrary, size: 28),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: [0, 0.52, 1],
+            colors: [
+              Color(0xFFCDEED6),
+              Color(0xFFE3F5DC),
+              Color(0xFFF1F0D3),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Plant Library', style: AppTheme.heading(fontSize: 22)),
-                const SizedBox(height: 2),
-                Text(
-                  'Cari tanaman yang pas untuk ruang dan cahaya kebunmu.',
-                  style: AppTheme.body(
-                    fontSize: 12.5,
-                    color: AppColors.inkMuted,
-                  ),
-                ),
-              ],
+        ),
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: ExcludeSemantics(
+                child: CustomPaint(painter: _HeroDotsPainter()),
+              ),
             ),
-          ),
-          if (isAdmin) ...[
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: onCreatePressed,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+            Positioned(
+              right: -24,
+              top: -24,
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x66FFD67A),
                 ),
               ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tambah'),
+            ),
+            Positioned(
+              left: 10,
+              top: 78,
+              child: ExcludeSemantics(
+                child: SvgPicture.asset(
+                  'assets/plant_library/sprig.svg',
+                  width: 34,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              top: 78,
+              child: ExcludeSemantics(
+                child: Transform.flip(
+                  flipX: true,
+                  child: SvgPicture.asset(
+                    'assets/plant_library/sprig.svg',
+                    width: 34,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 94),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _EyebrowMark(),
+                      const SizedBox(width: 8),
+                      Text(
+                        'PLANT LIBRARY',
+                        style: AppTheme.body(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: PlantColors.brandStrong,
+                        ).copyWith(letterSpacing: 1.4),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'Plant '),
+                          TextSpan(
+                            text: 'Library',
+                            style: AppTheme.heading(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w800,
+                              color: PlantColors.ink,
+                            ).copyWith(
+                              decoration: TextDecoration.underline,
+                              decorationColor: const Color(0xFFFFBD6B),
+                              decorationThickness: 6,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: AppTheme.heading(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        color: PlantColors.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 280),
+                    child: Text(
+                      'Cari tanaman yang pas dengan cahaya dan ruangmu.',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.body(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: PlantColors.muted,
+                      ),
+                    ),
+                  ),
+                  if (isAdmin) ...[
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: onCreatePressed,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PlantColors.brandStrong,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Tambah'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -6,
+              child: ExcludeSemantics(
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/plant_library/petak.svg',
+                    width: 112,
+                  ),
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EyebrowMark extends StatelessWidget {
+  const _EyebrowMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 18,
+      height: 18,
+      child: Stack(
+        children: [
+          Positioned(left: 0, top: 0, child: _MarkSquare(Color(0xFF35C065))),
+          Positioned(left: 10, top: 0, child: _MarkSquare(Color(0xFF5CCF82))),
+          Positioned(left: 0, top: 10, child: _MarkSquare(Color(0xFF1F9142))),
+          Positioned(left: 10, top: 10, child: _MarkSquare(Color(0xFFFF9D2E))),
         ],
       ),
     );
   }
+}
+
+class _MarkSquare extends StatelessWidget {
+  const _MarkSquare(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(2.5),
+      ),
+    );
+  }
+}
+
+class _HeroDotsPainter extends CustomPainter {
+  const _HeroDotsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0x332FBF5C);
+    const spacing = 22.0;
+    for (double x = 0; x <= size.width; x += spacing) {
+      for (double y = 0; y <= size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), 1.4, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _TabSwitcher extends StatelessWidget {
