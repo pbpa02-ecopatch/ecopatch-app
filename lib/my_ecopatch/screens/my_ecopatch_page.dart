@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
+import 'package:ecopatch_app/my_ecopatch/models/patch_plant.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_detail_page.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
@@ -344,6 +345,25 @@ class _PatchCard extends StatelessWidget {
                   if (size != null) '${size % 1 == 0 ? size.toInt() : size} m²'
                 ].join(' · '),
                 style: AppTheme.body(color: AppColors.inkMuted),
+              ),
+            ],
+            if (patch.statusCounts.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 5,
+                runSpacing: 5,
+                children: [
+                  for (final status in PatchPlant.statuses.entries)
+                    if (patch.statusCounts[status.key] case final count?)
+                      Chip(
+                        label: Text('$count ${status.value.toLowerCase()}'),
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: AppTheme.body(
+                            fontSize: 11, color: PlantColors.brandStrong),
+                        backgroundColor: PlantColors.brandSoft,
+                        side: const BorderSide(color: PlantColors.lineSoft),
+                      ),
+                ],
               ),
             ],
             if (patch.goal.isNotEmpty) ...[

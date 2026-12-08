@@ -11,6 +11,7 @@ class EcoPatch {
     this.plantCount = 0,
     this.growingCount = 0,
     this.stage = 'bare',
+    this.statusCounts = const {},
   });
 
   final int id;
@@ -23,8 +24,10 @@ class EcoPatch {
   final int plantCount;
   final int growingCount;
   final String stage;
+  final Map<String, int> statusCounts;
 
   factory EcoPatch.fromJson(Map<String, dynamic> json) {
+    final counts = json['status_counts'];
     return EcoPatch(
       id: json['id'] as int,
       name: json['name'] as String,
@@ -34,6 +37,12 @@ class EcoPatch {
       goal: json['goal'] as String? ?? '',
       plantCount: json['plant_count'] as int? ?? 0,
       growingCount: json['growing_count'] as int? ?? 0,
+      statusCounts: {
+        if (counts is Map<String, dynamic>)
+          for (final entry in counts.entries)
+            if (entry.value case final int count when count > 0)
+              entry.key: count,
+      },
       stage: json['stage'] as String? ?? 'bare',
       sizeM2: double.tryParse('${json['size_m2'] ?? ''}'),
     );
