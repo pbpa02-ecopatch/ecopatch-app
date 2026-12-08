@@ -105,13 +105,7 @@
 </g>
 
 <!-- water from the rose -->
-<g fill="#8cc9ee">
-    <ellipse class="ps-drop ps-drop--1" cx="470" cy="296" rx="4" ry="6.5"/>
-    <ellipse class="ps-drop ps-drop--2" cx="480" cy="290" rx="3.4" ry="5.6"/>
-    <ellipse class="ps-drop ps-drop--3" cx="462" cy="302" rx="3.6" ry="6"/>
-    <ellipse class="ps-drop ps-drop--4" cx="486" cy="300" rx="3" ry="5"/>
-    <ellipse class="ps-drop ps-drop--5" cx="474" cy="306" rx="3.4" ry="5.6"/>
-</g>
+
 
 <!-- the seedling that is being watered -->
 <g class="ps-sprout">

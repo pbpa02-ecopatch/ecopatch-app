@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -5,7 +7,9 @@ import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
-class EcoPatchHero extends StatelessWidget {
+class EcoPatchHero extends StatefulWidget {
+  static bool animateAmbient = true;
+
   const EcoPatchHero(
       {super.key, required this.patches, required this.onCreate});
 
@@ -13,8 +17,37 @@ class EcoPatchHero extends StatelessWidget {
   final VoidCallback onCreate;
 
   @override
+  State<EcoPatchHero> createState() => _EcoPatchHeroState();
+}
+
+class _EcoPatchHeroState extends State<EcoPatchHero>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = EcoPatchHero.animateAmbient &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (enabled && !_motion.isAnimating) {
+      _motion.repeat();
+    } else if (!enabled && _motion.isAnimating) {
+      _motion.reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final gardens = patches;
+    final gardens = widget.patches;
     final growing = gardens?.fold(0, (sum, patch) => sum + patch.growingCount);
     final plants = gardens?.fold(0, (sum, patch) => sum + patch.plantCount);
     final shown = gardens?.take(5).toList().reversed ?? const <EcoPatch>[];
@@ -50,7 +83,7 @@ class EcoPatchHero extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: onCreate,
+          onPressed: widget.onCreate,
           icon: const Icon(Icons.add),
           label: const Text('Tambah kebun'),
         ),
@@ -93,11 +126,38 @@ class EcoPatchHero extends StatelessWidget {
                   ],
                 )),
                 SizedBox(
-                    width: 110,
-                    child: SvgPicture.asset(
-                      'assets/my_ecopatch/petak-siram.svg',
-                      alignment: Alignment.bottomCenter,
-                    )),
+                  width: 110,
+                  child: AspectRatio(
+                    aspectRatio: 540 / 430,
+                    child: AnimatedBuilder(
+                      animation: _motion,
+                      child: SvgPicture.asset(
+                          'assets/my_ecopatch/petak-siram.svg'),
+                      builder: (context, petak) {
+                        final phase = _motion.value;
+                        return Transform.translate(
+                          offset: Offset(0, -3 * math.sin(phase * 6 * math.pi)),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              petak!,
+                              RepaintBoundary(
+                                child: Transform.translate(
+                                  offset: Offset(0, (phase * 6 % 1) * 9),
+                                  child: Opacity(
+                                    opacity: 1 - phase * 6 % 1,
+                                    child: SvgPicture.asset(
+                                        'assets/my_ecopatch/petak-tetes.svg'),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -110,10 +170,46 @@ class EcoPatchHero extends StatelessWidget {
       decoration: AppTheme.card(color: AppColors.surface100),
       child: Stack(
         children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.surface100, AppColors.brand300],
+                ),
+              ),
+            ),
+          ),
           Positioned.fill(
             child: ExcludeSemantics(
-              child: SvgPicture.asset('assets/my_ecopatch/garden-scene.svg',
-                  fit: BoxFit.cover, alignment: Alignment.bottomCenter),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final width =
+                      math.min(constraints.maxWidth, constraints.maxHeight * 2);
+                  return SizedBox(
+                    width: width,
+                    height: width / 2,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        SvgPicture.asset('assets/my_ecopatch/garden-scene.svg'),
+                        AnimatedBuilder(
+                          animation: _motion,
+                          child: SvgPicture.asset(
+                              'assets/my_ecopatch/garden-clouds.svg'),
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(
+                                10 * math.sin(_motion.value * 2 * math.pi), 0),
+                            child: child,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ),
             ),
           ),
           Padding(
