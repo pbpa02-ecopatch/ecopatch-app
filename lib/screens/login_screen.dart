@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/core/config.dart';
 import 'package:ecopatch_app/screens/register_screen.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Layar masuk. Menutup dirinya (`pop(true)`) setelah berhasil masuk.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.openResetPage});
+
+  final Future<bool> Function(Uri)? openResetPage;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -42,6 +46,21 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       setState(() => _error = result);
     }
+  }
+
+  Future<void> _openPasswordReset() async {
+    final uri = Uri.parse('$ecoPatchWebUrl/lupa-password/');
+    try {
+      final opened = await (widget.openResetPage?.call(uri) ??
+          launchUrl(uri, mode: LaunchMode.externalApplication));
+      if (opened) return;
+    } catch (_) {
+      // Tampilkan pesan jika browser tidak tersedia.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Halaman lupa password belum bisa dibuka.')),
+    );
   }
 
   void _openRegister() {
@@ -99,13 +118,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: InputDecoration(
                   labelText: 'Password',
                   suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    tooltip: _obscure
+                        ? 'Tampilkan password'
+                        : 'Sembunyikan password',
+                    icon: Icon(_obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
-                validator: (value) =>
-                    (value == null || value.isEmpty) ? 'Password wajib diisi.' : null,
+                validator: (value) => (value == null || value.isEmpty)
+                    ? 'Password wajib diisi.'
+                    : null,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: busy ? null : _openPasswordReset,
+                  child: const Text('Lupa password?'),
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
