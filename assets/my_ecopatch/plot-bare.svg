@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 92" focusable="false">
+    <ellipse cx="50" cy="87" rx="47" ry="5" fill="#22301f" opacity="0.13"/>
+
+        <path d="M8 50L18 40H82L92 50Z" fill="#5b3a24"/>
+        <path d="M18 40H82L84 43H16Z" fill="#47301e"/>
+        <g class="mep-plot-plant">
+
+            <path d="M50 45V30" stroke="#a96c3c" stroke-width="3" stroke-linecap="round"/>
+            <rect x="39" y="18" width="22" height="13" rx="3" fill="#f8e7bd" stroke="#b57945" stroke-width="1.6"/>
+            <path d="M44 23h12M44 27h8" stroke="#b57945" stroke-width="1.5" stroke-linecap="round"/>
+
+        </g>
+
+
+        <rect x="6" y="48" width="88" height="37" rx="7" fill="#d29a5f"/>
+        <rect x="6" y="48" width="88" height="10" rx="5" fill="#e6b57c"/>
+        <path d="M9 66H91M9 76H91" stroke="#b57945" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="14" cy="53.5" r="1.7" fill="#a96c3c"/><circle cx="86" cy="53.5" r="1.7" fill="#a96c3c"/>
+
+</svg>

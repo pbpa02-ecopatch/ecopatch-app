@@ -21,7 +21,7 @@ void main() {
       client: MockClient((_) async {
         if (++calls == 1) return http.Response('{}', 503);
         return http.Response(
-          '[{"id":1,"name":"Kebun Balkon","space_type":"balcony","city":"Depok","size_m2":2}]',
+          '[{"id":1,"name":"Kebun Balkon","space_type":"balcony","city":"Depok","size_m2":2,"plant_count":5,"growing_count":3,"stage":"grow"}]',
           200,
         );
       }),
@@ -34,8 +34,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Daftar kebun belum bisa dimuat.'), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('Coba lagi'), 150,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
+    expect(find.text('3 sedang tumbuh'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Kebun Balkon'), 150,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Kebun Balkon'), findsOneWidget);
     expect(find.text('Balkon · Depok · 2 m²'), findsOneWidget);
     expect(tester.takeException(), isNull);

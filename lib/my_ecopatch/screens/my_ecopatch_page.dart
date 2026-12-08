@@ -11,7 +11,7 @@ import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/locked_page.dart';
-import 'package:ecopatch_app/widgets/module_icon.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_hero.dart';
 
 class MyEcoPatchPage extends StatelessWidget {
   const MyEcoPatchPage({super.key, this.service});
@@ -99,29 +99,9 @@ class _PatchListState extends State<_PatchList> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
             children: [
-              Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 24,
-                    backgroundColor: AppColors.brand300,
-                    child: ModuleIcon(EcoModule.myEcoPatch, size: 26),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text('My EcoPatch',
-                        style: AppTheme.heading(fontSize: 24)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: _create,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Tambah kebun'),
-                ),
-              ),
+              EcoPatchHero(
+                  patches: snapshot.hasError ? null : snapshot.data,
+                  onCreate: _create),
               const SizedBox(height: 16),
               if (snapshot.connectionState != ConnectionState.done &&
                   patches.isEmpty)

@@ -71,6 +71,7 @@ flutter:
     - assets/icons/on_brand/
     - assets/images/
     - assets/smart_care/
+    - assets/my_ecopatch/
 
   # Font web, dibundel supaya tampilan sama tanpa bergantung pada unduhan saat aplikasi dibuka
   fonts:
