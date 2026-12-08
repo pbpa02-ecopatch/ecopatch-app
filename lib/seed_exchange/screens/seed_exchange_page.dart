@@ -651,15 +651,18 @@ class _TabButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Dikecilkan bila sempit, supaya "Booking Saya" tidak terpotong.
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.body(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTheme.body(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: foreground,
+                    ),
                   ),
                 ),
               ),

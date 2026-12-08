@@ -7,7 +7,7 @@ import 'package:ecopatch_app/widgets/module_icon.dart';
 
 /// Isi halaman satu modul.
 ///
-/// Untuk sementara halaman ini menjelaskan modulnya dan endpoint yang dipakai,
+/// Untuk sementara halaman ini hanya menjelaskan modulnya,
 /// mengikuti gaya kartu web: putih, bergaris `--border`, sudut 28 px.
 class ModulePage extends StatelessWidget {
   const ModulePage({super.key, required this.module});
@@ -73,50 +73,13 @@ class ModulePage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: AppTheme.card(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ENDPOINT DJANGO REST FRAMEWORK',
-                style: AppTheme.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkMuted,
-                ).copyWith(letterSpacing: 0.6),
-              ),
-              const SizedBox(height: 12),
-              ...module.endpoints.map(
-                (ep) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.api,
-                        size: 16,
-                        color: AppColors.brand600,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          ep,
-                          style: AppTheme.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Endpoint di atas siap dihubungkan dengan aplikasi mobile melalui Django REST Framework.',
-                style: AppTheme.body(fontSize: 12.5, color: AppColors.inkMuted),
-              ),
-            ],
+          child: Text(
+            'Segera hadir di aplikasi.',
+            textAlign: TextAlign.center,
+            style: AppTheme.body(
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkMuted,
+            ),
           ),
         ),
       ],

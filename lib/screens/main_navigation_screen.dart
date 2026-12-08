@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:ecopatch_app/core/auth_provider.dart';
+import 'package:ecopatch_app/widgets/locked_page.dart';
 
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
@@ -24,6 +28,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   late int _currentIndex;
 
+  /// Modul yang isinya data pribadi.
+  static const Set<EcoModule> _private = {
+    EcoModule.myEcoPatch,
+    EcoModule.smartCare,
+    EcoModule.gardenJournal,
+  };
+
   final List<Widget> _pages = const [
     PlantLibraryPage(),
     MyEcoPatchPage(),
@@ -40,6 +51,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final guest = context.watch<AuthProvider?>()?.status == AuthStatus.guest;
+
     return Scaffold(
       backgroundColor: AppColors.surface100,
       body: SafeArea(
@@ -60,7 +73,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             Expanded(
               child: IndexedStack(
                 index: _currentIndex,
-                children: _pages,
+                children: [
+                  for (var i = 0; i < _pages.length; i++)
+                    guest && _private.contains(_modules[i])
+                        ? LockedPage(module: _modules[i])
+                        : _pages[i],
+                ],
               ),
             ),
           ],
@@ -69,7 +87,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.surface200,

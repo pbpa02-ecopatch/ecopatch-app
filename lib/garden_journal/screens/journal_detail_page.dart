@@ -220,12 +220,16 @@ class JournalDetailPage extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: AppColors.brand600),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppTheme.body(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
             ),
           ),
         ],
