@@ -202,6 +202,7 @@ class BookCoverTile extends StatelessWidget {
           // Label dan metadata di bawah buku
           Text(
             book.plantName,
+            textAlign: TextAlign.center,
             style: AppTheme.heading(
               fontSize: 13.5,
               color: AppColors.ink,
@@ -212,6 +213,7 @@ class BookCoverTile extends StatelessWidget {
           if (book.ecopatchName.isNotEmpty)
             Text(
               book.ecopatchName,
+              textAlign: TextAlign.center,
               style: AppTheme.body(
                 fontSize: 11,
                 color: AppColors.inkMuted,
@@ -222,6 +224,7 @@ class BookCoverTile extends StatelessWidget {
           if (book.latestDate != null)
             Text(
               'Terakhir: ${book.latestDate}',
+              textAlign: TextAlign.center,
               style: AppTheme.body(
                 fontSize: 10.5,
                 color: AppColors.inkMuted,

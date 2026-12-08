@@ -12,8 +12,9 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 /// Warna teks utama di atas adegan, disamakan dengan Smart Care (`--care-fg`).
 const Color _fg = Color(0xFF17301F);
 
-/// Hero banner bergaya ilustrasi kebun + meja kayu (matching web `list.html`).
-class JournalHeroBanner extends StatelessWidget {
+/// Hero banner bergaya ilustrasi kebun + meja kayu (matching web `list.html`),
+/// lengkap dengan animasi matahari, awan, burung, kupu-kupu, dan maskot Petak.
+class JournalHeroBanner extends StatefulWidget {
   const JournalHeroBanner({
     super.key,
     required this.provider,
@@ -26,9 +27,32 @@ class JournalHeroBanner extends StatelessWidget {
   final VoidCallback? onOpenMyEcoPatch;
 
   @override
+  State<JournalHeroBanner> createState() => _JournalHeroBannerState();
+}
+
+class _JournalHeroBannerState extends State<JournalHeroBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final canWrite = provider.canWriteJournal;
-    final hasEntries = provider.totalEntries > 0;
+    final canWrite = widget.provider.canWriteJournal;
+    final hasEntries = widget.provider.totalEntries > 0;
 
     final String badgeText;
     final String bubbleText;
@@ -41,7 +65,7 @@ class JournalHeroBanner extends StatelessWidget {
           'Tambahkan tanamanmu dulu di My EcoPatch, nanti bukunya otomatis aku buatkan di sini.';
       pillBg = const Color(0xFFE2F4E5);
       pillFg = const Color(0xFF167A38);
-    } else if (!hasEntries && provider.hasPlannedPlants) {
+    } else if (!hasEntries && widget.provider.hasPlannedPlants) {
       badgeText = 'Tips Integrasi';
       bubbleText =
           'Buku tanamanmu sudah siap dicatat! Nanti kalau bibitnya sudah ditanam di pot/tanah, ubah status ke Planted di My EcoPatch ya, supaya Smart Care bisa bantu ingetin jadwal siram!';
@@ -83,11 +107,17 @@ class JournalHeroBanner extends StatelessWidget {
           final isWide = constraints.maxWidth >= 680;
           return Stack(
             children: [
-              // Lapisan latar belakang ilustrasi (matahari, awan, bukit, pagar, meja & buku)
+              // Lapisan latar belakang ilustrasi (matahari, awan, kupu-kupu, bukit, pagar, meja & buku)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _JournalHeroScenePainter(isWide: isWide),
+                  child: AnimatedBuilder(
+                    animation: _animController,
+                    builder: (context, _) => CustomPaint(
+                      painter: _JournalHeroScenePainter(
+                        isWide: isWide,
+                        progress: _animController.value,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -180,23 +210,25 @@ class JournalHeroBanner extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         JournalStatsPills(
-          totalBooks: provider.totalBooks,
-          totalEntries: provider.totalEntries,
-          daysWritten: provider.daysWrittenCount,
+          totalBooks: widget.provider.totalBooks,
+          totalEntries: widget.provider.totalEntries,
+          daysWritten: widget.provider.daysWrittenCount,
         ),
         const SizedBox(height: 12),
-        JournalWeekCalendar(days: provider.last7Days),
+        JournalWeekCalendar(days: widget.provider.last7Days),
         const SizedBox(height: 14),
         SizedBox(
           width: isWide ? null : double.infinity,
           child: FilledButton.icon(
             icon: const Icon(Icons.add, size: 20),
             label: Text(
-              provider.canWriteJournal
+              widget.provider.canWriteJournal
                   ? 'Tulis Jurnal Baru'
                   : 'Tambah Tanaman di My EcoPatch',
             ),
-            onPressed: provider.canWriteJournal ? onCreateTap : onOpenMyEcoPatch,
+            onPressed: widget.provider.canWriteJournal
+                ? widget.onCreateTap
+                : widget.onOpenMyEcoPatch,
           ),
         ),
       ],
@@ -271,14 +303,25 @@ class JournalHeroBanner extends StatelessWidget {
             painter: _BubbleTailPainter(),
           ),
         ),
-        // Maskot Petak Mencatat berdiri di atas meja kayu
+        // Maskot Petak Mencatat berdiri di atas meja kayu (melayang lembut)
         Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: SvgPicture.asset(
-            'assets/garden_journal/petak_mencatat.svg',
-            height: mascotHeight,
-            fit: BoxFit.contain,
-            semanticsLabel: 'Petak sedang mencatat jurnal kebun',
+          child: AnimatedBuilder(
+            animation: _animController,
+            builder: (context, child) {
+              final dy =
+                  -3.5 * math.sin(_animController.value * math.pi * 2 * 3);
+              return Transform.translate(
+                offset: Offset(0, dy),
+                child: child,
+              );
+            },
+            child: SvgPicture.asset(
+              'assets/garden_journal/petak_mencatat.svg',
+              height: mascotHeight,
+              fit: BoxFit.contain,
+              semanticsLabel: 'Petak sedang mencatat jurnal kebun',
+            ),
           ),
         ),
       ],
@@ -303,9 +346,13 @@ class _BubbleTailPainter extends CustomPainter {
 }
 
 class _JournalHeroScenePainter extends CustomPainter {
-  const _JournalHeroScenePainter({required this.isWide});
+  const _JournalHeroScenePainter({
+    required this.isWide,
+    required this.progress,
+  });
 
   final bool isWide;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,12 +360,14 @@ class _JournalHeroScenePainter extends CustomPainter {
     final h = size.height;
     const deskHeight = 24.0;
     final deskTop = h - deskHeight;
+    final t = progress * math.pi * 2;
 
-    // 1. Matahari pagi & sinar lembut di kanan
+    // 1. Matahari pagi & sinar lembut berputar di kanan
     final sunCenter = Offset(
       isWide ? w * 0.77 : w * 0.72,
-      math.max(54, deskTop - 92),
+      math.max(54, deskTop - 92) + math.sin(t * 2) * 3.0,
     );
+    final sunPulse = 1.0 + 0.06 * math.sin(t * 2);
     final sunGlow = Paint()
       ..shader = RadialGradient(
         colors: [
@@ -328,16 +377,16 @@ class _JournalHeroScenePainter extends CustomPainter {
           const Color(0x00FEBA54),
         ],
         stops: const [0.0, 0.34, 0.68, 1.0],
-      ).createShader(Rect.fromCircle(center: sunCenter, radius: 74));
-    canvas.drawCircle(sunCenter, 74, sunGlow);
+      ).createShader(Rect.fromCircle(center: sunCenter, radius: 74 * sunPulse));
+    canvas.drawCircle(sunCenter, 74 * sunPulse, sunGlow);
 
-    // Sinar matahari halus
+    // Sinar matahari halus berputar pelan
     final rayPaint = Paint()
       ..color = const Color(0xFFFFE9A6).withValues(alpha: 0.35)
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 12; i++) {
-      final angle = (i * math.pi * 2) / 12;
+      final angle = ((i * math.pi * 2) / 12) + t * 0.5;
       final p1 = sunCenter + Offset(math.cos(angle) * 34, math.sin(angle) * 34);
       final p2 = sunCenter + Offset(math.cos(angle) * 56, math.sin(angle) * 56);
       canvas.drawLine(p1, p2, rayPaint);
@@ -349,18 +398,38 @@ class _JournalHeroScenePainter extends CustomPainter {
       ).createShader(Rect.fromCircle(center: sunCenter, radius: 28));
     canvas.drawCircle(sunCenter, 28, sunCore);
 
-    // 2. Awan lembut
-    _drawCloud(canvas, Offset(w * 0.82, 34), 1.0, const Color(0xEBFDEBC9));
-    _drawCloud(canvas, Offset(w * 0.42, 52), 0.78, const Color(0xD9FFD8A8));
+    // 2. Awan lembut bergeser pelan
+    _drawCloud(
+      canvas,
+      Offset(w * 0.82 + math.sin(t) * 14, 34),
+      1.0,
+      const Color(0xEBFDEBC9),
+    );
+    _drawCloud(
+      canvas,
+      Offset(w * 0.42 + math.cos(t) * 10, 52),
+      0.78,
+      const Color(0xD9FFD8A8),
+    );
 
-    // 3. Burung kecil di langit
+    // 3. Burung kecil terbang di langit
     final birdPaint = Paint()
       ..color = const Color(0xFF6B8F77)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round;
-    _drawBird(canvas, Offset(w * 0.34, 52), 9, birdPaint);
-    _drawBird(canvas, Offset(w * 0.38, 44), 6.5, birdPaint);
+    _drawBird(
+      canvas,
+      Offset(w * 0.34 + math.sin(t * 2) * 8, 52 + math.cos(t * 4) * 2.5),
+      9,
+      birdPaint,
+    );
+    _drawBird(
+      canvas,
+      Offset(w * 0.38 + math.sin(t * 2) * 8, 44 + math.cos(t * 4 + 0.6) * 2.5),
+      6.5,
+      birdPaint,
+    );
 
     // 4. Bukit belakang (#9AD5B5)
     final backHill = Path()
@@ -476,6 +545,33 @@ class _JournalHeroScenePainter extends CustomPainter {
     // 8. Properti meja: tumpukan buku, pot kecil, mug pensil & bingkai foto
     final propsX = isWide ? w * 0.48 : 14.0;
     _drawDeskProps(canvas, Offset(propsX, deskTop));
+
+    // 9. Kupu-kupu terbang di sekitar kebun
+    final flap1 = 0.42 + 0.58 * math.sin(t * 14).abs();
+    _drawButterfly(
+      canvas,
+      Offset(
+        w * (isWide ? 0.56 : 0.46) + math.sin(t * 2) * 20,
+        deskTop - 68 + math.cos(t * 3) * 12,
+      ),
+      wingColor: const Color(0xFFFF9D2E),
+      accentColor: const Color(0xFFFFE0A3),
+      wingScale: flap1,
+      scale: 1.0,
+    );
+
+    final flap2 = 0.42 + 0.58 * math.cos(t * 16).abs();
+    _drawButterfly(
+      canvas,
+      Offset(
+        w * (isWide ? 0.91 : 0.86) + math.cos(t * 2) * 14,
+        deskTop - 86 + math.sin(t * 3 + 1.0) * 10,
+      ),
+      wingColor: const Color(0xFFFF7AA2),
+      accentColor: const Color(0xFFFFD56B),
+      wingScale: flap2,
+      scale: 0.82,
+    );
   }
 
   void _drawCloud(Canvas canvas, Offset center, double s, Color color) {
@@ -663,7 +759,62 @@ class _JournalHeroScenePainter extends CustomPainter {
     );
   }
 
+  void _drawButterfly(
+    Canvas canvas,
+    Offset center, {
+    required Color wingColor,
+    required Color accentColor,
+    required double wingScale,
+    required double scale,
+  }) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(scale);
+
+    final wingPaint = Paint()..color = wingColor;
+    final accentPaint = Paint()..color = accentColor;
+    final bodyPaint = Paint()
+      ..color = const Color(0xFF22301F)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    // Sayap kiri & kanan mengepak sesuai wingScale
+    for (final dir in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.scale(dir * wingScale, 1.0);
+      final upperWing = Path()
+        ..moveTo(0, 0)
+        ..cubicTo(5, -9, 13, -7, 11, 0)
+        ..cubicTo(10, 3, 4, 3, 0, 1)
+        ..close();
+      canvas.drawPath(upperWing, wingPaint);
+
+      final lowerWing = Path()
+        ..moveTo(0, 1)
+        ..cubicTo(4, 2, 9, 5, 7, 9)
+        ..cubicTo(4, 10, 1, 6, 0, 2)
+        ..close();
+      canvas.drawPath(lowerWing, wingPaint);
+      canvas.drawCircle(const Offset(6.5, -2.5), 1.8, accentPaint);
+      canvas.restore();
+    }
+
+    // Badan & antena
+    canvas.drawLine(const Offset(0, -3), const Offset(0, 5), bodyPaint);
+    canvas.drawLine(
+      const Offset(0, -3),
+      const Offset(-2.5, -6),
+      bodyPaint..strokeWidth = 1.0,
+    );
+    canvas.drawLine(
+      const Offset(0, -3),
+      const Offset(2.5, -6),
+      bodyPaint..strokeWidth = 1.0,
+    );
+    canvas.restore();
+  }
+
   @override
   bool shouldRepaint(covariant _JournalHeroScenePainter oldDelegate) =>
-      oldDelegate.isWide != isWide;
+      oldDelegate.isWide != isWide || oldDelegate.progress != progress;
 }
