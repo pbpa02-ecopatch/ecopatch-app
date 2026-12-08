@@ -6,6 +6,7 @@ import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_image.dart';
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange_options.dart';
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_dropdown_field.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -117,8 +118,11 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     final formValid = _formKey.currentState?.validate() ?? false;
     final picked = _image;
     final validPicked = picked != null && picked.error == null;
-    final hasImage =
-        validPicked || (widget.isEditing && widget.listing!.image != null);
+    // Foto baru yang tidak valid harus memblokir pengiriman, walau listing lama
+    // sudah punya foto. Tanpa `picked == null`, byte foto invalid tetap ikut
+    // terkirim dan server menolaknya dengan 400.
+    final hasImage = validPicked ||
+        (picked == null && widget.isEditing && widget.listing!.image != null);
 
     setState(() {
       if (picked != null && picked.error != null) {
@@ -213,7 +217,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
                   },
                 ),
                 const SizedBox(height: 14),
-                _DropdownField(
+                SeedDropdownField(
                   label: 'Jenis item',
                   hint: 'Pilih jenis item',
                   value: _itemType,
@@ -233,7 +237,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
                   ).copyWith(counterText: ''),
                 ),
                 const SizedBox(height: 14),
-                _DropdownField(
+                SeedDropdownField(
                   label: 'Jenis transaksi',
                   hint: 'Pilih jenis transaksi',
                   value: _transactionType,
@@ -257,7 +261,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _DropdownField(
+                SeedDropdownField(
                   label: 'Kota',
                   hint: 'Pilih kota',
                   value: _city,
@@ -455,76 +459,6 @@ class _SectionCard extends StatelessWidget {
           ...children,
         ],
       ),
-    );
-  }
-}
-
-class _DropdownField extends StatelessWidget {
-  const _DropdownField({
-    required this.label,
-    required this.hint,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    this.enabled = true,
-  });
-
-  final String label;
-  final String hint;
-  final String? value;
-  final List<SeedExchangeOption> options;
-  final ValueChanged<String?> onChanged;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColors.border),
-    );
-
-    return DropdownButtonFormField<String>(
-      initialValue: value,
-      isExpanded: true,
-      style: AppTheme.body(fontSize: 14),
-      icon: const Icon(
-        Icons.keyboard_arrow_down,
-        color: AppColors.inkMuted,
-        size: 20,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        labelStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-        hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-        filled: true,
-        fillColor: AppColors.surface200,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.brand500, width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.danger),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-        ),
-      ),
-      items: [
-        for (final option in options)
-          DropdownMenuItem(value: option.value, child: Text(option.label)),
-      ],
-      onChanged: enabled ? onChanged : null,
-      validator: (selected) =>
-          selected == null ? 'Pilih ${label.toLowerCase()}.' : null,
     );
   }
 }

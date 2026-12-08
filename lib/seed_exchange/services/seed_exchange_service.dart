@@ -34,6 +34,14 @@ class SeedExchangeService {
     _bookedListings.remove(id);
   }
 
+  /// Kosongkan semua snapshot booking, misalnya saat akun berganti atau logout.
+  ///
+  /// Snapshot hanya berlaku untuk sesi akun yang sedang aktif, jadi jangan
+  /// dibawa ke akun berikutnya di perangkat yang sama.
+  void clearBookings() {
+    _bookedListings.clear();
+  }
+
   /// Token pemilik akun. Null berarti hanya bisa membaca listing publik.
   String? get token => _client.token;
   set token(String? value) => _client.token = value;

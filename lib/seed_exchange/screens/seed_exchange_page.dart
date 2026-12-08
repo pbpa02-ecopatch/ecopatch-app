@@ -12,6 +12,8 @@ import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart'
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_card.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_hero.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_menu.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -73,7 +75,10 @@ class _AuthReloadState extends State<_AuthReload> {
     // Setelah frame ini selesai, supaya notifyListeners tidak terjadi saat build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<SeedExchangeController>().load(refresh: true);
+      final controller = context.read<SeedExchangeController>();
+      // Booking hanya milik sesi akun aktif; jangan dibawa ke akun berikutnya.
+      controller.service.clearBookings();
+      controller.load(refresh: true);
     });
   }
 
@@ -182,32 +187,6 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     await controller.setTab(SeedExchangeTab.mine, force: true);
   }
 
-  Future<void> _pickOption({
-    required String title,
-    required String allLabel,
-    required List<SeedExchangeOption> options,
-    required String? selected,
-    required ValueChanged<String?> onChanged,
-  }) async {
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface200,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) => _OptionSheet(
-        title: title,
-        allLabel: allLabel,
-        options: options,
-        selected: selected,
-      ),
-    );
-
-    if (result == null) return;
-    onChanged(result.isEmpty ? null : result);
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<SeedExchangeController>();
@@ -221,10 +200,16 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+            padding: const EdgeInsets.only(bottom: 96),
             children: [
-              const _Header(),
-              const SizedBox(height: 14),
+              SeedExchangeHero(
+                onCreate: () => _openCreate(controller),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               _SearchField(
                 controller: _searchController,
                 onChanged: _onSearchChanged,
@@ -246,24 +231,37 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                                     filter.itemType!,
                                   ),
                             active: filter.itemType != null,
-                            onTap: () => _pickOption(
-                              title: 'Jenis listing',
-                              allLabel: 'Semua jenis',
-                              options: SeedExchangeOptions.itemTypes,
-                              selected: filter.itemType,
-                              onChanged: controller.setItemType,
-                            ),
+                            items: [
+                              SeedMenuItem(
+                                label: 'Semua jenis',
+                                selected: filter.itemType == null,
+                              ),
+                              for (final option
+                                  in SeedExchangeOptions.itemTypes)
+                                SeedMenuItem(
+                                  label: option.label,
+                                  value: option.value,
+                                  selected: filter.itemType == option.value,
+                                ),
+                            ],
+                            onSelected: controller.setItemType,
                           ),
                           _FilterButton(
                             label: filter.city ?? 'Semua kota',
                             active: filter.city != null,
-                            onTap: () => _pickOption(
-                              title: 'Kota',
-                              allLabel: 'Semua kota',
-                              options: _cityOptions,
-                              selected: filter.city,
-                              onChanged: controller.setCity,
-                            ),
+                            items: [
+                              SeedMenuItem(
+                                label: 'Semua kota',
+                                selected: filter.city == null,
+                              ),
+                              for (final option in _cityOptions)
+                                SeedMenuItem(
+                                  label: option.label,
+                                  value: option.value,
+                                  selected: filter.city == option.value,
+                                ),
+                            ],
+                            onSelected: controller.setCity,
                           ),
                           _FilterButton(
                             label: filter.transactionType == null
@@ -273,13 +271,21 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                                     filter.transactionType!,
                                   ),
                             active: filter.transactionType != null,
-                            onTap: () => _pickOption(
-                              title: 'Jenis transaksi',
-                              allLabel: 'Semua transaksi',
-                              options: SeedExchangeOptions.transactionTypes,
-                              selected: filter.transactionType,
-                              onChanged: controller.setTransactionType,
-                            ),
+                            items: [
+                              SeedMenuItem(
+                                label: 'Semua transaksi',
+                                selected: filter.transactionType == null,
+                              ),
+                              for (final option
+                                  in SeedExchangeOptions.transactionTypes)
+                                SeedMenuItem(
+                                  label: option.label,
+                                  value: option.value,
+                                  selected: filter.transactionType ==
+                                      option.value,
+                                ),
+                            ],
+                            onSelected: controller.setTransactionType,
                           ),
                           _FilterButton(
                             label: filter.status == null
@@ -289,13 +295,20 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                                     filter.status!,
                                   ),
                             active: filter.status != null,
-                            onTap: () => _pickOption(
-                              title: 'Status listing',
-                              allLabel: 'Semua status',
-                              options: SeedExchangeOptions.statuses,
-                              selected: filter.status,
-                              onChanged: controller.setStatus,
-                            ),
+                            items: [
+                              SeedMenuItem(
+                                label: 'Semua status',
+                                selected: filter.status == null,
+                              ),
+                              for (final option
+                                  in SeedExchangeOptions.statuses)
+                                SeedMenuItem(
+                                  label: option.label,
+                                  value: option.value,
+                                  selected: filter.status == option.value,
+                                ),
+                            ],
+                            onSelected: controller.setStatus,
                           ),
                         ],
                       ),
@@ -386,6 +399,9 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                     ),
                   ),
               ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -399,49 +415,6 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             backgroundColor: AppColors.brand600,
             foregroundColor: Colors.white,
             child: const Icon(Icons.add, size: 28),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    const module = EcoModule.seedExchange;
-
-    return Row(
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.brand300,
-            shape: BoxShape.circle,
-          ),
-          child: const ModuleIcon(module, size: 28),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                module.label,
-                style: AppTheme.heading(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                module.heading,
-                style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-              ),
-            ],
           ),
         ),
       ],
@@ -512,12 +485,14 @@ class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.label,
     required this.active,
-    required this.onTap,
+    required this.items,
+    required this.onSelected,
   });
 
   final String label;
   final bool active;
-  final VoidCallback onTap;
+  final List<SeedMenuItem> items;
+  final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -525,43 +500,53 @@ class _FilterButton extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: active ? AppColors.brand300 : AppColors.surface200,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: active ? AppColors.brand500 : AppColors.border,
+      child: SeedMenu(
+        items: items,
+        onSelected: onSelected,
+        builder: (context, isOpen, toggle) => Material(
+          color: active ? AppColors.brand300 : AppColors.surface200,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: active ? AppColors.brand500 : AppColors.border,
+            ),
           ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (active) ...[
-                  Container(
-                    width: 5,
-                    height: 5,
-                    decoration: const BoxDecoration(
-                      color: AppColors.brand600,
-                      shape: BoxShape.circle,
+          child: InkWell(
+            onTap: toggle,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (active) ...[
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: AppColors.brand600,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    label,
+                    style: AppTheme.body(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: color,
                     ),
                   ),
-                  const SizedBox(width: 5),
-                ],
-                Text(
-                  label,
-                  style: AppTheme.body(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(width: 3),
+                  Icon(
+                    isOpen
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 15,
                     color: color,
                   ),
-                ),
-                const SizedBox(width: 3),
-                Icon(Icons.keyboard_arrow_down, size: 15, color: color),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -692,100 +677,6 @@ class _TabButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _OptionSheet extends StatelessWidget {
-  const _OptionSheet({
-    required this.title,
-    required this.allLabel,
-    required this.options,
-    required this.selected,
-  });
-
-  final String title;
-  final String allLabel;
-  final List<SeedExchangeOption> options;
-  final String? selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(title, style: AppTheme.heading(fontSize: 20)),
-              ),
-            ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: 12),
-                children: [
-                  _OptionTile(
-                    label: allLabel,
-                    selected: selected == null,
-                    onTap: () => Navigator.pop(context, ''),
-                  ),
-                  for (final option in options)
-                    _OptionTile(
-                      label: option.label,
-                      selected: selected == option.value,
-                      onTap: () => Navigator.pop(context, option.value),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  const _OptionTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(
-        label,
-        style: AppTheme.body(
-          fontSize: 14,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
-      ),
-      trailing: selected
-          ? const Icon(Icons.check, color: AppColors.brand600, size: 20)
-          : null,
-      onTap: onTap,
     );
   }
 }
