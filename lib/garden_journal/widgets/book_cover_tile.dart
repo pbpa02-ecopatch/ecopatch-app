@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_book.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
+import 'package:ecopatch_app/garden_journal/widgets/book_cover_artwork.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -16,22 +17,8 @@ class BookCoverTile extends StatelessWidget {
     required this.onTap,
   });
 
-  Color _resolveCoverColor() {
-    if (book.coverPattern == 'solid' && book.coverColor.isNotEmpty) {
-      try {
-        final hex = book.coverColor.replaceAll('#', '');
-        if (hex.length == 6) {
-          return Color(int.parse('FF$hex', radix: 16));
-        }
-      } catch (_) {}
-    }
-    final option = CoverPatternOption.fromValue(book.coverPattern);
-    return option.primaryColor;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final coverColor = _resolveCoverColor();
     final condOption = PlantConditionOption.fromValue(book.latestCondition);
 
     return InkWell(
@@ -43,15 +30,14 @@ class BookCoverTile extends StatelessWidget {
           // Badan buku bersampul
           Expanded(
             child: Container(
-              decoration: BoxDecoration(
-                color: coverColor,
-                borderRadius: const BorderRadius.only(
+              decoration: const BoxDecoration(
+                borderRadius: BorderRadius.only(
                   topRight: Radius.circular(14),
                   bottomRight: Radius.circular(14),
                   topLeft: Radius.circular(4),
                   bottomLeft: Radius.circular(4),
                 ),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
                     color: Color(0x2822301F),
                     offset: Offset(3, 4),
@@ -59,42 +45,45 @@ class BookCoverTile extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Stack(
-                children: [
-                  // Punggung spiral di sisi kiri
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 22,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: Color(0x33000000),
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(4),
-                          bottomLeft: Radius.circular(4),
+              child: BookCoverArtwork(
+                pattern: book.coverPattern,
+                coverColor: book.coverColor,
+                child: Stack(
+                  children: [
+                    // Punggung spiral di sisi kiri
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 22,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: Color(0x26000000),
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(4),
+                            bottomLeft: Radius.circular(4),
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(
-                          8,
-                          (index) => Container(
-                            width: 8,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFDEBC9),
-                              borderRadius: BorderRadius.circular(3),
-                              border: Border.all(
-                                color: const Color(0x55000000),
-                                width: 0.8,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(
+                            10,
+                            (index) => Container(
+                              width: 7,
+                              height: 5.5,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF2B3527),
+                                borderRadius: BorderRadius.circular(3),
+                                border: Border.all(
+                                  color: const Color(0x55FFFFFF),
+                                  width: 0.7,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
                   // Konten isi sampul buku
                   Positioned.fill(
@@ -170,8 +159,12 @@ class BookCoverTile extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0x55FFFFFF),
-                              borderRadius: BorderRadius.circular(6),
+                              color: const Color(0xFFFDFAF3),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0x26000000),
+                                width: 0.8,
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -179,7 +172,7 @@ class BookCoverTile extends StatelessWidget {
                                 const Icon(
                                   Icons.menu_book,
                                   size: 13,
-                                  color: Colors.white,
+                                  color: AppColors.ink,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -188,7 +181,7 @@ class BookCoverTile extends StatelessWidget {
                                     fontFamily: 'PlusJakartaSans',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ],
@@ -199,6 +192,7 @@ class BookCoverTile extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ),
