@@ -59,6 +59,7 @@ class _PatchListState extends State<_PatchList> {
 
   @override
   void dispose() {
+    widget.service.revision.removeListener(_reload);
     _search.dispose();
     super.dispose();
   }
@@ -181,6 +182,19 @@ class _PatchListState extends State<_PatchList> {
   void initState() {
     super.initState();
     _patches = widget.service.fetchPatches();
+    widget.service.revision.addListener(_reload);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PatchList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final previous = oldWidget.service.revision;
+    final current = widget.service.revision;
+    if (previous != current) {
+      previous.removeListener(_reload);
+      current.addListener(_reload);
+      _reload();
+    }
   }
 
   Future<void> _create() async {

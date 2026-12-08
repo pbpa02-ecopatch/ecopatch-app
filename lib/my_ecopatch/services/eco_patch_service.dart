@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/my_ecopatch/models/patch_plant.dart';
@@ -8,6 +10,8 @@ class EcoPatchService {
   const EcoPatchService({required ApiClient client}) : _client = client;
 
   final ApiClient _client;
+
+  ValueListenable<int> get revision => _client.ecoPatchRevision;
 
   PlantService get library => PlantService(client: _client);
   static const _path = '/ecopatches/';

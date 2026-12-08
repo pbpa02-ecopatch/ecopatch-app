@@ -71,6 +71,7 @@ class PlantService {
     int quantity = 1,
     DateTime? plantedAt,
   }) async {
+    final session = token;
     final date =
         (plantedAt ?? DateTime.now()).toIso8601String().substring(0, 10);
     await _client.postJson('$_patchesPath$patchId/plants/', {
@@ -78,6 +79,7 @@ class PlantService {
       'quantity': quantity,
       'planted_at': date,
     });
+    if (token == session) _client.ecoPatchRevision.value++;
   }
 
   Future<Plant> createPlant(Map<String, dynamic> payload) async {
