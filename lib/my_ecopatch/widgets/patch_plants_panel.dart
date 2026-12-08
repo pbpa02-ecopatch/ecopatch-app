@@ -12,7 +12,10 @@ class PatchPlantsPanel extends StatefulWidget {
       {super.key,
       required this.patchId,
       required this.service,
-      this.disabled = false});
+      this.disabled = false,
+      this.onOpenSmartCare});
+
+  final VoidCallback? onOpenSmartCare;
 
   final int patchId;
   final EcoPatchService service;
@@ -99,6 +102,30 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
             onPressed: _busy || widget.disabled ? null : _add,
             icon: const Icon(Icons.add),
             label: const Text('Tambah tanaman'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: AppTheme.card(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Dari tanam ke perawatan',
+                  style: AppTheme.heading(fontSize: 17)),
+              Text(
+                'Setelah menambah tanaman, atur tahap tumbuhnya. Tanaman berstatus '
+                'Sudah ditanam atau Sedang tumbuh bisa dipilih saat membuat tugas di Smart Care.',
+                style: AppTheme.body(color: AppColors.inkMuted),
+              ),
+              if (widget.onOpenSmartCare != null)
+                TextButton.icon(
+                  onPressed:
+                      widget.disabled || _busy ? null : widget.onOpenSmartCare,
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('Buka Smart Care'),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 12),

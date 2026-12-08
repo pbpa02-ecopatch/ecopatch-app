@@ -19,14 +19,17 @@ import 'package:ecopatch_app/widgets/locked_page.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_hero.dart';
 
 class MyEcoPatchPage extends StatelessWidget {
-  const MyEcoPatchPage({super.key, this.service});
+  const MyEcoPatchPage({super.key, this.service, this.onOpenSmartCare});
+
+  final VoidCallback? onOpenSmartCare;
 
   final EcoPatchService? service;
 
   @override
   Widget build(BuildContext context) {
     final injected = service;
-    if (injected != null) return _PatchList(service: injected);
+    if (injected != null)
+      return _PatchList(service: injected, onOpenSmartCare: onOpenSmartCare);
 
     final auth = context.watch<AuthProvider?>();
     if (auth == null || auth.status == AuthStatus.guest) {
@@ -38,13 +41,16 @@ class MyEcoPatchPage extends StatelessWidget {
 
     return _PatchList(
       key: ValueKey(auth.token),
+      onOpenSmartCare: onOpenSmartCare,
       service: EcoPatchService(client: auth.client),
     );
   }
 }
 
 class _PatchList extends StatefulWidget {
-  const _PatchList({super.key, required this.service});
+  const _PatchList({super.key, required this.service, this.onOpenSmartCare});
+
+  final VoidCallback? onOpenSmartCare;
 
   final EcoPatchService service;
 
@@ -206,14 +212,17 @@ class _PatchListState extends State<_PatchList> {
   }
 
   Future<void> _open(EcoPatch patch) async {
-    await Navigator.of(context).push<void>(
+    final openCare = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
           builder: (_) => EcoPatchDetailPage(
                 patchId: patch.id,
+                canOpenSmartCare: widget.onOpenSmartCare != null,
                 service: widget.service,
               )),
     );
-    if (mounted) await _reload();
+    if (!mounted) return;
+    if (openCare == true) widget.onOpenSmartCare?.call();
+    await _reload();
   }
 
   Future<void> _reload() async {
