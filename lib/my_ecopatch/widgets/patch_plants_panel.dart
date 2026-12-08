@@ -167,6 +167,10 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                                 'Mulai tanam ${MaterialLocalizations.of(context).formatMediumDate(date)}',
                                 style:
                                     AppTheme.body(color: AppColors.inkMuted)),
+                          if (plant.status != 'removed') ...[
+                            const SizedBox(height: 12),
+                            _GrowthProgress(status: plant.status),
+                          ],
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -189,6 +193,11 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                                         child: Text(entry.value)),
                                 ],
                                 child: Chip(
+                                    avatar: plant.status == 'removed'
+                                        ? const Icon(
+                                            Icons.remove_circle_outline,
+                                            size: 16)
+                                        : null,
                                     label: Text(
                                         PatchPlant.statuses[plant.status] ??
                                             plant.status)),
@@ -210,6 +219,64 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
           },
         ),
       ],
+    );
+  }
+}
+
+class _GrowthProgress extends StatelessWidget {
+  const _GrowthProgress({required this.status});
+
+  final String status;
+  static const _stages = ['planned', 'planted', 'growing', 'harvested'];
+  static const _labels = ['Rencana', 'Tanam', 'Tumbuh', 'Panen'];
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _stages.indexOf(status);
+    if (current < 0) return const SizedBox.shrink();
+    return Semantics(
+      label:
+          'Tahap tumbuh ${current + 1} dari 4: ${PatchPlant.statuses[status]}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var step = 0; step < _stages.length; step++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: step == current
+                            ? AppColors.brand600
+                            : step < current
+                                ? AppColors.brand300
+                                : AppColors.surface300,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _labels[step],
+                      textAlign: TextAlign.center,
+                      style: AppTheme.body(
+                        fontSize: 11,
+                        fontWeight:
+                            step == current ? FontWeight.w800 : FontWeight.w500,
+                        color: step == current
+                            ? AppColors.ink
+                            : AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
