@@ -183,32 +183,29 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
           ),
           Positioned.fill(
             child: ExcludeSemantics(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: LayoutBuilder(builder: (context, constraints) {
-                  final width =
-                      math.min(constraints.maxWidth, constraints.maxHeight * 2);
-                  return SizedBox(
-                    width: width,
-                    height: width / 2,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        SvgPicture.asset('assets/my_ecopatch/garden-scene.svg'),
-                        AnimatedBuilder(
-                          animation: _motion,
-                          child: SvgPicture.asset(
-                              'assets/my_ecopatch/garden-clouds.svg'),
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(
-                                10 * math.sin(_motion.value * 2 * math.pi), 0),
-                            child: child,
-                          ),
-                        ),
-                      ],
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  SvgPicture.asset(
+                    'assets/my_ecopatch/garden-scene.svg',
+                    key: const Key('ecopatch-hero-landscape'),
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, 0.45),
+                  ),
+                  AnimatedBuilder(
+                    animation: _motion,
+                    child: SvgPicture.asset(
+                      'assets/my_ecopatch/garden-clouds.svg',
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, 0.45),
                     ),
-                  );
-                }),
+                    builder: (context, child) => Transform.translate(
+                      offset:
+                          Offset(10 * math.sin(_motion.value * 2 * math.pi), 0),
+                      child: child,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -220,7 +217,15 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
                   children: [
                     Expanded(child: introduction),
                     const SizedBox(width: 20),
-                    Expanded(child: garden),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: garden,
+                        ),
+                      ),
+                    ),
                   ],
                 );
               }
