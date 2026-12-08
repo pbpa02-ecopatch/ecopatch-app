@@ -42,11 +42,23 @@ class JournalService {
     }
     final json = await _client.getJson(_endpoint('books/'), query: query);
     final rawBooks = json['books'] ?? json['results'];
-    final books = rawBooks is List
+    final rawBookList = rawBooks is List
         ? rawBooks
             .map((e) => GardenJournalBook.fromJson(e as Map<String, dynamic>))
             .toList()
         : const <GardenJournalBook>[];
+
+    // Deduplikasi 1 buku per pasangan (plantName, ecopatchName).
+    final seenBookKeys = <String>{};
+    final books = <GardenJournalBook>[];
+    for (final b in rawBookList) {
+      final plantKey = b.plantName.trim().toLowerCase();
+      final patchKey = b.ecopatchName.trim().toLowerCase();
+      if (plantKey.isEmpty || !seenBookKeys.add('$plantKey::$patchKey')) {
+        continue;
+      }
+      books.add(b);
+    }
 
     final hasUserPlantsField = json.containsKey('user_plants');
     final rawPlants = json['user_plants'];

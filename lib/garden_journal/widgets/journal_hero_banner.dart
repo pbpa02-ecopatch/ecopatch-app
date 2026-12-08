@@ -92,11 +92,12 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
+            AppColors.surface100,
             Color(0xFFFFF4DC),
             Color(0xFFEEF8E2),
             Color(0xFFDFF2D4),
           ],
-          stops: [0.0, 0.48, 1.0],
+          stops: [0.0, 0.22, 0.58, 1.0],
         ),
         border: Border(
           bottom: BorderSide(color: Color(0xFFD8C48D), width: 3),
