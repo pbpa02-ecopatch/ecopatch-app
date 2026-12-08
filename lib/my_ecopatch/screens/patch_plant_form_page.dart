@@ -108,7 +108,9 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                                       );
                                       if (!mounted ||
                                           !field.mounted ||
-                                          plant == null) return;
+                                          plant == null) {
+                                        return;
+                                      }
                                       setState(() => _plant = plant);
                                       field.didChange(plant);
                                     },

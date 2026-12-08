@@ -28,8 +28,9 @@ class MyEcoPatchPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final injected = service;
-    if (injected != null)
+    if (injected != null) {
       return _PatchList(service: injected, onOpenSmartCare: onOpenSmartCare);
+    }
 
     final auth = context.watch<AuthProvider?>();
     if (auth == null || auth.status == AuthStatus.guest) {

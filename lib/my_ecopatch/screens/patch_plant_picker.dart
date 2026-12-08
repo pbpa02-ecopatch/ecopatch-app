@@ -93,7 +93,7 @@ class _PatchPlantPickerState extends State<PatchPlantPicker> {
                             child: ListView.separated(
                               key: ValueKey((_query, _page)),
                               itemCount: results.results.length,
-                              separatorBuilder: (_, _) =>
+                              separatorBuilder: (_, __) =>
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final plant = results.results[index];
