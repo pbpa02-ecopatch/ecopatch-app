@@ -10,7 +10,7 @@
 ![APK](https://img.shields.io/badge/APK-GitHub%20Releases-8a6a4a?style=for-the-badge)
 ![PBP](https://img.shields.io/badge/PBP_AAS-2026%2F2027-8a6a4a?style=for-the-badge)
 
-**<a id="unduh-apk"></a>[Unduh APK](#tautan-desain--rilis)** &nbsp;·&nbsp; **[Desain di Figma](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)** &nbsp;·&nbsp; **[Jalankan lokal](#jalankan-di-lokal)** &nbsp;·&nbsp; **[Tim](#tim)**
+**<a id="unduh-apk"></a>[Unduh APK](#tautan-desain--rilis)** &nbsp;·&nbsp; **[Desain di Figma](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)** &nbsp;·&nbsp; **[Demo](#demo)** &nbsp;·&nbsp; **[Jalankan lokal](#jalankan-di-lokal)** &nbsp;·&nbsp; **[Tim](#tim)**
 
 </div>
 
@@ -22,23 +22,99 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
 
 ---
 
+## Demo
+
+> **Lihat langsung.** Satu alur dari pertama kali membuka aplikasi sampai membagikan bibit, satu klip per bagian. Direkam dari aplikasi Flutter yang berjalan terhubung ke backend lokal dengan akun dan data demo terpisah.
+
+<!--
+  Klip di bawah adalah GIF di docs/readme/demo-*.gif dan foto di docs/readme/shot-*.png, direkam dari aplikasi
+  (flutter build web) yang tersambung ke server Django lokal dengan database demo, dalam bingkai ponsel 380x660.
+  Untuk menggantinya, simpan berkas baru dengan nama yang sama (usahakan di bawah 1 MB per GIF).
+  Pakai akun demo. Jangan sampai terlihat: token, password asli, atau nomor kontak asli.
+-->
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-1-onboarding.gif" alt="Onboarding: ketuk panggung untuk menyiram, lalu slide terakhir berisi pilihan masuk" width="260"/><br/>
+      <b>① Onboarding yang bisa diajak main</b><br/>
+      <sub>Ketuk panggung untuk menyiram, Petak menjawab sesuai slide. Slide terakhir langsung menjadi pintu masuk: Google, Buat akun, Masuk, atau Lihat-lihat dulu.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-2-daftar.gif" alt="Pendaftaran tiga langkah dengan Petak, pilihan kota, meter kekuatan password, dan confetti" width="260"/><br/>
+      <b>② Daftar dalam tiga langkah</b><br/>
+      <sub>Nama, kota, lalu akun. Petak menanggapi isianmu, meter kekuatan password naik saat mengetik, dan layar penutup menyambut dengan confetti.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-3-cari.gif" alt="Plant Library: pencarian dan filter tanaman" width="260"/><br/>
+      <b>③ Cari tanaman</b><br/>
+      <sub>Cari berdasarkan nama, lalu saring dengan cahaya, ruang, dan tingkat kesulitan.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-4-tambah.gif" alt="Tambah tanaman ke EcoPatch dari kartu tanaman" width="260"/><br/>
+      <b>④ Tambah ke EcoPatch</b><br/>
+      <sub>Dari kartu tanaman, pilih kebun, jumlah, dan tanggal tanam. Notifikasi muncul tanpa pindah halaman.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-5-kebun.gif" alt="My EcoPatch: detail kebun dan tahap tumbuh tanaman" width="260"/><br/>
+      <b>⑤ Kelola kebun</b><br/>
+      <sub>Detail kebun dengan tujuan berkebun, dan tahap tiap tanaman dari rencana, tanam, tumbuh, sampai panen.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-6-rawat.gif" alt="Smart Care: tugas hari ini dan progres kebun" width="260"/><br/>
+      <b>⑥ Rawat sesuai cuaca</b><br/>
+      <sub>Cuaca kotamu dari Open-Meteo, tugas per tanggal, dan progres kebun yang tumbuh saat tugas dicentang.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-7-jurnal.gif" alt="Garden Journal: buku catatan per tanaman" width="260"/><br/>
+      <b>⑦ Catat perkembangan</b><br/>
+      <sub>Satu buku per tanaman, lengkap dengan kondisi, tinggi, dan grafik pertumbuhan.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/readme/demo-8-bibit.gif" alt="Seed Exchange: jelajahi listing dan buka detailnya" width="260"/><br/>
+      <b>⑧ Bagikan bibit</b><br/>
+      <sub>Jelajahi listing bibit dan stek dari tetangga, buka detailnya, lalu booking.</sub>
+    </td>
+  </tr>
+</table>
+
+### Lima modul sekilas
+
+<table>
+  <tr>
+    <td align="center" width="20%"><img src="docs/readme/shot-library.png" alt="Plant Library" width="100%"/><br/><sub><b>Library</b></sub></td>
+    <td align="center" width="20%"><img src="docs/readme/shot-patch.png" alt="My EcoPatch" width="100%"/><br/><sub><b>Patch</b></sub></td>
+    <td align="center" width="20%"><img src="docs/readme/shot-care.png" alt="Smart Care" width="100%"/><br/><sub><b>Care</b></sub></td>
+    <td align="center" width="20%"><img src="docs/readme/shot-journal.png" alt="Garden Journal" width="100%"/><br/><sub><b>Journal</b></sub></td>
+    <td align="center" width="20%"><img src="docs/readme/shot-exchange.png" alt="Seed Exchange" width="100%"/><br/><sub><b>Exchange</b></sub></td>
+  </tr>
+</table>
+
+---
+
 ## Status pengembangan
 
-Repo ini masih di tahap awal. Kerangka aplikasi dan tema sudah berdiri, sedangkan isi tiap modul masih placeholder.
+Aplikasi sudah berjalan end-to-end: onboarding, daftar dan masuk (termasuk Google), lima modul yang membaca dan menulis data lewat API Django di PWS, dan pipeline CI/CD. Yang tersisa ada di baris terakhir tabel.
 
 | Bagian | Status |
 | --- | --- |
 | Struktur modul, bottom navigation 5 tab, dan drawer | Selesai |
 | Tema selaras web (warna, tipografi Baloo 2 + Plus Jakarta Sans, kartu dan pil) | Selesai |
-| Ikon tiap modul dan logo | Disalin dari repo web, bukan ikon Material bawaan |
-| Halaman tiap modul | Smart Care sudah berfungsi (tugas per tanggal, tandai selesai, tambah/ubah/hapus, cuaca 7 hari dan saran). Modul lain masih placeholder di `main`: judul, ringkasan modul, dan endpoint terkait |
-| Endpoint Django REST Framework | Auth (`/api/auth/`) dan Smart Care (`/api/care-tasks/`, `/api/weather/`) sudah live di PWS dengan token auth. Endpoint modul lain menyusul |
+| Onboarding, pendaftaran 3 langkah (nama, kota, akun), dan layar penutup | Selesai |
 | Login, daftar, logout, dan profil (kota, WhatsApp, Instagram) | Selesai. Token disimpan di secure storage dan dipakai bersama lewat `AuthProvider` |
-| Unggah foto di aplikasi | Belum (Garden Journal dan Seed Exchange) |
-| Nama dan ikon launcher | Selesai: "EcoPatch" dengan logo kelompok (dibuat ulang lewat `tool/render_launcher_icon_test.dart`) |
+| Masuk dengan Google | Kode selesai dan diuji dengan tiruan. Belum diuji ke Google sungguhan: perlu OAuth client ID (lihat [Jalankan di lokal](#jalankan-di-lokal)) |
+| Plant Library, My EcoPatch, Smart Care, Garden Journal, Seed Exchange | Berfungsi terhubung ke API, dengan tes widget per modul |
+| Unggah foto | Garden Journal memakai pemilih foto dan Seed Exchange mengirim foto lewat multipart |
+| Endpoint Django REST Framework | Auth, modul, dan dokumentasi Swagger/Redoc sudah di PWS dengan token auth, throttling, dan galat seragam |
+| Tes otomatis | `flutter analyze` bersih dan 325 tes lulus di CI |
+| Nama dan ikon launcher | Selesai: "EcoPatch" dengan logo kelompok |
 | Rilis APK | Dibangun GitHub Actions dan dilampirkan ke GitHub Releases saat tag `v*` didorong; belum ada rilis |
-
-Artinya, README ini menuliskan **modul dan perilaku yang dituju**, bukan fitur yang sudah jadi. Tiap bagian yang belum berjalan diberi keterangan.
 
 ---
 
@@ -99,14 +175,14 @@ Niat sudah ada, tapi lima hal ini sering menghentikan di tengah jalan. Tiap hal 
 
 Kelima modul itu menjadi lima tab di bottom navigation. Di luar itu, aplikasi mobile memakai autentikasi dan profil yang sama dengan web, sehingga kota dan kontak tidak diisi dua kali.
 
-> **Satu profil, satu kali isi.** Kota, nomor WhatsApp, dan Instagram diisi sekali di Profil web. Di mobile, data itu hanya dibaca dari API. My EcoPatch dan Smart Care memakai kotamu untuk cuaca, sedangkan Seed Exchange memakai kota dan kontakmu untuk listing.
+> **Satu profil, satu kali isi.** Profil dipakai bersama web dan mobile. Di mobile, kota ditanya saat mendaftar (atau sekali setelah masuk dengan Google), sedangkan nomor WhatsApp dan Instagram diisi lewat Ubah profil atau saat membuat listing. My EcoPatch dan Smart Care memakai kotamu untuk cuaca, sedangkan Seed Exchange memakai kota dan kontakmu untuk listing.
 
 <details>
 <summary><b>Rincian fitur per modul</b></summary>
 
 <br>
 
-Rincian ini mengikuti modul web dan menjadi acuan implementasi di mobile. Selama status masih placeholder, isinya adalah target, bukan perilaku yang sudah berjalan.
+Rincian ini mengikuti modul web dan menjadi acuan implementasi di mobile. Perilaku di aplikasi mengikuti aturan yang sama karena semuanya dijalankan oleh API yang sama.
 
 ### Plant Library & Recommendation
 
@@ -168,17 +244,9 @@ sequenceDiagram
     F-->>U: Kartu cuaca dan saran perawatan
 ```
 
-Contoh tampilan yang dituju di Smart Care:
+Tampilan di aplikasi (kota Bogor, data Open-Meteo hari itu):
 
-```text
-Today's Care · Depok
-29°C · Kelembapan 78% · Peluang hujan 80% · Curah hujan 8 mm
-
-Hujan cukup deras
-Sekitar 8 mm hari ini. Tanaman outdoor mungkin tidak perlu disiram, cek tanah dulu.
-
-[ ] Siram Cabai     [ ] Pupuk Tomat     [✓] Periksa Basil
-```
+<p align="center"><img src="docs/readme/shot-care.png" alt="Smart Care: cuaca Bogor, saran perawatan, dan maskot Petak berpayung" width="260"></p>
 
 Open-Meteo hanya penyedia data cuaca. **Aturan rekomendasinya dibuat dan dijalankan oleh EcoPatch.**
 
@@ -267,7 +335,10 @@ Guest tidak bisa mengubah atau menghapus data milik pengguna lain, dan tombol ya
 | Tampilan | Design system web dipakai ulang: token warna `:root` di CSS, judul Baloo 2, teks Plus Jakarta Sans, kartu putih bergaris earthy, dan ikon modul dari repo web |
 | Kartu tanaman | Dibuka jadi halaman detail, dan tombol tambah ada di kartu maupun di detail |
 | Konfirmasi hapus | Selalu lewat dialog konfirmasi, bukan langsung menghapus |
-| Data dari server | Setelah integrasi API: tarik untuk menyegarkan, indikator memuat, dan pesan galat yang bisa dicoba ulang |
+| Data dari server | Tarik untuk menyegarkan, indikator memuat, dan pesan galat yang bisa dicoba ulang |
+| Onboarding | Slide terakhir langsung berisi pilihan masuk, jadi pengguna baru tidak melihat layar sambutan lagi. Panggungnya bisa diketuk untuk menyiram, dan animasi dihormati bila dimatikan di pengaturan perangkat |
+| Pendaftaran | Tiga langkah dengan Petak yang menanggapi isian, meter kekuatan password, getar ringan, dan confetti di layar penutup |
+| Centang tugas | Optimistis: tampilan berubah dulu, lalu dikembalikan bila server menolak |
 
 ---
 
