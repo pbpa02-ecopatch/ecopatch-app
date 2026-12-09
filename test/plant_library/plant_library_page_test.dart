@@ -1227,4 +1227,90 @@ void main() {
 
     expect(find.text('Tanggal tanam'), findsOneWidget);
   });
+
+  testWidgets('PlantDetailPage langsung membuka sheet setelah guest login', (
+    tester,
+  ) async {
+    final store = _MemoryTokenStore();
+    final auth = AuthProvider(
+      store: store,
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        client: MockClient((request) async {
+          if (request.url.path == '/api/auth/login/') {
+            return http.Response(
+              jsonEncode({
+                'token': 'new-token',
+                'user': {
+                  'id': 2,
+                  'username': 'budi',
+                  'email': 'budi@example.test',
+                  'first_name': 'Budi',
+                  'last_name': '',
+                  'is_staff': false,
+                  'city': 'Depok',
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path == '/api/ecopatches/') {
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'next': null,
+                'previous': null,
+                'results': [
+                  {'id': 5, 'name': 'Kebun Baru'},
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            jsonEncode(_plantJson()),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    );
+    await auth.restore();
+
+    final service = PlantService(client: auth.client);
+    await tester.pumpWidget(
+      _wrap(
+        PlantDetailPage(
+          plant: Plant.fromJson(_plantJson()),
+          service: service,
+        ),
+        auth: auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah ke EcoPatch'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Username'),
+      'budi',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'rahasia123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pilih EcoPatch'), findsOneWidget);
+    expect(find.text('Kebun Baru'), findsOneWidget);
+  });
 }

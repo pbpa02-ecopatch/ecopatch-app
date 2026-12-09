@@ -96,7 +96,10 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
       );
-      return;
+      if (!mounted) return;
+      final nowLoggedIn = context.read<AuthProvider?>()?.isLoggedIn ??
+          (widget.service.token != null && widget.service.token!.isNotEmpty);
+      if (!nowLoggedIn) return;
     }
 
     await showModalBottomSheet<void>(
