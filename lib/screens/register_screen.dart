@@ -1,12 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/screens/login_screen.dart';
-import 'package:ecopatch_app/screens/profile_screen.dart' show profileCities;
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/widgets/city_chips.dart';
 import 'package:ecopatch_app/widgets/google_auth_button.dart';
 
 class _StepInfo {
@@ -21,7 +24,7 @@ class _StepInfo {
   final Color skyBottom;
 }
 
-/// Satu pertanyaan per langkah: nama → kota → kontak → akun.
+/// Satu pertanyaan per langkah: nama → kota → akun.
 const List<_StepInfo> _steps = [
   _StepInfo(
     petak: 'curious',
@@ -35,11 +38,6 @@ const List<_StepInfo> _steps = [
   ),
   _StepInfo(
     petak: 'proud',
-    skyTop: Color(0xFFBDEEC7),
-    skyBottom: Color(0xFFFDF6DD),
-  ),
-  _StepInfo(
-    petak: 'curious',
     skyTop: Color(0xFFFFB5A0),
     skyBottom: Color(0xFFFFE3B3),
   ),
@@ -55,12 +53,13 @@ enum _Phase { form, working, done }
 
 enum _ProfileState { pending, saved, skipped, failed }
 
-/// Layar daftar: empat pertanyaan singkat lalu layar penutup.
+/// Layar daftar: tiga pertanyaan singkat lalu layar penutup.
 ///
-/// Akun dibuat di langkah terakhir; nama, kota, dan kontak yang sudah diisi
-/// langsung disimpan sesudahnya. Nama, kota, dan kontak boleh dilewati. Di layar
-/// penutup, pengguna diajak membuat kebun pertamanya. Layar menutup dengan
-/// `pop(true)`.
+/// Akun dibuat di langkah terakhir; nama dan kota yang sudah diisi langsung
+/// disimpan sesudahnya. Nama dan kota boleh dilewati. Kontak (WhatsApp dan
+/// Instagram) tidak ditanyakan di sini, tetapi saat dibutuhkan di Seed Exchange.
+/// Petak menanggapi isian secara langsung, dan di layar penutup pengguna diajak
+/// membuat kebun pertamanya. Layar menutup dengan `pop(true)`.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -68,17 +67,20 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen>
+    with SingleTickerProviderStateMixin {
   final _accountKey = GlobalKey<FormState>();
   final _firstName = TextEditingController();
-  final _bio = TextEditingController();
-  final _whatsapp = TextEditingController();
-  final _instagram = TextEditingController();
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   int _step = 0;
+  bool _forward = true;
+  late final AnimationController _confetti = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
   _Phase _phase = _Phase.form;
   _ProfileState _profileState = _ProfileState.pending;
   String _city = '';
@@ -99,9 +101,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     for (final c in [
       _firstName,
-      _bio,
-      _whatsapp,
-      _instagram,
       _username,
       _email,
       _password,
@@ -109,6 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ]) {
       c.dispose();
     }
+    _confetti.dispose();
     super.dispose();
   }
 
@@ -126,25 +126,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return error.message;
   }
 
-  void _goTo(int step) => setState(() {
-        _step = step;
-        _error = null;
-      });
+  void _goTo(int step) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _forward = step > _step;
+      _step = step;
+      _error = null;
+    });
+  }
 
   void _back() {
     if (_step > 0) _goTo(_step - 1);
   }
 
-  Map<String, String> _profile({required bool includeContact}) => {
+  Map<String, String> _profile() => {
         if (_name.isNotEmpty) 'first_name': _name,
         if (_city.isNotEmpty) 'city': _city,
-        if (includeContact) ...{
-          if (_bio.text.trim().isNotEmpty) 'bio': _bio.text.trim(),
-          if (_whatsapp.text.trim().isNotEmpty)
-            'whatsapp': _whatsapp.text.trim(),
-          if (_instagram.text.trim().isNotEmpty)
-            'instagram': _instagram.text.trim(),
-        },
       };
 
   /// Syarat password yang sama dengan validator server, supaya pengguna tahu
@@ -184,12 +181,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     setState(() => _accountCreated = true);
-    final profile = _profile(includeContact: true);
+    final profile = _profile();
     if (profile.isEmpty) {
       setState(() {
         _profileState = _ProfileState.skipped;
         _phase = _Phase.done;
       });
+      _celebrate();
       return;
     }
     final saved = await auth.updateProfile(profile);
@@ -199,6 +197,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           saved.success ? _ProfileState.saved : _ProfileState.failed;
       _phase = _Phase.done;
     });
+    _celebrate();
+  }
+
+  /// Hujan confetti dan getar saat akun jadi (dilewati bila animasi dimatikan).
+  void _celebrate() {
+    HapticFeedback.mediumImpact();
+    if (!MediaQuery.disableAnimationsOf(context)) _confetti.forward(from: 0);
   }
 
   void _finish({required bool createPatch}) {
@@ -283,23 +288,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
             children: [
-              SizedBox(
-                height: 104,
-                child: ExcludeSemantics(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (child, animation) =>
-                        ScaleTransition(scale: animation, child: child),
-                    child: SvgPicture.asset(
-                      'assets/smart_care/petak_${info.petak}.svg',
-                      key: ValueKey('$_step-${info.petak}'),
-                      height: 104,
+              _petak(info),
+              const SizedBox(height: 12),
+              // Langkah baru masuk dari arah geser; langkah lama keluar ke
+              // arah sebaliknya.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, if (current != null) current],
+                ),
+                transitionBuilder: (child, animation) {
+                  final entering = child.key == ValueKey(_step);
+                  final dx = (entering == _forward) ? 0.18 : -0.18;
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: Offset(entering ? dx : 0, 0),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
                     ),
-                  ),
+                  );
+                },
+                child: Column(
+                  key: ValueKey(_step),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _stepContent(),
                 ),
               ),
-              const SizedBox(height: 12),
-              ..._stepContent(),
               if (_step == 0) ...[
                 const SizedBox(height: 16),
                 GoogleAuthButton(
@@ -320,14 +340,106 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  /// Apa yang Petak katakan, mengikuti isian pengguna saat itu.
+  String get _petakSays {
+    switch (_step) {
+      case 0:
+        return _name.isEmpty ? 'Hai! Aku Petak.' : 'Halo, $_name!';
+      case 1:
+        return _city.isEmpty ? 'Pilih kotamu, ya.' : '$_city? Keren!';
+      default:
+        if (_matches && _longEnough && _notOnlyDigits) {
+          return 'Siap dibuat!';
+        }
+        return switch (_strength) {
+          0 => 'Tinggal buat akunmu.',
+          1 => 'Tambah panjang lagi.',
+          2 => 'Hampir kuat.',
+          _ => 'Mantap, kuat!',
+        };
+    }
+  }
+
+  /// Kekuatan 0 sampai 4 hanya sebagai isyarat; yang menentukan tetap server.
+  int get _strength {
+    final value = _password.text;
+    if (value.isEmpty) return 0;
+    var score = 0;
+    if (value.length >= 8) score += 1;
+    if (value.length >= 12) score += 1;
+    if (RegExp(r'[A-Za-z]').hasMatch(value) && RegExp(r'\d').hasMatch(value)) {
+      score += 1;
+    }
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(value) ||
+        (RegExp(r'[a-z]').hasMatch(value) &&
+            RegExp(r'[A-Z]').hasMatch(value))) {
+      score += 1;
+    }
+    return score.clamp(1, 4);
+  }
+
+  Widget _petak(_StepInfo info) {
+    return SizedBox(
+      height: 120,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ExcludeSemantics(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: SvgPicture.asset(
+                'assets/smart_care/petak_${info.petak}.svg',
+                key: ValueKey('$_step-${info.petak}'),
+                height: 104,
+              ),
+            ),
+          ),
+          Align(
+            alignment: const Alignment(0.95, -0.9),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                alignment: Alignment.bottomLeft,
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: Container(
+                key: ValueKey(_petakSays),
+                constraints: const BoxConstraints(maxWidth: 150),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface200,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppTheme.cardShadow,
+                ),
+                child: Text(
+                  _petakSays,
+                  key: const Key('register-petak-says'),
+                  textAlign: TextAlign.center,
+                  style: AppTheme.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _stepContent() {
     switch (_step) {
       case 0:
         return _nameStep();
       case 1:
         return _cityStep();
-      case 2:
-        return _contactStep();
       default:
         return _accountStep();
     }
@@ -378,8 +490,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Judul besar dengan satu kata kunci yang ditandai (pil mangga).
   Widget _title(String before, String accent, [String after = '']) {
-    final style =
-        AppTheme.heading(fontSize: 32, fontWeight: FontWeight.w800, height: 1.2);
+    final style = AppTheme.heading(
+        fontSize: 32, fontWeight: FontWeight.w800, height: 1.2);
     return Semantics(
       header: true,
       label: '$before$accent$after',
@@ -459,89 +571,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           '?',
         ),
         _subtitle('Dipakai untuk prakiraan cuaca di Smart Care.'),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final city in profileCities)
-              ChoiceChip(
-                key: Key('register-city-$city'),
-                label: Text(city),
-                selected: _city == city,
-                showCheckmark: false,
-                selectedColor: AppColors.brand300,
-                backgroundColor: AppColors.surface200,
-                side: BorderSide(
-                  color:
-                      _city == city ? AppColors.sideActive : AppColors.border,
-                ),
-                labelStyle:
-                    AppTheme.body(fontSize: 14, fontWeight: FontWeight.w700),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                onSelected: (on) => setState(() => _city = on ? city : ''),
-              ),
-          ],
+        CityChips(
+          value: _city,
+          onChanged: (city) => setState(() => _city = city),
         ),
         const SizedBox(height: 24),
         _nextButton(
           label: _city.isEmpty ? 'Lewati dulu' : 'Lanjut',
           onPressed: () => _goTo(2),
-        ),
-      ];
-
-  List<Widget> _contactStep() => [
-        _title('Biar gampang ', 'dihubungi'),
-        _subtitle(
-          'Boleh dikosongkan. Berguna kalau kamu berbagi benih di Seed Exchange.',
-        ),
-        TextFormField(
-          key: const Key('register-whatsapp'),
-          controller: _whatsapp,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: 'WhatsApp',
-            helperText: 'Boleh 0812... atau +62 812...',
-            prefixIcon: const Icon(Icons.chat_outlined),
-            errorText: _server('whatsapp'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          key: const Key('register-instagram'),
-          controller: _instagram,
-          autocorrect: false,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: 'Instagram',
-            helperText: 'Cukup username-nya, tanpa tautan.',
-            prefixIcon: const Icon(Icons.alternate_email_rounded),
-            errorText: _server('instagram'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          key: const Key('register-bio'),
-          controller: _bio,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 300,
-          decoration: InputDecoration(
-            labelText: 'Cerita singkat',
-            hintText: 'Mis. suka menanam cabai di balkon.',
-            errorText: _server('bio'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _nextButton(
-          label: (_whatsapp.text.isEmpty &&
-                  _instagram.text.isEmpty &&
-                  _bio.text.isEmpty)
-              ? 'Lewati dulu'
-              : 'Lanjut',
-          onPressed: () => _goTo(3),
         ),
       ];
 
@@ -596,8 +633,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   errorText: _server('password'),
                   suffixIcon: IconButton(
-                    tooltip:
-                        _obscure ? 'Tampilkan password' : 'Sembunyikan password',
+                    tooltip: _obscure
+                        ? 'Tampilkan password'
+                        : 'Sembunyikan password',
                     icon: Icon(_obscure
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined),
@@ -625,6 +663,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        _strengthMeter(),
+        const SizedBox(height: 8),
         _check('Minimal 8 karakter', _longEnough),
         _check('Bukan hanya angka', _notOnlyDigits),
         _check('Kedua password sama', _matches),
@@ -645,6 +685,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: _submit,
         ),
       ];
+
+  Widget _strengthMeter() {
+    final level = _strength;
+    const labels = ['', 'Lemah', 'Cukup', 'Kuat', 'Sangat kuat'];
+    final color = [
+      AppColors.border,
+      AppColors.danger,
+      AppColors.accentMango,
+      AppColors.accentSky,
+      AppColors.sideActive,
+    ][level];
+    return Semantics(
+      label: level == 0
+          ? 'Kekuatan password'
+          : 'Kekuatan password: ${labels[level]}',
+      child: Row(
+        key: const Key('register-strength'),
+        children: [
+          for (var i = 1; i <= 4; i++) ...[
+            if (i > 1) const SizedBox(width: 6),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i <= level ? color : AppColors.surface200,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 72,
+            child: Text(
+              labels[level],
+              style: AppTheme.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: level == 0 ? AppColors.inkMuted : color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _check(String label, bool ok) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -670,7 +757,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // -------------------------------------------------------------- finale
 
-  Widget _finaleView() {
+  Widget _finaleView() => Stack(
+        children: [
+          Positioned.fill(child: _finaleContent()),
+          if (_phase == _Phase.done)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _confetti,
+                  builder: (context, _) => _confetti.isAnimating
+                      ? CustomPaint(
+                          painter: _ConfettiPainter(progress: _confetti.value),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+        ],
+      );
+
+  Widget _finaleContent() {
     final done = _phase == _Phase.done;
     final failed = _profileState == _ProfileState.failed;
     final title = done
@@ -824,3 +930,78 @@ class _RegisterScreenState extends State<RegisterScreen> {
 }
 
 enum _RowState { waiting, working, done, warning }
+
+/// Hujan confetti dari atas layar. Posisi dan warna partikel tetap (acak
+/// berbenih), jadi geraknya hanya bergantung pada [progress].
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter({required this.progress}) {
+    final random = math.Random(11);
+    for (var i = 0; i < 44; i++) {
+      _pieces.add(_Piece(
+        x: random.nextDouble(),
+        delay: random.nextDouble() * 0.35,
+        drift: (random.nextDouble() - 0.5) * 0.25,
+        spin: random.nextDouble() * 8 + 2,
+        size: random.nextDouble() * 6 + 5,
+        color: _colors[i % _colors.length],
+      ));
+    }
+  }
+
+  final double progress;
+  final List<_Piece> _pieces = [];
+
+  static const _colors = [
+    AppColors.accentMango,
+    AppColors.accentSky,
+    AppColors.brand500,
+    AppColors.danger,
+    Color(0xFFFFD54F),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final piece in _pieces) {
+      final t = ((progress - piece.delay) / (1 - piece.delay)).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final y = -20 + (size.height * 0.85) * Curves.easeIn.transform(t);
+      final x = size.width * (piece.x + piece.drift * t) +
+          math.sin(t * 9 + piece.spin) * 12;
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(t * piece.spin);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: Offset.zero,
+              width: piece.size,
+              height: piece.size * 0.55),
+          const Radius.circular(2),
+        ),
+        Paint()..color = piece.color.withValues(alpha: 1 - t * t * t),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.progress != progress;
+}
+
+class _Piece {
+  const _Piece({
+    required this.x,
+    required this.delay,
+    required this.drift,
+    required this.spin,
+    required this.size,
+    required this.color,
+  });
+
+  final double x;
+  final double delay;
+  final double drift;
+  final double spin;
+  final double size;
+  final Color color;
+}

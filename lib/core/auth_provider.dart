@@ -124,6 +124,21 @@ class AuthProvider extends ChangeNotifier {
   /// Token saat ini, untuk mendeteksi perubahan akun (jangan ditampilkan).
   String? get token => client.token;
 
+  bool _cityPrompt = false;
+
+  /// Pengguna yang baru masuk dengan Google dan belum punya kota perlu ditanya
+  /// satu pertanyaan itu saja (nama sudah diberi Google).
+  bool get needsCityPrompt =>
+      _cityPrompt &&
+      _status == AuthStatus.authenticated &&
+      (_user?.city.isEmpty ?? false);
+
+  void dismissCityPrompt() {
+    if (!_cityPrompt) return;
+    _cityPrompt = false;
+    notifyListeners();
+  }
+
   bool _wantsMyPatchTab = false;
 
   /// Meminta halaman utama membuka tab EcoPatch-ku, misalnya setelah daftar
@@ -206,7 +221,8 @@ class AuthProvider extends ChangeNotifier {
       );
     }
     if (idToken == null || idToken.isEmpty) return const AuthResult.cancelled();
-    return _authenticate('/auth/google/', {'id_token': idToken});
+    return _authenticate('/auth/google/', {'id_token': idToken},
+        promptCity: true);
   }
 
   Future<AuthResult> register({
@@ -270,8 +286,9 @@ class AuthProvider extends ChangeNotifier {
 
   Future<AuthResult> _authenticate(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    bool promptCity = false,
+  }) async {
     if (_busy) return const AuthResult.failed('Sedang memproses.');
     ++_sessionGeneration;
     _busy = true;
@@ -290,6 +307,7 @@ class AuthProvider extends ChangeNotifier {
       client.token = token;
       _user = AuthUser.fromJson(user);
       _status = AuthStatus.authenticated;
+      _cityPrompt = promptCity && _user!.city.isEmpty;
       return const AuthResult.ok();
     } on ApiException catch (error) {
       return AuthResult.failed(_messageFor(error), error.fields);
@@ -312,6 +330,7 @@ class AuthProvider extends ChangeNotifier {
   /// Tamu: token di memori dibuang. Token di penyimpanan tidak disentuh di
   /// sini, jadi gangguan jaringan saat [restore] tidak membuat pengguna keluar.
   void _setGuest() {
+    _cityPrompt = false;
     client.token = null;
     _user = null;
     _status = AuthStatus.guest;
