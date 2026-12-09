@@ -46,10 +46,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     const SeedExchangePage(),
   ];
 
+  AuthProvider? _auth;
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _auth = context.read<AuthProvider?>()?..addListener(_onAuthChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onAuthChanged());
+  }
+
+  @override
+  void dispose() {
+    _auth?.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  /// Setelah daftar, buka tab EcoPatch-ku untuk membuat kebun pertama.
+  void _onAuthChanged() {
+    if (!mounted || _auth?.takeMyPatchTabRequest() != true) return;
+    setState(() => _currentIndex = _modules.indexOf(EcoModule.myEcoPatch));
   }
 
   @override

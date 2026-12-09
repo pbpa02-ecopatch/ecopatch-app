@@ -99,6 +99,22 @@ class AuthProvider extends ChangeNotifier {
   /// Token saat ini, untuk mendeteksi perubahan akun (jangan ditampilkan).
   String? get token => client.token;
 
+  bool _wantsMyPatchTab = false;
+
+  /// Meminta halaman utama membuka tab EcoPatch-ku, misalnya setelah daftar
+  /// supaya pengguna baru langsung diarahkan membuat kebun pertamanya.
+  void requestMyPatchTab() {
+    _wantsMyPatchTab = true;
+    notifyListeners();
+  }
+
+  /// Mengambil permintaan di atas sekali saja; setelahnya kembali `false`.
+  bool takeMyPatchTabRequest() {
+    final wanted = _wantsMyPatchTab;
+    _wantsMyPatchTab = false;
+    return wanted;
+  }
+
   /// Membaca token tersimpan dan memeriksanya ke server. Token yang sudah
   /// tidak berlaku (401) dihapus; gangguan jaringan tidak menghapusnya.
   Future<void> restore() async {
