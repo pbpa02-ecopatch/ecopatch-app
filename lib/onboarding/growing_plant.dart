@@ -8,7 +8,13 @@ import 'package:ecopatch_app/theme/app_colors.dart';
 ///
 /// 0 = benih, 1/3 = tunas, 2/3 = tanaman berdaun, 1 = siap panen.
 class GrowingPlantPainter extends CustomPainter {
-  const GrowingPlantPainter({required this.growth, required this.sway});
+  const GrowingPlantPainter({
+    required this.growth,
+    required this.sway,
+    this.happy = false,
+  });
+
+  final bool happy;
 
   final double growth;
 
@@ -108,6 +114,29 @@ class GrowingPlantPainter extends CustomPainter {
       ..close();
     canvas.drawPath(pot, Paint()..color = AppColors.accentMango);
 
+    final faceY = potTop + 36;
+    final ink = Paint()..color = AppColors.ink;
+    final cheeks = Paint()..color = const Color(0xFFF8A27F);
+    for (final side in [-1, 1]) {
+      canvas.drawCircle(Offset(cx + side * 15, faceY), 3.2, ink);
+      canvas.drawCircle(Offset(cx + side * 22, faceY + 9), 4.5, cheeks);
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(cx - (happy ? 11 : 7), faceY + 7)
+        ..quadraticBezierTo(
+          cx,
+          faceY + (happy ? 24 : 17),
+          cx + (happy ? 11 : 7),
+          faceY + 7,
+        ),
+      Paint()
+        ..color = AppColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.5,
+    );
+
     final rim = RRect.fromRectAndRadius(
       Rect.fromCenter(center: Offset(cx, potTop + 8), width: 128, height: 20),
       const Radius.circular(10),
@@ -134,5 +163,5 @@ class GrowingPlantPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GrowingPlantPainter old) =>
-      old.growth != growth || old.sway != sway;
+      old.growth != growth || old.sway != sway || old.happy != happy;
 }
