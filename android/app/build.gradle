@@ -26,11 +26,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // Kunci rilis dari variabel lingkungan (diisi workflow GitHub Actions dari Secrets).
+    // Tanpa itu, build memakai kunci debug supaya `flutter run --release` tetap jalan.
+    // Login Google di Android mencocokkan SHA-1 kunci penandatangan, jadi kuncinya
+    // harus tetap sama dari build ke build; kunci debug di runner CI selalu baru.
+    def releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")
+
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            signingConfig = releaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 }

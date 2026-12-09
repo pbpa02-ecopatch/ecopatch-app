@@ -7,7 +7,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569b?style=for-the-badge&logo=flutter&logoColor=white)
 ![Django REST](https://img.shields.io/badge/API-Django_REST-167a38?style=for-the-badge&logo=django&logoColor=white)
 ![Open-Meteo](https://img.shields.io/badge/Public_API-Open--Meteo-ff9d2e?style=for-the-badge)
-![Bitrise](https://img.shields.io/badge/APK-Bitrise-8a6a4a?style=for-the-badge)
+![APK](https://img.shields.io/badge/APK-GitHub%20Releases-8a6a4a?style=for-the-badge)
 ![PBP](https://img.shields.io/badge/PBP_AAS-2026%2F2027-8a6a4a?style=for-the-badge)
 
 **<a id="unduh-apk"></a>[Unduh APK](#tautan-desain--rilis)** &nbsp;·&nbsp; **[Desain di Figma](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)** &nbsp;·&nbsp; **[Jalankan lokal](#jalankan-di-lokal)** &nbsp;·&nbsp; **[Tim](#tim)**
@@ -36,7 +36,7 @@ Repo ini masih di tahap awal. Kerangka aplikasi dan tema sudah berdiri, sedangka
 | Login, daftar, logout, dan profil (kota, WhatsApp, Instagram) | Selesai. Token disimpan di secure storage dan dipakai bersama lewat `AuthProvider` |
 | Unggah foto di aplikasi | Belum (Garden Journal dan Seed Exchange) |
 | Nama dan ikon launcher | Selesai: "EcoPatch" dengan logo kelompok (dibuat ulang lewat `tool/render_launcher_icon_test.dart`) |
-| Rilis APK | Belum, menunggu pipeline Bitrise |
+| Rilis APK | Dibangun GitHub Actions dan dilampirkan ke GitHub Releases saat tag `v*` didorong; belum ada rilis |
 
 Artinya, README ini menuliskan **modul dan perilaku yang dituju**, bukan fitur yang sudah jadi. Tiap bagian yang belum berjalan diberi keterangan.
 
@@ -360,7 +360,7 @@ erDiagram
 | Autentikasi | Sesi dan token dari backend, termasuk Login with Google yang sudah ada di web |
 | Public API | Open-Meteo, dipanggil backend dan bukan langsung dari ponsel |
 | Pengujian | `flutter test` dan `flutter analyze` |
-| Distribusi | Bitrise menghasilkan APK release |
+| Distribusi | GitHub Actions membangun APK release (GitHub Releases) |
 | Deployment web | PWS (Fasilkom UI) |
 
 ---
@@ -381,9 +381,21 @@ flutter run -d chrome      # cara cepat untuk melihat tampilan
 - **Butuh backend yang hidup.** Alamat API dibaca dari `--dart-define=API_BASE_URL=...` (bawaannya PWS: `https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/api`). Untuk development lokal, jalankan repo web (`python manage.py runserver`) lalu pakai `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api` di emulator Android, atau `http://localhost:8000/api` di Chrome. Repo web: <https://github.com/pbpa02-ecopatch/ecopatch-web>.
 - **Login dengan Google (opsional).** Tombol "Lanjut dengan Google" hanya muncul bila `--dart-define=GOOGLE_SERVER_CLIENT_ID=<Web client ID>` diisi, nilainya sama dengan `GOOGLE_CLIENT_ID` di server. Aplikasi mengirim ID token ke `POST /api/auth/google/`, dan server yang memeriksanya ke Google. Belum tersedia di Flutter web; uji di emulator atau perangkat. Android juga butuh OAuth client bertipe Android (package name dan SHA-1) di Google Cloud Console.
 - **Versi Flutter.** Repo ini diuji dengan Flutter 3.47. Menjalankan `flutter pub get` dengan versi Flutter lain bisa mengubah `pubspec.lock` dan file `generated_plugin_registrant` di `android/`, `ios/`, `linux/`, `macos/`, dan `windows/`. Perubahan itu normal, tetapi jangan di-commit kalau bukan bagian dari pekerjaanmu.
-- **Membangun APK:** `flutter build apk --release`. Bitrise menjalankan langkah yang sama untuk rilis.
+- **Membangun APK:** `flutter build apk --release`. GitHub Actions menjalankan langkah yang sama untuk rilis (lihat bagian CI/CD di bawah).
 - **Memeriksa kode:** `flutter analyze` untuk lint, dan `flutter test` untuk widget test.
-- **CI/CD.** `.github/workflows/ci.yml` menjalankan `flutter analyze` dan `flutter test` di setiap push dan PR ke `main` atau `dev`. `.github/workflows/release.yml` membangun APK release dan melampirkannya ke GitHub Releases saat tag `v*` didorong (mis. `git tag v1.0.0 && git push origin v1.0.0`). `bitrise.yml` adalah pipeline Bitrise (analyze, test, build APK) yang dipicu oleh push ke `main`.
+- **CI/CD.** `.github/workflows/ci.yml` menjalankan `flutter analyze` dan `flutter test` di setiap push dan PR ke `main` atau `dev`. `.github/workflows/release.yml` membangun APK release dan melampirkannya ke GitHub Releases saat tag `v*` didorong (mis. `git tag v1.0.0 && git push origin v1.0.0`). 
+
+  Agar login Google berfungsi di APK hasil CI, `release.yml` membutuhkan pengaturan di repo GitHub (Settings, Secrets and variables, Actions):
+
+  | Nama | Jenis | Isi |
+  |---|---|---|
+  | `GOOGLE_SERVER_CLIENT_ID` | Variable | Web client ID Google (sama dengan `GOOGLE_CLIENT_ID` di server) |
+  | `ANDROID_KEYSTORE_BASE64` | Secret | Keystore rilis dalam base64 |
+  | `ANDROID_KEYSTORE_PASSWORD` | Secret | Password keystore |
+  | `ANDROID_KEY_ALIAS` | Secret | Alias kunci di keystore |
+  | `ANDROID_KEY_PASSWORD` | Secret | Password kunci |
+
+  Membuat keystore (sekali saja, simpan filenya di tempat aman, jangan di-commit): `keytool -genkeypair -v -keystore ecopatch-release.jks -alias ecopatch -keyalg RSA -keysize 2048 -validity 10000`, lalu `base64 -w0 ecopatch-release.jks` untuk isi Secret. Setiap build mencetak SHA-1 kuncinya di log; daftarkan SHA-1 itu pada OAuth client bertipe Android (package name `com.example.ecopatch_app`) di Google Cloud Console. Tanpa Secrets keystore, APK tetap terbangun dengan kunci debug, tetapi login Google tidak akan cocok karena kunci debug di runner CI berubah setiap run.
 
 ---
 
@@ -429,7 +441,7 @@ Setiap modul punya folder sendiri di bawah `lib/`, mengikuti nama modul di web. 
 ## Tautan desain & rilis
 
 - **Desain UI/UX (Figma):** [Desain Figma EcoPatch](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)
-- **APK release (Bitrise):** belum tersedia. Tautan akan ditambahkan menjelang pengumpulan akhir.
+- **APK release (GitHub Releases):** belum tersedia. Tautan akan ditambahkan menjelang pengumpulan akhir.
 - **Website & sumber data:** <https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/>
 
 ---

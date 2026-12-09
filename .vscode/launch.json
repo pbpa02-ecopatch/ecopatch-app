@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "EcoPatch",
+      "request": "launch",
+      "type": "dart"
+    },
+    {
+      "name": "EcoPatch (dengan Google)",
+      "request": "launch",
+      "type": "dart",
+      "args": ["--dart-define=GOOGLE_SERVER_CLIENT_ID=${input:googleServerClientId}"]
+    },
+    {
+      "name": "EcoPatch (server lokal, Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "args": ["-d", "chrome", "--dart-define=API_BASE_URL=http://localhost:8000/api"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "googleServerClientId",
+      "type": "promptString",
+      "description": "Web client ID Google (sama dengan GOOGLE_CLIENT_ID di server)"
+    }
+  ]
+}
