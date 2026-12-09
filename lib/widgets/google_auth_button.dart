@@ -15,10 +15,15 @@ class GoogleAuthButton extends StatefulWidget {
     super.key,
     required this.onSignedIn,
     this.label = 'Lanjut dengan Google',
+    this.dividerBelow = false,
   });
 
   final VoidCallback onSignedIn;
   final String label;
+
+  /// Pemisah "atau" di bawah tombol (tombol di atas pilihan lain) dan bukan
+  /// di atasnya.
+  final bool dividerBelow;
 
   @override
   State<GoogleAuthButton> createState() => _GoogleAuthButtonState();
@@ -45,23 +50,24 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
     final auth = context.watch<AuthProvider?>();
     if (auth == null || !auth.googleAvailable) return const SizedBox.shrink();
 
+    final divider = Row(
+      children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'atau',
+            style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+          ),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(child: Divider()),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                'atau',
-                style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-              ),
-            ),
-            const Expanded(child: Divider()),
-          ],
-        ),
-        const SizedBox(height: 12),
+        if (!widget.dividerBelow) ...[divider, const SizedBox(height: 12)],
         OutlinedButton.icon(
           key: const Key('google-auth'),
           style: OutlinedButton.styleFrom(
@@ -98,6 +104,11 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
               style: AppTheme.body(fontSize: 13, color: AppColors.danger),
             ),
           ),
+        if (widget.dividerBelow) ...[
+          const SizedBox(height: 4),
+          divider,
+          const SizedBox(height: 8)
+        ],
       ],
     );
   }
