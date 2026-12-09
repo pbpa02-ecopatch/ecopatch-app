@@ -25,4 +25,33 @@ class PlantColors {
   static const Color mango = Color(0xFFFF9D2E);
   static const Color mangoSoft = Color(0xFFFDE5CB);
   static const Color sky = Color(0xFF29B6D8);
+
+  /// Isian pil netral: garis `#b9a46a` pada opasitas 20%.
+  static const Color tintSoft = Color(0x33B9A46A);
+
+  /// Pil kesulitan sedang.
+  static const Color warn = Color(0xFF9A4A12);
+  static const Color warnBg = Color(0xFFFDE5CB);
+
+  /// Pil kesulitan sulit.
+  static const Color late = Color(0xFFA3301F);
+  static const Color lateBg = Color(0xFFFBDCD5);
+
+  /// Bayangan kartu, sama dengan `.plant-card` di web.
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(
+      color: Color(0x5917301F),
+      blurRadius: 30,
+      spreadRadius: -18,
+      offset: Offset(0, 14),
+    ),
+  ];
+
+  /// Kartu krem bergaris seperti `.plant-card`.
+  static BoxDecoration card({double radius = 22}) => BoxDecoration(
+        color: cream,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: lineSoft, width: 1.5),
+        boxShadow: cardShadow,
+      );
 }

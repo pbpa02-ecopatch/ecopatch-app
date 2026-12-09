@@ -2,32 +2,42 @@ import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/plant_library/models/plant.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/plant_library/widgets/plant_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Kartu ringkasan satu tanaman di daftar Plant Library.
+///
+/// Susunannya mengikuti kartu Seed Exchange: media di kiri, judul dan pil
+/// atribut di kanan, ringkasan dua baris, lalu baris kaki berisi perawatan dan
+/// tingkat kesulitan.
 class PlantCard extends StatelessWidget {
   const PlantCard({
     super.key,
     required this.plant,
     required this.onTap,
-    this.onAddToPatch,
   });
 
   final Plant plant;
   final VoidCallback onTap;
-  final VoidCallback? onAddToPatch;
 
   @override
   Widget build(BuildContext context) {
+    final meta = plant.scientificName.isNotEmpty
+        ? plant.scientificName
+        : plant.spaceLabel;
+    final summary = plant.recommendationReason.isNotEmpty
+        ? plant.recommendationReason
+        : plant.description.isNotEmpty
+            ? plant.description
+            : 'Belum ada deskripsi.';
+
     return Container(
-      decoration: AppTheme.card(),
+      decoration: PlantColors.card(),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -36,8 +46,8 @@ class PlantCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _PlantThumb(imageUrl: plant.imageUrl),
-                    const SizedBox(width: 14),
+                    _PlantMedia(imageUrl: plant.imageUrl),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,30 +58,51 @@ class PlantCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   plant.name,
-                                  style: AppTheme.heading(fontSize: 18),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.heading(
+                                    fontSize: 18,
+                                    color: PlantColors.ink,
+                                  ),
                                 ),
                               ),
                               if (plant.difficultyLabel.isNotEmpty) ...[
                                 const SizedBox(width: 8),
-                                _DifficultyBadge(
+                                _DifficultyPill(
                                   difficulty: plant.difficulty,
                                   label: plant.difficultyLabel,
                                 ),
                               ],
                             ],
                           ),
-                          if (plant.scientificName.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              plant.scientificName,
-                              style: AppTheme.body(
-                                fontSize: 12.5,
-                                color: AppColors.inkMuted,
-                              ).copyWith(fontStyle: FontStyle.italic),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          if (meta.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Row(
+                              children: [
+                                Icon(
+                                  plant.scientificName.isNotEmpty
+                                      ? Icons.spa_outlined
+                                      : Icons.place_outlined,
+                                  size: 14,
+                                  color: PlantColors.muted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    meta,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.body(
+                                      fontSize: 12.5,
+                                      color: PlantColors.muted,
+                                    ).copyWith(
+                                      fontStyle: plant.scientificName.isNotEmpty
+                                          ? FontStyle.italic
+                                          : FontStyle.normal,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                           const SizedBox(height: 8),
@@ -80,26 +111,22 @@ class PlantCard extends StatelessWidget {
                             runSpacing: 6,
                             children: [
                               if (plant.categoryLabel.isNotEmpty)
-                                _InfoPill(
-                                  icon: Icons.eco_outlined,
+                                _PlantPill(
                                   label: plant.categoryLabel,
-                                  background: AppColors.brand300,
-                                  foreground: AppColors.sideActive,
+                                  background: PlantColors.brandSoft,
+                                  foreground: PlantColors.brandStrong,
                                 ),
                               if (plant.sunlightLabel.isNotEmpty)
-                                _InfoPill(
-                                  icon: Icons.wb_sunny_outlined,
+                                _PlantPill(
                                   label: plant.sunlightLabel,
-                                  background: AppColors.surface100,
-                                  foreground: AppColors.ink,
+                                  background: PlantColors.mangoSoft,
+                                  foreground: PlantColors.ink,
                                 ),
                               if (plant.indoorOutdoorLabel.isNotEmpty)
-                                _InfoPill(
-                                  icon: Icons.home_outlined,
+                                _PlantPill(
                                   label: plant.indoorOutdoorLabel,
-                                  background: AppColors.sideBackground,
-                                  foreground: AppColors.inkMuted,
-                                  borderColor: AppColors.border,
+                                  background: PlantColors.tintSoft,
+                                  foreground: PlantColors.muted,
                                 ),
                             ],
                           ),
@@ -108,49 +135,16 @@ class PlantCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (plant.recommendationReason.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.brand300.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          size: 16,
-                          color: AppColors.brand600,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            plant.recommendationReason,
-                            style: AppTheme.body(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.sideActive,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 10),
+                Text(
+                  summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.body(
+                    fontSize: 13,
+                    color: PlantColors.muted,
                   ),
-                ],
-                if (onAddToPatch != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: onAddToPatch,
-                      icon: const Icon(Icons.add_circle_outline),
-                      label: const Text('Tambah ke EcoPatch'),
-                    ),
-                  ),
+                ),
               ],
             ),
           ),
@@ -160,21 +154,22 @@ class PlantCard extends StatelessWidget {
   }
 }
 
-class _PlantThumb extends StatelessWidget {
-  const _PlantThumb({required this.imageUrl});
+/// Foto tanaman 88 px; bila tidak ada atau gagal dimuat, tampil ikon cadangan.
+class _PlantMedia extends StatelessWidget {
+  const _PlantMedia({required this.imageUrl});
 
   final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        width: 82,
-        height: 82,
-        color: AppColors.surface100,
-        child: imageUrl != null
-            ? Image.network(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 88,
+        height: 88,
+        child: imageUrl == null
+            ? const _MediaPlaceholder()
+            : Image.network(
                 imageUrl!,
                 fit: BoxFit.cover,
                 cacheWidth: 240,
@@ -182,109 +177,113 @@ class _PlantThumb extends StatelessWidget {
                   'User-Agent': PlantOptions.imageUserAgent,
                 },
                 loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : const _ThumbPlaceholder(),
-                errorBuilder: (_, __, ___) => const _ThumbPlaceholder(),
-              )
-            : const _ThumbPlaceholder(),
+                    progress == null ? child : const _MediaPlaceholder(),
+                errorBuilder: (_, __, ___) => const _MediaPlaceholder(),
+              ),
       ),
     );
   }
 }
 
-class _ThumbPlaceholder extends StatelessWidget {
-  const _ThumbPlaceholder();
+/// Ikon tanaman di atas latar hijau lembut sebagai pengganti foto.
+class _MediaPlaceholder extends StatelessWidget {
+  const _MediaPlaceholder();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Icon(
+    return Container(
+      color: PlantColors.brandSoft,
+      alignment: Alignment.center,
+      child: const Icon(
         Icons.local_florist,
         size: 34,
-        color: AppColors.brand600,
+        color: PlantColors.brandStrong,
       ),
     );
   }
 }
 
-class _DifficultyBadge extends StatelessWidget {
-  const _DifficultyBadge({required this.difficulty, required this.label});
+/// Pil kecil bergaya Seed Exchange untuk atribut tanaman.
+class _PlantPill extends StatelessWidget {
+  const _PlantPill({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: AppTheme.body(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          color: foreground,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+}
+
+/// Pil tingkat kesulitan dengan titik penanda, seperti pil status.
+class _DifficultyPill extends StatelessWidget {
+  const _DifficultyPill({required this.difficulty, required this.label});
 
   final String difficulty;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    final Color bg;
-    final Color fg;
+    final Color background;
+    final Color foreground;
     switch (difficulty) {
       case 'easy':
-        bg = AppColors.brand300;
-        fg = AppColors.sideActive;
+        background = PlantColors.brandSoft;
+        foreground = PlantColors.brandStrong;
       case 'medium':
-        bg = AppColors.surface300;
-        fg = AppColors.ink;
+        background = PlantColors.warnBg;
+        foreground = PlantColors.warn;
       default:
-        bg = AppColors.accentMango.withValues(alpha: 0.25);
-        fg = AppColors.ink;
+        background = PlantColors.lateBg;
+        foreground = PlantColors.late;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: ShapeDecoration(color: bg, shape: const StadiumBorder()),
-      child: Text(
-        label,
-        style: AppTheme.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: fg,
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  const _InfoPill({
-    required this.icon,
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.borderColor,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color background;
-  final Color foreground;
-  final Color? borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: ShapeDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
         color: background,
-        shape: StadiumBorder(
-          side: borderColor != null
-              ? BorderSide(color: borderColor!)
-              : BorderSide.none,
-        ),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: foreground),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.body(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: foreground.withValues(alpha: 0.75),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTheme.body(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: foreground,
+              height: 1.2,
             ),
           ),
         ],

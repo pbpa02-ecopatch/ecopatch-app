@@ -8,6 +8,7 @@ import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
+import 'package:ecopatch_app/plant_library/widgets/plant_colors.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_state_view.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -234,15 +235,8 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _HeroImage(imageUrl: _plant.imageUrl),
-                          if (_loadingDetail)
-                            const LinearProgressIndicator(
-                              minHeight: 2,
-                              color: AppColors.brand600,
-                              backgroundColor: AppColors.brand300,
-                            ),
                           Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -288,8 +282,22 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                                     ).copyWith(fontStyle: FontStyle.italic),
                                   ),
                                 ],
+                              ],
+                            ),
+                          ),
+                          _HeroImage(imageUrl: _plant.imageUrl),
+                          if (_loadingDetail)
+                            const LinearProgressIndicator(
+                              minHeight: 2,
+                              color: AppColors.brand600,
+                              backgroundColor: AppColors.brand300,
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 if (_plant.categoryLabel.isNotEmpty) ...[
-                                  const SizedBox(height: 12),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
@@ -308,6 +316,7 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(height: 12),
                                 ],
                                 const SizedBox(height: 16),
                                 Text(
@@ -354,7 +363,13 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
+                      height: 48,
                       child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PlantColors.brandStrong,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                        ),
                         onPressed: _deleting
                             ? null
                             : () => showAddToPatch(
@@ -363,7 +378,7 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
                                   widget.service,
                                   initialPatchId: widget.initialPatchId,
                                 ),
-                        icon: const Icon(Icons.add_circle_outline),
+                        icon: const Icon(Icons.add_circle_outline, size: 18),
                         label: const Text('Tambah ke EcoPatch'),
                       ),
                     ),
