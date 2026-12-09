@@ -267,6 +267,7 @@ class _InfoPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.body(
                 fontSize: 11.5,
