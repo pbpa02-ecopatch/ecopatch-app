@@ -88,6 +88,8 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.unknown;
   AuthUser? _user;
   bool _busy = false;
+  int _sessionGeneration = 0;
+  Future<void>? _tokenClear;
 
   AuthStatus get status => _status;
   AuthUser? get user => _user;
@@ -100,12 +102,19 @@ class AuthProvider extends ChangeNotifier {
   /// Membaca token tersimpan dan memeriksanya ke server. Token yang sudah
   /// tidak berlaku (401) dihapus; gangguan jaringan tidak menghapusnya.
   Future<void> restore() async {
+    if (_busy) return;
+    final generation = ++_sessionGeneration;
+    final pendingClear = _tokenClear;
+    if (pendingClear != null) await pendingClear;
+    if (generation != _sessionGeneration) return;
+
     String? saved;
     try {
       saved = await _store.read();
     } catch (_) {
       saved = null; // penyimpanan tidak tersedia: lanjut sebagai tamu
     }
+    if (generation != _sessionGeneration) return;
     if (saved == null || saved.isEmpty) {
       _setGuest();
       return;
@@ -113,18 +122,21 @@ class AuthProvider extends ChangeNotifier {
 
     client.token = saved;
     try {
-      _user = AuthUser.fromJson(
-        await client.getJson('/auth/me/').timeout(const Duration(seconds: 8)),
-      );
+      final json =
+          await client.getJson('/auth/me/').timeout(const Duration(seconds: 8));
+      if (generation != _sessionGeneration) return;
+      _user = AuthUser.fromJson(json);
       _status = AuthStatus.authenticated;
       notifyListeners();
     } on ApiException catch (error) {
+      if (generation != _sessionGeneration) return;
       if (error.statusCode == 401) {
-        await _forgetToken();
+        await _forgetToken(generation);
       } else {
         _setGuest();
       }
     } catch (_) {
+      if (generation != _sessionGeneration) return;
       // Server belum terjangkau: token tetap tersimpan, dicoba lagi saat app dibuka.
       _setGuest();
     }
@@ -153,6 +165,7 @@ class AuthProvider extends ChangeNotifier {
   /// berubah; server memvalidasi dan merapikan isinya (misalnya nomor WhatsApp).
   Future<AuthResult> updateProfile(Map<String, String> changes) async {
     if (_busy) return const AuthResult.failed('Sedang memproses.');
+    final generation = ++_sessionGeneration;
     _busy = true;
     notifyListeners();
     try {
@@ -162,8 +175,7 @@ class AuthProvider extends ChangeNotifier {
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         // Token sudah tidak berlaku (misalnya dicabut dari situs): keluar.
-        _busy = false;
-        await _forgetToken();
+        await _forgetToken(generation);
         return AuthResult.failed(_messageFor(error));
       }
       return AuthResult.failed(_messageFor(error), error.fields);
@@ -180,6 +192,7 @@ class AuthProvider extends ChangeNotifier {
   /// Keluar. Token di perangkat selalu dihapus, walau server tidak terjangkau.
   Future<void> logout() async {
     if (_busy) return;
+    final generation = ++_sessionGeneration;
     _busy = true;
     notifyListeners();
     try {
@@ -187,8 +200,12 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {
       // Token lokal tetap dihapus di bawah.
     }
-    _busy = false;
-    await _forgetToken();
+    try {
+      await _forgetToken(generation);
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
   }
 
   Future<AuthResult> _authenticate(
@@ -196,6 +213,7 @@ class AuthProvider extends ChangeNotifier {
     Map<String, dynamic> body,
   ) async {
     if (_busy) return const AuthResult.failed('Sedang memproses.');
+    ++_sessionGeneration;
     _busy = true;
     notifyListeners();
     try {
@@ -205,6 +223,9 @@ class AuthProvider extends ChangeNotifier {
       if (token == null || user is! Map<String, dynamic>) {
         return const AuthResult.failed('Respons server tidak dikenali.');
       }
+      // A prior 401 may already have started deleting the stored token.
+      final pendingClear = _tokenClear;
+      if (pendingClear != null) await pendingClear;
       await _store.write(token);
       client.token = token;
       _user = AuthUser.fromJson(user);
@@ -237,12 +258,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _forgetToken() async {
+  Future<void> _forgetToken(int generation) async {
+    final clear = _tokenClear ??= _clearStoredToken();
+    await clear;
+    if (identical(_tokenClear, clear)) _tokenClear = null;
+    if (generation == _sessionGeneration) _setGuest();
+  }
+
+  Future<void> _clearStoredToken() async {
     try {
       await _store.clear();
     } catch (_) {
       // Tidak ada yang bisa dilakukan; token di memori tetap dibuang.
     }
-    _setGuest();
   }
 }
