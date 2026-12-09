@@ -354,7 +354,10 @@ class _PatchCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: AppTheme.card(),
       child: Row(children: [
-        EcoPatchPlaceArt(space: patch.spaceType, width: 64),
+        EcoPatchPlaceArt(
+            space: patch.spaceType,
+            width: 64,
+            statusCounts: patch.statusCounts),
         const SizedBox(width: 14),
         Expanded(
             child: Column(
