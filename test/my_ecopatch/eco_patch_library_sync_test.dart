@@ -51,6 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('0 tanaman'), findsOneWidget);
     expect(reads, 1);
+    expect(find.byKey(const ValueKey('garden-plant-planned')), findsNothing);
 
     await PlantService(client: client).addToEcoPatch(
       patchId: 7,
@@ -61,5 +62,6 @@ void main() {
     expect(reads, 2);
     expect(find.text('3 tanaman'), findsOneWidget);
     expect(find.text('1 rencana'), findsOneWidget);
+    expect(find.byKey(const ValueKey('garden-plant-planned')), findsOneWidget);
   });
 }

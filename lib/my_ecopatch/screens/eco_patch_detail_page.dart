@@ -29,6 +29,12 @@ class EcoPatchDetailPage extends StatefulWidget {
 class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
   late Future<EcoPatch> _patch = widget.service.fetchPatch(widget.patchId);
   bool _deleting = false;
+  int _plantPanelVersion = 0;
+
+  void _refreshPatch({bool reloadPlantPanel = false}) => setState(() {
+        if (reloadPlantPanel) _plantPanelVersion++;
+        _patch = widget.service.fetchPatch(widget.patchId);
+      });
 
   Future<void> _edit(EcoPatch patch) async {
     final updated = await Navigator.of(context).push<EcoPatch>(
@@ -88,7 +94,8 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
             child: FutureBuilder<EcoPatch>(
           future: _patch,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
+            if (!snapshot.hasData &&
+                snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
             final patch = snapshot.data;
@@ -110,7 +117,10 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      EcoPatchPlaceArt(space: patch.spaceType, width: 104),
+                      EcoPatchPlaceArt(
+                          space: patch.spaceType,
+                          width: 104,
+                          statusCounts: patch.statusCounts),
                       const SizedBox(height: 8),
                       Text(patch.name, style: AppTheme.heading(fontSize: 24)),
                       const SizedBox(height: 8),
@@ -150,6 +160,8 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                 ),
                 const SizedBox(height: 20),
                 PatchPlantsPanel(
+                  key: ValueKey(_plantPanelVersion),
+                  onPlantsChanged: _refreshPatch,
                   patchId: patch.id,
                   service: widget.service,
                   disabled: _deleting,
@@ -165,9 +177,7 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                       space: patch.spaceType,
                       sunlight: patch.sunlight
                     ),
-                    onReturn: () => setState(() {
-                      _patch = widget.service.fetchPatch(widget.patchId);
-                    }),
+                    onReturn: () => _refreshPatch(reloadPlantPanel: true),
                   ),
               ],
             );

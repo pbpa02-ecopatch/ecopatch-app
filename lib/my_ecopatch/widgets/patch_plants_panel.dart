@@ -13,9 +13,11 @@ class PatchPlantsPanel extends StatefulWidget {
       required this.patchId,
       required this.service,
       this.disabled = false,
-      this.onOpenSmartCare});
+      this.onOpenSmartCare,
+      this.onPlantsChanged});
 
   final VoidCallback? onOpenSmartCare;
+  final VoidCallback? onPlantsChanged;
 
   final int patchId;
   final EcoPatchService service;
@@ -34,6 +36,11 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
         _plants = widget.service.fetchPlants(widget.patchId);
       });
 
+  void _refreshAfterChange() {
+    _reload();
+    widget.onPlantsChanged?.call();
+  }
+
   Future<void> _add() async {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -42,7 +49,7 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                 service: widget.service,
               )),
     );
-    if (mounted && added == true) _reload();
+    if (mounted && added == true) _refreshAfterChange();
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -50,7 +57,7 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
     setState(() => _busy = true);
     try {
       await action();
-      if (mounted) _reload();
+      if (mounted) _refreshAfterChange();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
