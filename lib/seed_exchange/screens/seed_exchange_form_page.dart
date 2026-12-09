@@ -10,6 +10,7 @@ import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_dropdown_field.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
 
 /// Sumber foto yang bisa dipilih pengguna.
@@ -195,14 +196,14 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SeedColors.sheetTop,
+      backgroundColor: ModuleFormStyle.backgroundColor,
       appBar: AppBar(
+        backgroundColor: ModuleFormStyle.appBarColor,
+        foregroundColor: ModuleFormStyle.appBarForeground,
         title: Text(widget.isEditing ? 'Ubah Listing' : 'Buat Listing'),
-        backgroundColor: SeedColors.cream,
-        foregroundColor: SeedColors.ink,
       ),
-      body: Container(
-        decoration: const BoxDecoration(gradient: SeedColors.sheetGradient),
+      body: DecoratedBox(
+        decoration: ModuleFormStyle.background,
         child: Form(
           key: _formKey,
           child: ListView(
@@ -331,11 +332,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
               SizedBox(
                 height: 50,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: SeedColors.brandStrong,
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(),
-                  ),
+                  style: ModuleFormStyle.primary,
                   onPressed: _isSubmitting ? null : _submit,
                   child: _isSubmitting
                       ? const SizedBox(
@@ -360,7 +357,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
               ),
               const SizedBox(height: 8),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: SeedColors.muted),
+                style: ModuleFormStyle.cancel,
                 onPressed:
                     _isSubmitting ? null : () => Navigator.of(context).pop(),
                 child: const Text('Batal'),
@@ -374,30 +371,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
 
   /// Dekorasi field teks bergaya web: label di atas dan garis 1,5 px.
   InputDecoration _decoration({required String label, String? hint}) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      labelStyle: AppTheme.body(fontSize: 13, color: SeedColors.muted),
-      hintStyle: AppTheme.body(fontSize: 13, color: SeedColors.muted),
-      filled: true,
-      fillColor: SeedColors.cream,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: _border(),
-      enabledBorder: _border(),
-      focusedBorder: _border(color: SeedColors.brandStrong, width: 1.5),
-      errorBorder: _border(color: SeedColors.late),
-      focusedErrorBorder: _border(color: SeedColors.late, width: 1.5),
-    );
-  }
-
-  OutlineInputBorder _border({
-    Color color = SeedColors.fieldLine,
-    double width = 1.5,
-  }) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: color, width: width),
-    );
+    return ModuleFormStyle.field(labelText: label, hintText: hint);
   }
 }
 

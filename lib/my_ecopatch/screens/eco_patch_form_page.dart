@@ -7,6 +7,7 @@ import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class EcoPatchFormPage extends StatefulWidget {
   const EcoPatchFormPage({super.key, required this.service, this.patch});
@@ -68,7 +69,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
     }
   }
 
-  InputDecoration _requiredField(String label) => InputDecoration(
+  InputDecoration _requiredField(String label) => ModuleFormStyle.field(
         label: Text.rich(
           TextSpan(children: [
             TextSpan(text: label),
@@ -87,123 +88,132 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
+        backgroundColor: ModuleFormStyle.backgroundColor,
         appBar: AppBar(
+            backgroundColor: ModuleFormStyle.appBarColor,
+            foregroundColor: ModuleFormStyle.appBarForeground,
             title: Text(widget.patch == null ? 'Tambah kebun' : 'Edit kebun')),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: AppTheme.card(),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('* wajib diisi',
-                          style: AppTheme.body(
-                              fontSize: 12, color: AppColors.inkMuted)),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _name,
-                        enabled: !_saving,
-                        maxLength: 100,
-                        decoration: _requiredField('Nama kebun'),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                                ? 'Nama kebun wajib diisi.'
+        body: DecoratedBox(
+            decoration: ModuleFormStyle.background,
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: AppTheme.card(),
+                    child: Form(
+                      key: _form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('* wajib diisi',
+                              style: AppTheme.body(
+                                  fontSize: 12, color: AppColors.inkMuted)),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _name,
+                            enabled: !_saving,
+                            maxLength: 100,
+                            decoration: _requiredField('Nama kebun'),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                    ? 'Nama kebun wajib diisi.'
+                                    : null,
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue:
+                                spaces.any((option) => option.value == _space)
+                                    ? _space
+                                    : null,
+                            isExpanded: true,
+                            decoration: _requiredField('Tipe ruang'),
+                            items: [
+                              for (final option in spaces)
+                                DropdownMenuItem(
+                                  value: option.value,
+                                  child: Text(option.value == 'indoor'
+                                      ? 'Indoor'
+                                      : option.label),
+                                ),
+                            ],
+                            onChanged: _saving
+                                ? null
+                                : (value) => setState(() => _space = value),
+                            validator: (value) => value == null ||
+                                    !spaces
+                                        .any((option) => option.value == value)
+                                ? 'Pilih tipe ruang.'
                                 : null,
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue:
-                            spaces.any((option) => option.value == _space)
-                                ? _space
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _size,
+                            enabled: !_saving,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly
+                            ],
+                            decoration: ModuleFormStyle.field(
+                                labelText: 'Ukuran ruang (m²), opsional'),
+                            validator: (value) => value != null &&
+                                    value.isNotEmpty &&
+                                    (int.tryParse(value) ?? 0) < 1
+                                ? 'Ukuran minimal 1 m².'
                                 : null,
-                        isExpanded: true,
-                        decoration: _requiredField('Tipe ruang'),
-                        items: [
-                          for (final option in spaces)
-                            DropdownMenuItem(
-                              value: option.value,
-                              child: Text(option.value == 'indoor'
-                                  ? 'Indoor'
-                                  : option.label),
-                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue: PlantOptions.sunlights
+                                    .any((option) => option.value == _sunlight)
+                                ? _sunlight
+                                : '',
+                            isExpanded: true,
+                            decoration: ModuleFormStyle.field(
+                                labelText: 'Paparan sinar matahari'),
+                            items: [
+                              const DropdownMenuItem(
+                                  value: '', child: Text('Belum ditentukan')),
+                              for (final option in PlantOptions.sunlights)
+                                DropdownMenuItem(
+                                    value: option.value,
+                                    child: Text(option.label)),
+                            ],
+                            onChanged: _saving
+                                ? null
+                                : (value) =>
+                                    setState(() => _sunlight = value ?? ''),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _goal,
+                            enabled: !_saving,
+                            maxLines: 3,
+                            decoration: ModuleFormStyle.field(
+                                labelText: 'Tujuan berkebun, opsional'),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Kota mengikuti profil EcoPatch.',
+                              style: AppTheme.body(color: AppColors.inkMuted)),
+                          if (_error case final error?) ...[
+                            const SizedBox(height: 12),
+                            Text(error,
+                                style: AppTheme.body(color: AppColors.danger)),
+                          ],
+                          const SizedBox(height: 16),
+                          FilledButton(
+                              style: ModuleFormStyle.primary,
+                              onPressed: _saving ? null : _save,
+                              child: Text(
+                                  _saving ? 'Menyimpan…' : 'Simpan kebun')),
                         ],
-                        onChanged: _saving
-                            ? null
-                            : (value) => setState(() => _space = value),
-                        validator: (value) => value == null ||
-                                !spaces.any((option) => option.value == value)
-                            ? 'Pilih tipe ruang.'
-                            : null,
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _size,
-                        enabled: !_saving,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
-                        ],
-                        decoration: const InputDecoration(
-                            labelText: 'Ukuran ruang (m²), opsional'),
-                        validator: (value) => value != null &&
-                                value.isNotEmpty &&
-                                (int.tryParse(value) ?? 0) < 1
-                            ? 'Ukuran minimal 1 m².'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: PlantOptions.sunlights
-                                .any((option) => option.value == _sunlight)
-                            ? _sunlight
-                            : '',
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                            labelText: 'Paparan sinar matahari'),
-                        items: [
-                          const DropdownMenuItem(
-                              value: '', child: Text('Belum ditentukan')),
-                          for (final option in PlantOptions.sunlights)
-                            DropdownMenuItem(
-                                value: option.value, child: Text(option.label)),
-                        ],
-                        onChanged: _saving
-                            ? null
-                            : (value) =>
-                                setState(() => _sunlight = value ?? ''),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _goal,
-                        enabled: !_saving,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                            labelText: 'Tujuan berkebun, opsional'),
-                      ),
-                      const SizedBox(height: 12),
-                      Text('Kota mengikuti profil EcoPatch.',
-                          style: AppTheme.body(color: AppColors.inkMuted)),
-                      if (_error case final error?) ...[
-                        const SizedBox(height: 12),
-                        Text(error,
-                            style: AppTheme.body(color: AppColors.danger)),
-                      ],
-                      const SizedBox(height: 16),
-                      FilledButton(
-                          onPressed: _saving ? null : _save,
-                          child: Text(_saving ? 'Menyimpan…' : 'Simpan kebun')),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
+            )),
       ),
     );
   }

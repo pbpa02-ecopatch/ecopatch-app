@@ -70,6 +70,9 @@ class SeedColors {
   /// Garis bawah hero `.seed-hero`.
   static const Color heroEdge = Color(0xFFD8C48D);
 
+  static const heroBorder =
+      Border(bottom: BorderSide(color: heroEdge, width: 3));
+
   /// Gradien langit-ke-rumput pada latar hero.
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,

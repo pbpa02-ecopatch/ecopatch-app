@@ -8,6 +8,7 @@ import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class PatchPlantFormPage extends StatefulWidget {
   const PatchPlantFormPage(
@@ -75,120 +76,133 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Tambah tanaman')),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: AppTheme.card(),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FormField<Plant>(
-                        validator: (value) =>
-                            value == null ? 'Pilih tanaman.' : null,
-                        builder: (field) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            OutlinedButton.icon(
-                              icon: const Icon(Icons.search),
+        backgroundColor: ModuleFormStyle.backgroundColor,
+        appBar: AppBar(
+            backgroundColor: ModuleFormStyle.appBarColor,
+            foregroundColor: ModuleFormStyle.appBarForeground,
+            title: const Text('Tambah tanaman')),
+        body: DecoratedBox(
+            decoration: ModuleFormStyle.background,
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: AppTheme.card(),
+                    child: Form(
+                      key: _form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FormField<Plant>(
+                            validator: (value) =>
+                                value == null ? 'Pilih tanaman.' : null,
+                            builder: (field) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                OutlinedButton.icon(
+                                  icon: const Icon(Icons.search),
+                                  onPressed: _saving
+                                      ? null
+                                      : () async {
+                                          final plant =
+                                              await Navigator.of(context)
+                                                  .push<Plant>(
+                                            MaterialPageRoute(
+                                                builder: (_) =>
+                                                    PatchPlantPicker(
+                                                        library: widget
+                                                            .service.library)),
+                                          );
+                                          if (!mounted ||
+                                              !field.mounted ||
+                                              plant == null) {
+                                            return;
+                                          }
+                                          setState(() => _plant = plant);
+                                          field.didChange(plant);
+                                        },
+                                  label: Text(_plant?.name ?? 'Pilih tanaman'),
+                                ),
+                                if (field.errorText case final error?)
+                                  Text(error,
+                                      style: AppTheme.body(
+                                          color: AppColors.danger)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _quantity,
+                            enabled: !_saving,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly
+                            ],
+                            decoration:
+                                ModuleFormStyle.field(labelText: 'Jumlah'),
+                            validator: (value) =>
+                                (int.tryParse(value ?? '') ?? 0) < 1
+                                    ? 'Jumlah minimal 1.'
+                                    : null,
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue: _status,
+                            isExpanded: true,
+                            decoration:
+                                ModuleFormStyle.field(labelText: 'Status'),
+                            items: [
+                              for (final entry in PatchPlant.statuses.entries)
+                                DropdownMenuItem(
+                                    value: entry.key, child: Text(entry.value)),
+                            ],
+                            onChanged: _saving
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setState(() => _status = value);
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _saving ? null : _pickDate,
+                            icon: const Icon(Icons.calendar_today),
+                            label: Text(_date == null
+                                ? 'Tanggal tanam, opsional'
+                                : MaterialLocalizations.of(context)
+                                    .formatMediumDate(_date!)),
+                          ),
+                          if (_date != null)
+                            TextButton(
                               onPressed: _saving
                                   ? null
-                                  : () async {
-                                      final plant = await Navigator.of(context)
-                                          .push<Plant>(
-                                        MaterialPageRoute(
-                                            builder: (_) => PatchPlantPicker(
-                                                library:
-                                                    widget.service.library)),
-                                      );
-                                      if (!mounted ||
-                                          !field.mounted ||
-                                          plant == null) {
-                                        return;
-                                      }
-                                      setState(() => _plant = plant);
-                                      field.didChange(plant);
-                                    },
-                              label: Text(_plant?.name ?? 'Pilih tanaman'),
+                                  : () => setState(() => _date = null),
+                              child: const Text('Kosongkan tanggal'),
                             ),
-                            if (field.errorText case final error?)
-                              Text(error,
+                          if (_error case final error?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text(error,
                                   style:
                                       AppTheme.body(color: AppColors.danger)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _quantity,
-                        enabled: !_saving,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
+                            ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            style: ModuleFormStyle.primary,
+                            onPressed: _saving ? null : _save,
+                            child:
+                                Text(_saving ? 'Menyimpan…' : 'Simpan tanaman'),
+                          ),
                         ],
-                        decoration: const InputDecoration(labelText: 'Jumlah'),
-                        validator: (value) =>
-                            (int.tryParse(value ?? '') ?? 0) < 1
-                                ? 'Jumlah minimal 1.'
-                                : null,
                       ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _status,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Status'),
-                        items: [
-                          for (final entry in PatchPlant.statuses.entries)
-                            DropdownMenuItem(
-                                value: entry.key, child: Text(entry.value)),
-                        ],
-                        onChanged: _saving
-                            ? null
-                            : (value) {
-                                if (value != null) {
-                                  setState(() => _status = value);
-                                }
-                              },
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: _saving ? null : _pickDate,
-                        icon: const Icon(Icons.calendar_today),
-                        label: Text(_date == null
-                            ? 'Tanggal tanam, opsional'
-                            : MaterialLocalizations.of(context)
-                                .formatMediumDate(_date!)),
-                      ),
-                      if (_date != null)
-                        TextButton(
-                          onPressed: _saving
-                              ? null
-                              : () => setState(() => _date = null),
-                          child: const Text('Kosongkan tanggal'),
-                        ),
-                      if (_error case final error?)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(error,
-                              style: AppTheme.body(color: AppColors.danger)),
-                        ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _saving ? null : _save,
-                        child: Text(_saving ? 'Menyimpan…' : 'Simpan tanaman'),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
+            )),
       ),
     );
   }

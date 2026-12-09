@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ecopatch_app/widgets/module_create_action.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
@@ -216,7 +217,8 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
-              padding: const EdgeInsets.only(bottom: 96),
+              padding: const EdgeInsets.only(
+                  bottom: ModuleCreateAction.scrollClearance),
               children: [
                 const SeedExchangeHero(),
                 Padding(
@@ -435,17 +437,10 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
               ],
             ),
           ),
-          Positioned(
-            right: 20,
-            bottom: 20,
-            child: FloatingActionButton(
-              heroTag: 'seed-exchange-create',
-              tooltip: 'Buat Listing',
-              onPressed: () => _openCreate(controller),
-              backgroundColor: SeedColors.brandStrong,
-              foregroundColor: Colors.white,
-              child: const Icon(Icons.add, size: 28),
-            ),
+          ModuleCreateAction(
+            heroTag: 'seed-exchange-create',
+            tooltip: 'Buat Listing',
+            onPressed: () => _openCreate(controller),
           ),
         ],
       ),

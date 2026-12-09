@@ -66,7 +66,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tapText('Tambah kebun');
+    expect(find.text('Tambah kebun'), findsNothing);
+    await tester.tap(find.byTooltip('Tambah kebun'));
+    await tester.pumpAndSettle();
     expect(find.text('Nama kebun *', findRichText: true), findsOneWidget);
     expect(find.text('Tipe ruang *', findRichText: true), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '   ');

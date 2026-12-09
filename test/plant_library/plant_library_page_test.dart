@@ -16,6 +16,7 @@ import 'package:ecopatch_app/plant_library/widgets/plant_card.dart';
 import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -136,6 +137,7 @@ void main() {
     expect(find.text('Cocok untuk teras terang'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Tambah ke EcoPatch'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tambah ke EcoPatch'));
     await tester.pumpAndSettle();
     final sheetDropdown = find.byType(DropdownButtonFormField<int>).last;
@@ -327,6 +329,7 @@ void main() {
     await controller.load();
     await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
     await tester.ensureVisible(find.text('Bayam Hijau'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bayam Hijau'));
     await tester.pumpAndSettle();
     expect(find.text('Tanaman tidak tersedia'), findsOneWidget);
@@ -360,6 +363,7 @@ void main() {
       matching: find.text('Tambah ke EcoPatch'),
     );
     await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
     await tester.tap(add);
     await tester.pumpAndSettle();
     expect(find.text('Masuk untuk menanam'), findsOneWidget);
@@ -441,14 +445,16 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
     await tester.enterText(find.byType(TextField), 'bayam');
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.text('Semua kategori'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sayuran'));
-    final apply = find.text('Terapkan Filter');
-    await tester.ensureVisible(apply);
-    await tester.tap(apply);
     await tester.pumpAndSettle();
     expect(queries.last, {'search': 'bayam', 'category': 'vegetables'});
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(queries.last, isEmpty);
+    expect(find.text('bayam'), findsNothing);
+    expect(find.text('Semua kategori'), findsOneWidget);
   });
 
   testWidgets('Form admin membatasi nama dan menerima deskripsi kosong',
@@ -668,7 +674,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Tambah'), findsOneWidget);
+    final add = find.byTooltip('Tambah tanaman');
+    expect(add, findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlantFormPage), findsOneWidget);
   });
 
   testWidgets('PlantDetailPage memunculkan dialog konfirmasi saat hapus', (
@@ -753,7 +763,7 @@ void main() {
     await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tambah'), findsNothing);
+    expect(find.byTooltip('Tambah tanaman'), findsNothing);
 
     final detailService = PlantService(
       client: ApiClient(
@@ -817,7 +827,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Tambah'), findsNothing);
+    expect(find.byTooltip('Tambah tanaman'), findsNothing);
 
     final detailService = PlantService(
       client: ApiClient(
@@ -918,13 +928,15 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Muat lebih banyak'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Muat lebih banyak'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bayam Hijau'), findsOneWidget);
-    expect(find.text('Coba lagi'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Coba lagi'));
+    final retry = find.text('Coba lagi');
+    await tester.scrollUntilVisible(retry, -160,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
 
@@ -1291,25 +1303,31 @@ void main() {
           child: _wrap(child, auth: auth),
         );
 
-    // 1. Halaman daftar + filter sheet
+    // 1. Hero dan filter katalog di layar sempit.
     await tester
         .pumpWidget(scaleWrap(PlantLibraryPage(controller: controller)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Filter'));
-    await tester.pumpAndSettle();
-    expect(find.text('Filter Tanaman'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final hero = find.byKey(const Key('plant-library-hero'));
+    final decoration =
+        tester.widget<Container>(hero).decoration! as BoxDecoration;
+    expect(decoration.borderRadius, isNull);
+    expect(find.descendant(of: hero, matching: find.byType(SvgPicture)),
+        findsNWidgets(3));
+    expect(find.descendant(of: hero, matching: find.byType(FilledButton)),
+        findsNothing);
 
-    await tester.scrollUntilVisible(
-      find.text('Terapkan Filter'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    final space = find.text('Semua ruang');
+    await tester.scrollUntilVisible(space, 160,
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Terapkan Filter'));
+    await tester.tap(space);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Balkon'));
+    await tester.pumpAndSettle();
+    expect(controller.filter.space, 'balcony');
+    expect(tester.takeException(), isNull);
 
     // 2. Bottom sheet tambah ke EcoPatch
     await tester.pumpWidget(

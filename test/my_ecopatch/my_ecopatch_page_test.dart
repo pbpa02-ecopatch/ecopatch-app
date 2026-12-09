@@ -18,7 +18,10 @@ void main() {
     final service = EcoPatchService(
         client: ApiClient(
       baseUrl: 'https://ecopatch.example/api',
-      client: MockClient((_) async {
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/plants/')) {
+          return http.Response('[]', 200);
+        }
         if (++calls == 1) return http.Response('{}', 503);
         return http.Response(
           '[{"id":1,"name":"Kebun Balkon","space_type":"balcony","city":"Depok","size_m2":2,"plant_count":5,"growing_count":3,"stage":"grow"}]',
@@ -38,7 +41,7 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
-    expect(find.text('3 sedang tumbuh'), findsOneWidget);
+    expect(find.text('3 sedang tumbuh', findRichText: true), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Kebun Balkon'), 150,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Kebun Balkon'), findsOneWidget);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ecopatch_app/widgets/module_create_action.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
@@ -95,7 +96,6 @@ class _AuthReloadState extends State<_AuthReload> {
   Widget build(BuildContext context) => widget.child;
 }
 
-
 class _SmartCareView extends StatelessWidget {
   const _SmartCareView();
 
@@ -184,85 +184,82 @@ class _SmartCareView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: controller.needsLogin
-          ? null
-          : FloatingActionButton.extended(
-              key: const Key('add-task'),
-              onPressed: () => _openForm(context),
-              backgroundColor: const Color(0xFF167A38),
-              foregroundColor: Colors.white,
-              icon: const CareLineIcon('plus', size: 22, color: Colors.white),
-              label: Text(
-                'Tugas',
-                style: AppTheme.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
+      body: Stack(
+        children: [
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFDF7E8), Color(0xFFFAEFD5)],
               ),
             ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFDF7E8), Color(0xFFFAEFD5)],
-          ),
-        ),
-        child: RefreshIndicator(
-          color: AppColors.brand600,
-          onRefresh: () async {
-            await Future.wait([
-              controller.load(refresh: true),
-              controller.loadWeather(),
-            ]);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: [
-              CareScene(data: scene),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 104),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CareDateHeader(
-                      date: selected,
-                      onPick: () => _pickDate(context, selected),
+            child: RefreshIndicator(
+              color: AppColors.brand600,
+              onRefresh: () async {
+                await Future.wait([
+                  controller.load(refresh: true),
+                  controller.loadWeather(),
+                ]);
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: [
+                  CareScene(data: scene),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        20, 20, 20, ModuleCreateAction.scrollClearance),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CareDateHeader(
+                          date: selected,
+                          onPick: () => _pickDate(context, selected),
+                        ),
+                        const SizedBox(height: 12),
+                        CareWeekControls(
+                          selected: selected,
+                          isToday: isToday,
+                          onShiftWeek: (dir) => controller
+                              .setDate(selected.add(Duration(days: 7 * dir))),
+                          onToday: () => controller.setDate(today),
+                        ),
+                        const SizedBox(height: 6),
+                        CareWeekStrip(
+                          selected: selected,
+                          today: today,
+                          weather: controller.weather,
+                          onSelect: controller.setDate,
+                        ),
+                        const SizedBox(height: 20),
+                        if (!controller.needsLogin &&
+                            !controller.isLoading) ...[
+                          CareGardenCard(
+                            title: _gardenTitle(selected, isToday),
+                            done: controller.tasks
+                                .where((t) => t.isCompleted)
+                                .length,
+                            total: controller.tasks.length,
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        ..._taskSection(context, controller, scene),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    CareWeekControls(
-                      selected: selected,
-                      isToday: isToday,
-                      onShiftWeek: (dir) => controller
-                          .setDate(selected.add(Duration(days: 7 * dir))),
-                      onToday: () => controller.setDate(today),
-                    ),
-                    const SizedBox(height: 6),
-                    CareWeekStrip(
-                      selected: selected,
-                      today: today,
-                      weather: controller.weather,
-                      onSelect: controller.setDate,
-                    ),
-                    const SizedBox(height: 20),
-                    if (!controller.needsLogin && !controller.isLoading) ...[
-                      CareGardenCard(
-                        title: _gardenTitle(selected, isToday),
-                        done:
-                            controller.tasks.where((t) => t.isCompleted).length,
-                        total: controller.tasks.length,
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                    ..._taskSection(context, controller, scene),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          if (!controller.needsLogin)
+            ModuleCreateAction(
+              key: const Key('add-task'),
+              heroTag: 'smart-care-create',
+              tooltip: 'Tambah Care Task',
+              onPressed: () => _openForm(context),
+            ),
+        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:ecopatch_app/smart_care/services/care_service.dart';
 import 'package:ecopatch_app/smart_care/utils/care_format.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Form tambah atau ubah tugas. Mengembalikan `true` lewat `Navigator.pop`
 /// bila data tersimpan, supaya pemanggil memuat ulang daftar.
@@ -233,7 +234,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       key: const Key('field-plant'),
       initialValue: _plants.any((p) => p.id == _plantId) ? _plantId : null,
       isExpanded: true,
-      decoration: InputDecoration(
+      decoration: ModuleFormStyle.field(
         labelText: 'Tanaman',
         errorText: _serverError('patch_plant'),
       ),
@@ -257,90 +258,113 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
         (_plants.isNotEmpty || _plantOptional);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Ubah tugas' : 'Tugas baru')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-            children: [
-              _plantField(),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: const Key('field-type'),
-                initialValue: _taskType,
-                decoration: InputDecoration(
-                  labelText: 'Jenis tugas',
-                  errorText: _serverError('task_type'),
-                ),
-                items: [
-                  for (final type in types)
-                    DropdownMenuItem(value: type.value, child: Text(type.label)),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _taskType = value);
-                      },
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                key: const Key('field-date'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: _saving ? null : _pickDate,
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Tanggal',
-                    helperText: 'Maksimal $careDateWindowDays hari dari hari ini.',
-                    suffixIcon: const Icon(Icons.calendar_today_outlined),
-                    errorText: _serverError('due_date'),
-                  ),
-                  child: Text(
-                    CareFormat.dateWithDay(_dueDate),
-                    style: AppTheme.body(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('field-notes'),
-                controller: _notesController,
-                enabled: !_saving,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 500,
-                decoration: InputDecoration(
-                  labelText: 'Catatan (opsional)',
-                  errorText: _serverError('notes'),
-                ),
-              ),
-              if (_formError != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _formError!,
-                  key: const Key('form-error'),
-                  style: AppTheme.body(color: AppColors.danger),
-                ),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('submit'),
-                onPressed: canSubmit ? _submit : null,
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
+      backgroundColor: ModuleFormStyle.backgroundColor,
+      appBar: AppBar(
+          backgroundColor: ModuleFormStyle.appBarColor,
+          foregroundColor: ModuleFormStyle.appBarForeground,
+          title: Text(_isEdit ? 'Ubah tugas' : 'Tugas baru')),
+      body: DecoratedBox(
+          decoration: ModuleFormStyle.background,
+          child: SafeArea(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                children: [
+                  Container(
+                    key: const Key('care-task-form-card'),
+                    decoration: ModuleFormStyle.card(),
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _plantField(),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String>(
+                          key: const Key('field-type'),
+                          isExpanded: true,
+                          initialValue: _taskType,
+                          decoration: ModuleFormStyle.field(
+                            labelText: 'Jenis tugas',
+                            errorText: _serverError('task_type'),
+                          ),
+                          items: [
+                            for (final type in types)
+                              DropdownMenuItem(
+                                  value: type.value, child: Text(type.label)),
+                          ],
+                          onChanged: _saving
+                              ? null
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _taskType = value);
+                                  }
+                                },
                         ),
-                      )
-                    : Text(_isEdit ? 'Simpan perubahan' : 'Simpan tugas'),
+                        const SizedBox(height: 16),
+                        InkWell(
+                          key: const Key('field-date'),
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _saving ? null : _pickDate,
+                          child: InputDecorator(
+                            decoration: ModuleFormStyle.field(
+                              labelText: 'Tanggal',
+                              helperText:
+                                  'Maksimal $careDateWindowDays hari dari hari ini.',
+                              suffixIcon:
+                                  const Icon(Icons.calendar_today_outlined),
+                              errorText: _serverError('due_date'),
+                            ),
+                            child: Text(
+                              CareFormat.dateWithDay(_dueDate),
+                              style: AppTheme.body(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('field-notes'),
+                          controller: _notesController,
+                          enabled: !_saving,
+                          minLines: 2,
+                          maxLines: 4,
+                          maxLength: 500,
+                          decoration: ModuleFormStyle.field(
+                            labelText: 'Catatan (opsional)',
+                            errorText: _serverError('notes'),
+                          ),
+                        ),
+                        if (_formError != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _formError!,
+                            key: const Key('form-error'),
+                            style: AppTheme.body(color: AppColors.danger),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    style: ModuleFormStyle.primary,
+                    key: const Key('submit'),
+                    onPressed: canSubmit ? _submit : null,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(_isEdit ? 'Simpan perubahan' : 'Simpan tugas'),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
+          )),
     );
   }
 }

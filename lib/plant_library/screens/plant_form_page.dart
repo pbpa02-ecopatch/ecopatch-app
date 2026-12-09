@@ -9,6 +9,7 @@ import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Form tambah/ubah tanaman (khusus admin `is_staff`).
 class PlantFormPage extends StatefulWidget {
@@ -236,197 +237,204 @@ class _PlantFormPageState extends State<PlantFormPage> {
     return PopScope(
       canPop: !_submitting,
       child: Scaffold(
-        backgroundColor: AppColors.surface100,
+        backgroundColor: ModuleFormStyle.backgroundColor,
         appBar: AppBar(
+          backgroundColor: ModuleFormStyle.appBarColor,
+          foregroundColor: ModuleFormStyle.appBarForeground,
           title: Text(widget.isEditing ? 'Ubah Tanaman' : 'Tambah Tanaman'),
         ),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: AppTheme.card(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_generalError != null) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: AppColors.danger.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: AppColors.danger.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _generalError!,
-                              style: AppTheme.body(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.danger,
+        body: DecoratedBox(
+            decoration: ModuleFormStyle.background,
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: AppTheme.card(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_generalError != null) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: AppColors.danger.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.danger.withValues(alpha: 0.4),
                               ),
                             ),
-                            if (_authExpired) ...[
-                              const SizedBox(height: 8),
-                              OutlinedButton(
-                                onPressed: _relogging ? null : _relogin,
-                                child: const Text('Masuk ulang'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                    TextFormField(
-                      controller: _nameController,
-                      enabled: !_submitting,
-                      decoration: _inputDecoration(
-                        label: 'Nama tanaman *',
-                        hint: 'Contoh: Bayam Hijau',
-                        errorText: _serverError('name'),
-                      ),
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Nama tanaman wajib diisi.';
-                        }
-                        return _validateLength(value, 100);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _scientificController,
-                      enabled: !_submitting,
-                      validator: (value) => _validateLength(value, 150),
-                      decoration: _inputDecoration(
-                        label: 'Nama ilmiah',
-                        hint: 'Contoh: Amaranthus tricolor',
-                        errorText: _serverError('scientific_name'),
-                      ),
-                      textInputAction: TextInputAction.next,
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Kategori *',
-                      value: _category,
-                      options: PlantOptions.categories,
-                      errorText: _serverError('category'),
-                      onChanged: (v) => setState(() => _category = v),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Kebutuhan cahaya *',
-                      value: _sunlight,
-                      options: PlantOptions.sunlights,
-                      errorText: _serverError('sunlight'),
-                      onChanged: (v) => setState(() => _sunlight = v),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Tingkat kesulitan *',
-                      value: _difficulty,
-                      options: PlantOptions.difficulties,
-                      errorText: _serverError('difficulty'),
-                      onChanged: (v) => setState(() => _difficulty = v),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Penempatan *',
-                      value: _indoorOutdoor,
-                      options: PlantOptions.indoorOutdoors,
-                      errorText: _serverError('indoor_outdoor'),
-                      onChanged: (v) => setState(() => _indoorOutdoor = v),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Kebutuhan ruang *',
-                      value: _space,
-                      options: PlantOptions.spaces,
-                      errorText: _serverError('space_requirement'),
-                      onChanged: (v) => setState(() => _space = v),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildDropdown(
-                      label: 'Frekuensi penyiraman',
-                      value: _watering,
-                      options: PlantOptions.waterings,
-                      errorText: _serverError('watering'),
-                      onChanged: (v) => setState(() => _watering = v),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _imageUrlController,
-                      enabled: !_submitting,
-                      decoration: _inputDecoration(
-                        label: 'URL gambar',
-                        hint: 'https://...',
-                        errorText: _serverError('image_url'),
-                      ),
-                      keyboardType: TextInputType.url,
-                      validator: (value) {
-                        final trimmed = value?.trim() ?? '';
-                        if (trimmed.isEmpty) return null;
-                        final lengthError = _validateLength(trimmed, 500);
-                        if (lengthError != null) return lengthError;
-                        final uri = Uri.tryParse(trimmed);
-                        final validScheme = uri != null &&
-                            (uri.scheme == 'http' || uri.scheme == 'https') &&
-                            uri.host.isNotEmpty &&
-                            !RegExp(r'\s').hasMatch(trimmed);
-                        if (!validScheme) {
-                          return 'URL gambar harus diawali http:// atau https:// yang valid.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _descriptionController,
-                      enabled: !_submitting,
-                      decoration: _inputDecoration(
-                        label: 'Deskripsi tanaman',
-                        hint: 'Jelaskan karakteristik dan kecocokan ruang...',
-                        errorText: _serverError('description'),
-                      ),
-                      maxLines: 4,
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _submitting || _unavailable || _relogging
-                            ? null
-                            : _submit,
-                        child: _submitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  color: Colors.white,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _generalError!,
+                                  style: AppTheme.body(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.danger,
+                                  ),
                                 ),
-                              )
-                            : Text(
-                                widget.isEditing
-                                    ? 'Simpan Perubahan'
-                                    : 'Simpan Tanaman',
-                              ),
-                      ),
+                                if (_authExpired) ...[
+                                  const SizedBox(height: 8),
+                                  OutlinedButton(
+                                    onPressed: _relogging ? null : _relogin,
+                                    child: const Text('Masuk ulang'),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                        TextFormField(
+                          controller: _nameController,
+                          enabled: !_submitting,
+                          decoration: _inputDecoration(
+                            label: 'Nama tanaman *',
+                            hint: 'Contoh: Bayam Hijau',
+                            errorText: _serverError('name'),
+                          ),
+                          textInputAction: TextInputAction.next,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Nama tanaman wajib diisi.';
+                            }
+                            return _validateLength(value, 100);
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _scientificController,
+                          enabled: !_submitting,
+                          validator: (value) => _validateLength(value, 150),
+                          decoration: _inputDecoration(
+                            label: 'Nama ilmiah',
+                            hint: 'Contoh: Amaranthus tricolor',
+                            errorText: _serverError('scientific_name'),
+                          ),
+                          textInputAction: TextInputAction.next,
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Kategori *',
+                          value: _category,
+                          options: PlantOptions.categories,
+                          errorText: _serverError('category'),
+                          onChanged: (v) => setState(() => _category = v),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Kebutuhan cahaya *',
+                          value: _sunlight,
+                          options: PlantOptions.sunlights,
+                          errorText: _serverError('sunlight'),
+                          onChanged: (v) => setState(() => _sunlight = v),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Tingkat kesulitan *',
+                          value: _difficulty,
+                          options: PlantOptions.difficulties,
+                          errorText: _serverError('difficulty'),
+                          onChanged: (v) => setState(() => _difficulty = v),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Penempatan *',
+                          value: _indoorOutdoor,
+                          options: PlantOptions.indoorOutdoors,
+                          errorText: _serverError('indoor_outdoor'),
+                          onChanged: (v) => setState(() => _indoorOutdoor = v),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Kebutuhan ruang *',
+                          value: _space,
+                          options: PlantOptions.spaces,
+                          errorText: _serverError('space_requirement'),
+                          onChanged: (v) => setState(() => _space = v),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildDropdown(
+                          label: 'Frekuensi penyiraman',
+                          value: _watering,
+                          options: PlantOptions.waterings,
+                          errorText: _serverError('watering'),
+                          onChanged: (v) => setState(() => _watering = v),
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _imageUrlController,
+                          enabled: !_submitting,
+                          decoration: _inputDecoration(
+                            label: 'URL gambar',
+                            hint: 'https://...',
+                            errorText: _serverError('image_url'),
+                          ),
+                          keyboardType: TextInputType.url,
+                          validator: (value) {
+                            final trimmed = value?.trim() ?? '';
+                            if (trimmed.isEmpty) return null;
+                            final lengthError = _validateLength(trimmed, 500);
+                            if (lengthError != null) return lengthError;
+                            final uri = Uri.tryParse(trimmed);
+                            final validScheme = uri != null &&
+                                (uri.scheme == 'http' ||
+                                    uri.scheme == 'https') &&
+                                uri.host.isNotEmpty &&
+                                !RegExp(r'\s').hasMatch(trimmed);
+                            if (!validScheme) {
+                              return 'URL gambar harus diawali http:// atau https:// yang valid.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _descriptionController,
+                          enabled: !_submitting,
+                          decoration: _inputDecoration(
+                            label: 'Deskripsi tanaman',
+                            hint:
+                                'Jelaskan karakteristik dan kecocokan ruang...',
+                            errorText: _serverError('description'),
+                          ),
+                          maxLines: 4,
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            style: ModuleFormStyle.primary,
+                            onPressed: _submitting || _unavailable || _relogging
+                                ? null
+                                : _submit,
+                            child: _submitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    widget.isEditing
+                                        ? 'Simpan Perubahan'
+                                        : 'Simpan Tanaman',
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            )),
       ),
     );
   }
@@ -467,24 +475,10 @@ class _PlantFormPageState extends State<PlantFormPage> {
     String? hint,
     String? errorText,
   }) {
-    return InputDecoration(
+    return ModuleFormStyle.field(
       labelText: label,
       hintText: hint,
       errorText: errorText,
-      filled: true,
-      fillColor: AppColors.sideBackground,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
-      ),
     );
   }
 }

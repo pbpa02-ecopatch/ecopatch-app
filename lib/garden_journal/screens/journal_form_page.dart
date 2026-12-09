@@ -16,6 +16,7 @@ import 'package:ecopatch_app/garden_journal/widgets/book_cover_artwork.dart';
 import 'package:ecopatch_app/garden_journal/widgets/cover_picker_sheet.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Halaman form tambah / ubah catatan jurnal (matching web `form.html`).
 ///
@@ -253,7 +254,8 @@ class _JournalFormPageState extends State<JournalFormPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColors.brand600),
+                leading:
+                    const Icon(Icons.camera_alt, color: AppColors.brand600),
                 title: const Text('Kamera belakang'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -372,8 +374,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
       final imageBytes = _validatedImage?.bytes ??
           (_pickedImage != null ? await _pickedImage!.readAsBytes() : null);
       final imageName = _validatedImage?.uploadFilename ?? _pickedImage?.name;
-      final selectedColor =
-          _selectedCoverPattern == 'solid' ? _coverColor : '';
+      final selectedColor = _selectedCoverPattern == 'solid' ? _coverColor : '';
 
       if (_isEdit) {
         await widget.provider.updateEntry(
@@ -410,7 +411,9 @@ class _JournalFormPageState extends State<JournalFormPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _isEdit ? 'Catatan berhasil diperbarui' : 'Catatan berhasil dibuat',
+              _isEdit
+                  ? 'Catatan berhasil diperbarui'
+                  : 'Catatan berhasil dibuat',
             ),
             backgroundColor: AppColors.brand600,
           ),
@@ -460,9 +463,10 @@ class _JournalFormPageState extends State<JournalFormPage> {
             : 'Tulis Jurnal Baru');
 
     return Scaffold(
-      backgroundColor: AppColors.surface100,
+      backgroundColor: ModuleFormStyle.backgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.surface100,
+        backgroundColor: ModuleFormStyle.appBarColor,
+        foregroundColor: ModuleFormStyle.appBarForeground,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.ink),
@@ -477,48 +481,50 @@ class _JournalFormPageState extends State<JournalFormPage> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: widget.provider,
-          builder: (context, _) {
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: AppTheme.card(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_needsTwoStepSetup) ...[
-                        _buildStepperHeader(),
-                        const SizedBox(height: 18),
-                      ],
-                      Text(
-                        headerTitle,
-                        style: AppTheme.heading(fontSize: 22),
+      body: DecoratedBox(
+          decoration: ModuleFormStyle.background,
+          child: SafeArea(
+            child: ListenableBuilder(
+              listenable: widget.provider,
+              builder: (context, _) {
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: AppTheme.card(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_needsTwoStepSetup) ...[
+                            _buildStepperHeader(),
+                            const SizedBox(height: 18),
+                          ],
+                          Text(
+                            headerTitle,
+                            style: AppTheme.heading(fontSize: 22),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Catat pertumbuhan tanamanmu bersama Petak',
+                            style: AppTheme.body(
+                              fontSize: 13,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          if (_needsTwoStepSetup && _currentStep == 1)
+                            _buildStep1Setup()
+                          else
+                            _buildStep2Notes(),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Catat pertumbuhan tanamanmu bersama Petak',
-                        style: AppTheme.body(
-                          fontSize: 13,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      if (_needsTwoStepSetup && _currentStep == 1)
-                        _buildStep1Setup()
-                      else
-                        _buildStep2Notes(),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          )),
     );
   }
 
@@ -774,7 +780,8 @@ class _JournalFormPageState extends State<JournalFormPage> {
           _buildLabel('EcoPatch *'),
           _buildWebDropdownField(
             key: ValueKey('ep-$_selectedEcopatch'),
-            value: patches.contains(_selectedEcopatch) ? _selectedEcopatch : null,
+            value:
+                patches.contains(_selectedEcopatch) ? _selectedEcopatch : null,
             hint: 'Pilih EcoPatch...',
             options: patches,
             validator: (val) {
@@ -851,6 +858,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
+              style: ModuleFormStyle.primary,
               onPressed: _goToStep2,
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -865,18 +873,10 @@ class _JournalFormPageState extends State<JournalFormPage> {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: TextButton(
+              style: ModuleFormStyle.cancel,
               onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              child: const Text(
-                'Batal',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              child: const Text('Batal'),
             ),
           ),
         ],
@@ -948,7 +948,8 @@ class _JournalFormPageState extends State<JournalFormPage> {
                     label: const Text(
                       'Ubah Setup /\nSampul',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      style:
+                          TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.ink,
@@ -989,14 +990,14 @@ class _JournalFormPageState extends State<JournalFormPage> {
           _buildLabel('Tanggal *'),
           InkWell(
             onTap: _selectDate,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: ModuleFormStyle.fieldRadius,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+              decoration: const BoxDecoration(
+                color: ModuleFormStyle.fieldFill,
+                borderRadius: ModuleFormStyle.fieldRadius,
+                border: Border.fromBorderSide(ModuleFormStyle.fieldLine),
               ),
               child: Row(
                 children: [
@@ -1078,54 +1079,57 @@ class _JournalFormPageState extends State<JournalFormPage> {
                 ),
                 itemCount: PlantConditionOption.all.length,
                 itemBuilder: (ctx, idx) {
-              final opt = PlantConditionOption.all[idx];
-              final isSelected = _selectedCondition == opt.value;
-              return InkWell(
-                onTap: () => setState(() => _selectedCondition = opt.value),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.brand300.withValues(alpha: 0.35)
-                        : Colors.white,
+                  final opt = PlantConditionOption.all[idx];
+                  final isSelected = _selectedCondition == opt.value;
+                  return InkWell(
+                    onTap: () => setState(() => _selectedCondition = opt.value),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? AppColors.brand600 : AppColors.border,
-                      width: isSelected ? 1.6 : 1.0,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset(
-                        _conditionMascotAsset(opt.value),
-                        width: 42,
-                        height: 42,
-                        fit: BoxFit.contain,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _conditionIndoLabel(opt),
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.body(
-                          fontSize: 12,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w600,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.brand300.withValues(alpha: 0.35)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
                           color: isSelected
                               ? AppColors.brand600
-                              : AppColors.ink,
+                              : AppColors.border,
+                          width: isSelected ? 1.6 : 1.0,
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            _conditionMascotAsset(opt.value),
+                            width: 42,
+                            height: 42,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _conditionIndoLabel(opt),
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.body(
+                              fontSize: 12,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? AppColors.brand600
+                                  : AppColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               );
-            },
-          );
             },
           ),
 
@@ -1136,25 +1140,9 @@ class _JournalFormPageState extends State<JournalFormPage> {
           TextFormField(
             controller: _notesController,
             maxLines: 4,
-            decoration: InputDecoration(
+            decoration: ModuleFormStyle.field(
               hintText:
                   'Ada daun baru? Perlu disiram? Tulis apa yang kamu lihat hari ini.',
-              hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide:
-                    const BorderSide(color: AppColors.brand600, width: 1.6),
-              ),
             ),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -1189,7 +1177,8 @@ class _JournalFormPageState extends State<JournalFormPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
-                      _pickedImage != null || widget.existingEntry?.image != null
+                      _pickedImage != null ||
+                              widget.existingEntry?.image != null
                           ? Icons.check_circle
                           : Icons.photo_camera_outlined,
                       color: AppColors.brand600,
@@ -1292,24 +1281,17 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: TextButton(
+              style: ModuleFormStyle.cancel,
               onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              child: const Text(
-                'Batal',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              child: const Text('Batal'),
             ),
           ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
+              style: ModuleFormStyle.primary,
               onPressed: _isSubmitting ? null : _submit,
               icon: _isSubmitting
                   ? const SizedBox(
@@ -1403,118 +1385,122 @@ class _JournalFormPageState extends State<JournalFormPage> {
                     maxWidth: fieldConstraints.maxWidth,
                   ),
                   shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              onSelected: (val) {
-                state.didChange(val);
-                onSelected(val);
-              },
-              itemBuilder: (ctx) => options.map((name) {
-                final isSelected = name == selected;
-                final existing = showExistingBadge
-                    ? _findExistingBook(name, ecopatchName: _selectedEcopatch)
-                    : null;
-                return PopupMenuItem<String>(
-                  value: name,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  onSelected: (val) {
+                    state.didChange(val);
+                    onSelected(val);
+                  },
+                  itemBuilder: (ctx) => options.map((name) {
+                    final isSelected = name == selected;
+                    final existing = showExistingBadge
+                        ? _findExistingBook(name,
+                            ecopatchName: _selectedEcopatch)
+                        : null;
+                    return PopupMenuItem<String>(
+                      value: name,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.brand300.withValues(alpha: 0.45)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              style: AppTheme.body(
+                                fontSize: 13.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.brand600
+                                    : AppColors.ink,
+                              ),
+                            ),
+                            if (existing != null &&
+                                existing.totalEntries > 0) ...[
+                              const SizedBox(height: 4),
+                              _existingBookBadge(existing.totalEntries),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+                      horizontal: 14,
+                      vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.brand300.withValues(alpha: 0.45)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          name,
-                          style: AppTheme.body(
-                            fontSize: 13.5,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected
+                      color: Colors.white,
+                      borderRadius: ModuleFormStyle.fieldRadius,
+                      border: Border.all(
+                        color: hasError
+                            ? AppColors.danger
+                            : (selected != null
                                 ? AppColors.brand600
-                                : AppColors.ink,
-                          ),
+                                : ModuleFormStyle.fieldLine.color),
+                        width: ModuleFormStyle.fieldLine.width,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: selected == null
+                              ? Text(
+                                  hint,
+                                  style: AppTheme.body(
+                                    fontSize: 13.5,
+                                    color: AppColors.inkMuted,
+                                  ),
+                                )
+                              : Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        selected,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.body(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    if (existingSelected != null &&
+                                        existingSelected.totalEntries > 0) ...[
+                                      const SizedBox(width: 8),
+                                      _existingBookBadge(
+                                        existingSelected.totalEntries,
+                                      ),
+                                    ],
+                                  ],
+                                ),
                         ),
-                        if (existing != null && existing.totalEntries > 0) ...[
-                          const SizedBox(height: 4),
-                          _existingBookBadge(existing.totalEntries),
-                        ],
+                        const Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 20,
+                          color: AppColors.inkMuted,
+                        ),
                       ],
                     ),
                   ),
                 );
-              }).toList(),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: hasError
-                        ? AppColors.danger
-                        : (selected != null
-                            ? AppColors.brand600
-                            : AppColors.border),
-                    width: (hasError || selected != null) ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: selected == null
-                          ? Text(
-                              hint,
-                              style: AppTheme.body(
-                                fontSize: 13.5,
-                                color: AppColors.inkMuted,
-                              ),
-                            )
-                          : Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    selected,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.body(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.ink,
-                                    ),
-                                  ),
-                                ),
-                                if (existingSelected != null &&
-                                    existingSelected.totalEntries > 0) ...[
-                                  const SizedBox(width: 8),
-                                  _existingBookBadge(
-                                    existingSelected.totalEntries,
-                                  ),
-                                ],
-                              ],
-                            ),
-                    ),
-                    const Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 20,
-                      color: AppColors.inkMuted,
-                    ),
-                  ],
-                ),
-              ),
-            );
               },
             ),
             if (hasError) ...[
@@ -1538,8 +1524,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
   Widget _buildLabel(String title, [String? hint]) {
     final isRequired = title.endsWith(' *');
-    final baseTitle =
-        isRequired ? title.substring(0, title.length - 2) : title;
+    final baseTitle = isRequired ? title.substring(0, title.length - 2) : title;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -1580,24 +1565,6 @@ class _JournalFormPageState extends State<JournalFormPage> {
   }
 
   InputDecoration _inputDecoration({String? hint}) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
-      ),
-    );
+    return ModuleFormStyle.field(hintText: hint);
   }
 }
