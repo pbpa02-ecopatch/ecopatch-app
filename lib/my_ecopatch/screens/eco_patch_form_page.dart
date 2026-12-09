@@ -68,6 +68,19 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
     }
   }
 
+  InputDecoration _requiredField(String label) => InputDecoration(
+        label: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: label),
+            const TextSpan(
+              text: ' *',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ]),
+          semanticsLabel: '$label, wajib diisi',
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final spaces = PlantOptions.spaces.where((option) => option.value != 'any');
@@ -88,12 +101,15 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Text('* wajib diisi',
+                          style: AppTheme.body(
+                              fontSize: 12, color: AppColors.inkMuted)),
+                      const SizedBox(height: 12),
                       TextFormField(
                         controller: _name,
                         enabled: !_saving,
                         maxLength: 100,
-                        decoration:
-                            const InputDecoration(labelText: 'Nama kebun'),
+                        decoration: _requiredField('Nama kebun'),
                         validator: (value) =>
                             value == null || value.trim().isEmpty
                                 ? 'Nama kebun wajib diisi.'
@@ -106,8 +122,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                                 ? _space
                                 : null,
                         isExpanded: true,
-                        decoration:
-                            const InputDecoration(labelText: 'Tipe ruang'),
+                        decoration: _requiredField('Tipe ruang'),
                         items: [
                           for (final option in spaces)
                             DropdownMenuItem(
@@ -120,8 +135,10 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                         onChanged: _saving
                             ? null
                             : (value) => setState(() => _space = value),
-                        validator: (value) =>
-                            value == null ? 'Pilih tipe ruang.' : null,
+                        validator: (value) => value == null ||
+                                !spaces.any((option) => option.value == value)
+                            ? 'Pilih tipe ruang.'
+                            : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
