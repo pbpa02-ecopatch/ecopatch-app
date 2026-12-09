@@ -671,6 +671,65 @@ Rincian setiap anggota ada di bawah ini.
 
 </details>
 
+### Strategi prompt dan alur kerja
+
+| Strategi | Penerapan |
+| --- | --- |
+| Konteks dan referensi lebih dulu | Menjelaskan modul yang dikerjakan, mengirim potongan kode atau screenshot, dan menunjuk halaman web maupun modul Flutter yang menjadi acuan. |
+| Pekerjaan dipecah kecil | Satu permintaan untuk satu bagian, misalnya tab, filter, hero, atau formulir, lalu di-commit sebelum lanjut ke bagian berikutnya. |
+| Batasan ruang lingkup | Menyebut file atau modul yang boleh diubah, mempertahankan kode yang sudah berjalan, dan tidak menyentuh file generated. |
+| Iterasi dari hasil nyata | Melaporkan gejala yang terlihat di aplikasi atau keluaran `flutter analyze` dan `flutter test`, bukan hanya meminta AI "memperbaiki". |
+| Meminta alternatif dan review kritis | Meminta beberapa opsi desain atau penjelasan risiko sebelum memilih, bukan langsung menerima hasil pertama. |
+| Verifikasi sebelum dipakai | Membaca diff, menjalankan tes, dan mencoba alur di aplikasi sebelum commit atau push. |
+
+Contoh prompt yang dipakai (diparafrasakan dari percakapan):
+
+- “Jelaskan fungsi file dan widget ini sebelum mengubahnya, lalu tunjukkan bagian yang perlu disesuaikan.”
+- “Buat rancangan halaman Plant Library di Figma berdasarkan referensi web, dan beri beberapa alternatif susunan.”
+- “Kerjakan My EcoPatch seperti di web. Cicil per tahap dan ikuti design system modul lain.”
+- “Lihat hero Smart Care. Bukit dan bunganya masih terlihat gepeng, dan animasinya belum kelihatan.”
+- “Tambahkan widget test untuk galat server, daftar kosong, dan layar 320 × 568. Ubah kode aplikasi kalau ketemu bug.”
+- “Pastikan filter foto Garden Journal tetap tampil sejak awal, termasuk saat buku jurnal belum punya foto.”
+- “Tinjau logika jumlah jurnal per tanaman; pertimbangkan tanaman dengan nama sama di kebun yang berbeda.”
+- “Samakan filter Seed Exchange dengan web. Dropdown sejajar dengan tombol Reset di kanan, dan jangan ubah modul lain.”
+
+### Review manusia dan verifikasi
+
+- **Pemeriksaan kode:** diff dibaca untuk memastikan perubahan sesuai permintaan dan tidak melebar ke modul lain. File generated seperti `linux/`, `macos/`, dan `windows/` tidak diikutkan.
+- **Analisis dan tes Flutter:** `flutter analyze` dijalankan hingga bersih, lalu `flutter test` untuk seluruh suite. Pengecekan terakhir: 328 tes lulus di CI.
+- **Uji langsung:** aplikasi dijalankan sebagai build web lokal dengan backend Django dan akun demo, lalu tampilan serta alur utama dicoba manual.
+- **Perbandingan desain:** hasil antarmuka dibandingkan dengan versi web dan modul lain yang sudah ada, termasuk warna, tipografi, radius, dan susunan komponen.
+- **Commit bertahap:** perubahan dipecah per topik, diperiksa, lalu di-commit dan di-push hanya setelah disetujui.
+- **Video demo:** naskah, urutan adegan, dan hasil rekaman diperiksa ulang; bagian yang tidak sesuai dengan aplikasi dipotong atau diperbaiki.
+
+### Keterbatasan AI dan perbaikan manual
+
+| Temuan | Tindakan |
+| --- | --- |
+| Rancangan Plant Library di Figma belum sesuai identitas visual EcoPatch | Rancangan dibandingkan dengan aplikasi dan referensi, lalu disesuaikan sebelum dipakai. |
+| Hero My EcoPatch awalnya terlihat gepeng dan animasinya belum muncul | Proporsi ilustrasi diperbaiki, animasi ditambahkan, dan dukungan pengaturan kurangi gerakan disiapkan. |
+| Daftar kebun gagal dimuat karena endpoint belum tersedia | Respons 404 diverifikasi lebih dulu, lalu endpoint Django, tes kepemilikan, dan uji lokal ditambahkan. |
+| Filter foto Garden Journal berpotensi tidak tampil saat buku jurnal belum punya foto | Perilaku disepakati agar filter tetap tampil sejak awal, termasuk ketika daftar foto kosong. |
+| Garis kuning muncul saat ukuran jendela desktop diperkecil | Masalah tampilan ditelusuri bersama Gemini dan Codex, diperbaiki, lalu dicek ulang pada ukuran jendela bermasalah. |
+| Logika jumlah jurnal menganggap tanaman bernama sama di kebun berbeda sebagai tanaman yang sama | Logika pencocokan diperbaiki agar identitas tanaman juga mempertimbangkan EcoPatch atau kebunnya. |
+| Saran AI pada Seed Exchange belum tentu sama dengan versi web | Setiap hasil dibandingkan dengan web; susunan filter, dropdown, dan tombol Reset disesuaikan manual. |
+| Materi video dari AI perlu dicek | Narasi dan potongan disesuaikan dengan aplikasi yang sebenarnya; klaim yang tidak sesuai dihapus. |
+
+<details>
+<summary><b>Log percakapan dan dokumentasi prompt</b></summary>
+
+Log mentah percakapan tidak semuanya disimpan. Yang tersedia adalah ringkasan prompt di bagian strategi, riwayat commit, dan catatan pengujian. Karena itu, riwayat Git tidak dipakai untuk menebak baris mana yang ditulis manusia atau AI.
+
+| Materi | Status |
+| --- | --- |
+| Ringkasan prompt per anggota | Tersedia di bagian strategi dan contoh prompt |
+| Log Claude, Antigravity, Codex, Gemini, dan DeepSeek | Tidak tersedia lengkap |
+| Riwayat Git dan pull request | Tersedia, menunjukkan waktu dan tahapan perubahan |
+
+</details>
+
+> AI digunakan sebagai alat bantu untuk eksplorasi, implementasi, debugging, dokumentasi, dan penyiapan materi demo. Kesesuaian dengan kebutuhan, keputusan desain dan arsitektur, pemeriksaan hasil, serta tanggung jawab atas kualitas akhir tetap berada pada anggota tim.
+
 ---
 
 <br>
