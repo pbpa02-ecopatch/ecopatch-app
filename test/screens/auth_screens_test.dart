@@ -14,6 +14,7 @@ import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/screens/register_screen.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/account_button.dart';
+import 'package:ecopatch_app/widgets/google_auth_button.dart';
 
 http.Response json(Object body, [int status = 200]) => http.Response(
       jsonEncode(body),
@@ -35,8 +36,10 @@ AuthProvider makeAuth(
   Future<http.Response> Function(http.Request) handler, {
   List<http.Request>? log,
   String? saved,
+  Future<String?> Function()? googleIdToken,
 }) =>
     AuthProvider(
+      googleIdToken: googleIdToken,
       store: MemoryTokenStore(saved),
       client: ApiClient(
         baseUrl: 'http://x/api',
@@ -437,6 +440,142 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.byKey(const Key('register-create-patch')), findsOneWidget);
+    });
+  });
+
+  group('Login dengan Google', () {
+    test('tidak tersedia tanpa konfigurasi', () async {
+      final auth = makeAuth((_) async => json({}));
+      expect(auth.googleAvailable, isFalse);
+      final result = await auth.loginWithGoogle();
+      expect(result.success, isFalse);
+      expect(result.cancelled, isFalse);
+    });
+
+    test('ID token dikirim ke server dan akun masuk', () async {
+      final log = <http.Request>[];
+      final auth = makeAuth(
+        (_) async => json({'token': 'g-token', 'user': _user}, 201),
+        log: log,
+        googleIdToken: () async => 'id-token-google',
+      );
+      final result = await auth.loginWithGoogle();
+
+      expect(result.success, isTrue);
+      expect(auth.isLoggedIn, isTrue);
+      expect(auth.token, 'g-token');
+      expect(log.single.url.path, '/api/auth/google/');
+      expect(jsonDecode(log.single.body), {'id_token': 'id-token-google'});
+    });
+
+    test('dibatalkan: tidak memanggil server dan tidak dianggap galat',
+        () async {
+      final log = <http.Request>[];
+      final auth = makeAuth((_) async => json({}),
+          log: log, googleIdToken: () async => null);
+      final result = await auth.loginWithGoogle();
+
+      expect(result.cancelled, isTrue);
+      expect(result.success, isFalse);
+      expect(result.message, isNull);
+      expect(log, isEmpty);
+    });
+
+    test('plugin Google melempar galat: pesan ramah, bukan crash', () async {
+      final auth = makeAuth((_) async => json({}),
+          googleIdToken: () async => throw StateError('plugin'));
+      final result = await auth.loginWithGoogle();
+
+      expect(result.success, isFalse);
+      expect(result.message, contains('Google'));
+    });
+
+    test('ditolak server (email belum terverifikasi) menampilkan pesannya',
+        () async {
+      final auth = makeAuth(
+        (_) async => json({
+          'non_field_errors': ['Email Google ini sudah dipakai.'],
+        }, 400),
+        googleIdToken: () async => 'id-token-google',
+      );
+      final result = await auth.loginWithGoogle();
+
+      expect(result.message, 'Email Google ini sudah dipakai.');
+      expect(auth.isLoggedIn, isFalse);
+    });
+
+    Future<ValueNotifier<bool?>> pumpLogin(
+            WidgetTester tester, AuthProvider auth) =>
+        pumpScreen(tester, auth, const LoginScreen());
+
+    testWidgets('tombol tersembunyi bila Google belum dikonfigurasi',
+        (tester) async {
+      final auth = makeAuth((_) async => json({}));
+      await pumpLogin(tester, auth);
+      expect(find.byKey(const Key('google-auth')), findsNothing);
+    });
+
+    testWidgets('di layar masuk: berhasil menutup layar dengan hasil true',
+        (tester) async {
+      final auth = makeAuth(
+        (_) async => json({'token': 'g', 'user': _user}, 201),
+        googleIdToken: () async => 'id-token-google',
+      );
+      final result = await pumpLogin(tester, auth);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('google-auth')), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const Key('google-auth')));
+      await tester.pumpAndSettle();
+
+      expect(result.value, isTrue);
+      expect(auth.isLoggedIn, isTrue);
+    });
+
+    testWidgets('dibatalkan: layar tetap terbuka tanpa pesan galat',
+        (tester) async {
+      final auth =
+          makeAuth((_) async => json({}), googleIdToken: () async => null);
+      final result = await pumpLogin(tester, auth);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('google-auth')), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const Key('google-auth')));
+      await tester.pumpAndSettle();
+
+      expect(result.value, isNull);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byKey(const Key('google-auth-error')), findsNothing);
+    });
+
+    testWidgets('ditolak server: pesan tampil di bawah tombol', (tester) async {
+      final auth = makeAuth(
+        (_) async => json({
+          'non_field_errors': ['Token Google tidak valid.'],
+        }, 400),
+        googleIdToken: () async => 'id-token-google',
+      );
+      await pumpLogin(tester, auth);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('google-auth')), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const Key('google-auth')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Token Google tidak valid.'), findsOneWidget);
+      expect(auth.isLoggedIn, isFalse);
+    });
+
+    testWidgets('layar daftar menawarkan "Daftar dengan Google"',
+        (tester) async {
+      final auth =
+          makeAuth((_) async => json({}), googleIdToken: () async => null);
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      await tester.scrollUntilVisible(find.byKey(const Key('google-auth')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Daftar dengan Google'), findsOneWidget);
+      expect(find.byType(GoogleAuthButton), findsOneWidget);
     });
   });
 

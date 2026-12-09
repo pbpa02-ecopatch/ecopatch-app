@@ -8,6 +8,7 @@ import 'package:ecopatch_app/core/config.dart';
 import 'package:ecopatch_app/screens/register_screen.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/widgets/google_auth_button.dart';
 
 /// Layar masuk. Menutup dirinya (`pop(true)`) setelah berhasil masuk.
 class LoginScreen extends StatefulWidget {
@@ -160,6 +161,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       )
                     : const Text('Masuk'),
+              ),
+              const SizedBox(height: 12),
+              GoogleAuthButton(
+                onSignedIn: () => Navigator.of(context).pop(true),
               ),
               const SizedBox(height: 8),
               TextButton(

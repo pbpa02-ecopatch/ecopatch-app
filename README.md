@@ -379,6 +379,7 @@ flutter run -d chrome      # cara cepat untuk melihat tampilan
 ```
 
 - **Butuh backend yang hidup.** Alamat API dibaca dari `--dart-define=API_BASE_URL=...` (bawaannya PWS: `https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/api`). Untuk development lokal, jalankan repo web (`python manage.py runserver`) lalu pakai `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api` di emulator Android, atau `http://localhost:8000/api` di Chrome. Repo web: <https://github.com/pbpa02-ecopatch/ecopatch-web>.
+- **Login dengan Google (opsional).** Tombol "Lanjut dengan Google" hanya muncul bila `--dart-define=GOOGLE_SERVER_CLIENT_ID=<Web client ID>` diisi, nilainya sama dengan `GOOGLE_CLIENT_ID` di server. Aplikasi mengirim ID token ke `POST /api/auth/google/`, dan server yang memeriksanya ke Google. Belum tersedia di Flutter web; uji di emulator atau perangkat. Android juga butuh OAuth client bertipe Android (package name dan SHA-1) di Google Cloud Console.
 - **Versi Flutter.** Repo ini diuji dengan Flutter 3.47. Menjalankan `flutter pub get` dengan versi Flutter lain bisa mengubah `pubspec.lock` dan file `generated_plugin_registrant` di `android/`, `ios/`, `linux/`, `macos/`, dan `windows/`. Perubahan itu normal, tetapi jangan di-commit kalau bukan bagian dari pekerjaanmu.
 - **Membangun APK:** `flutter build apk --release`. Bitrise menjalankan langkah yang sama untuk rilis.
 - **Memeriksa kode:** `flutter analyze` untuk lint, dan `flutter test` untuk widget test.
