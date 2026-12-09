@@ -1347,7 +1347,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     bool showExistingBadge = false,
   }) {
     // Dropdown standar form (lihat ModuleFormStyle), sama dengan form lain.
-    Widget option(String name, {required bool inMenu}) {
+    Widget option(String name) {
       final existing = showExistingBadge
           ? _findExistingBook(name, ecopatchName: _selectedEcopatch)
           : null;
@@ -1374,14 +1374,18 @@ class _JournalFormPageState extends State<JournalFormPage> {
       dropdownColor: ModuleFormStyle.menuColor,
       borderRadius: ModuleFormStyle.menuRadius,
       icon: ModuleFormStyle.dropdownIcon,
-      decoration: ModuleFormStyle.field(hintText: hint),
+      decoration: ModuleFormStyle.field(),
+      hint: Text(
+        hint,
+        style: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
+      ),
       validator: validator,
       items: [
         for (final name in options)
-          DropdownMenuItem(value: name, child: option(name, inMenu: true)),
+          DropdownMenuItem(value: name, child: option(name)),
       ],
       selectedItemBuilder: (context) => [
-        for (final name in options) option(name, inMenu: false),
+        for (final name in options) option(name),
       ],
       onChanged: options.isEmpty
           ? null

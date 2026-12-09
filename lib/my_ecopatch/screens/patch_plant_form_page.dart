@@ -95,15 +95,19 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Text('* wajib diisi',
+                              style: AppTheme.body(
+                                  fontSize: 12, color: AppColors.inkMuted)),
+                          const SizedBox(height: 12),
                           FormField<Plant>(
                             validator: (value) =>
                                 value == null ? 'Pilih tanaman.' : null,
                             builder: (field) => Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                OutlinedButton.icon(
-                                  icon: const Icon(Icons.search),
-                                  onPressed: _saving
+                                InkWell(
+                                  borderRadius: ModuleFormStyle.fieldRadius,
+                                  onTap: _saving
                                       ? null
                                       : () async {
                                           final plant =
@@ -123,12 +127,30 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                                           setState(() => _plant = plant);
                                           field.didChange(plant);
                                         },
-                                  label: Text(_plant?.name ?? 'Pilih tanaman'),
+                                  child: InputDecorator(
+                                    isEmpty: _plant == null,
+                                    decoration: ModuleFormStyle.field(
+                                      label: const Text.rich(
+                                        TextSpan(children: [
+                                          TextSpan(text: 'Tanaman'),
+                                          TextSpan(
+                                            text: ' *',
+                                            style: TextStyle(
+                                                color: AppColors.danger),
+                                          ),
+                                        ]),
+                                        semanticsLabel: 'Tanaman, wajib diisi',
+                                      ),
+                                      hintText: 'Pilih tanaman',
+                                      errorText: field.errorText,
+                                      suffixIcon: const Icon(Icons.search),
+                                    ).copyWith(
+                                        floatingLabelBehavior:
+                                            FloatingLabelBehavior.always),
+                                    child: Text(_plant?.name ?? '',
+                                        style: AppTheme.body(fontSize: 14)),
+                                  ),
                                 ),
-                                if (field.errorText case final error?)
-                                  Text(error,
-                                      style: AppTheme.body(
-                                          color: AppColors.danger)),
                               ],
                             ),
                           ),
@@ -170,13 +192,23 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                                   },
                           ),
                           const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: _saving ? null : _pickDate,
-                            icon: const Icon(Icons.calendar_today),
-                            label: Text(_date == null
-                                ? 'Tanggal tanam, opsional'
-                                : MaterialLocalizations.of(context)
-                                    .formatMediumDate(_date!)),
+                          InkWell(
+                            borderRadius: ModuleFormStyle.fieldRadius,
+                            onTap: _saving ? null : _pickDate,
+                            child: InputDecorator(
+                              isEmpty: _date == null,
+                              decoration: ModuleFormStyle.field(
+                                labelText: 'Tanggal tanam, opsional',
+                                suffixIcon:
+                                    const Icon(Icons.calendar_today_outlined),
+                              ),
+                              child: Text(
+                                  _date == null
+                                      ? ''
+                                      : MaterialLocalizations.of(context)
+                                          .formatMediumDate(_date!),
+                                  style: AppTheme.body(fontSize: 14)),
+                            ),
                           ),
                           if (_date != null)
                             TextButton(
