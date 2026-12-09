@@ -6,6 +6,7 @@ import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/core/token_store.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_detail_page.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_library_page.dart';
@@ -998,5 +999,82 @@ void main() {
 
     expect(controller.patches, isEmpty);
     expect(controller.recommendations, isEmpty);
+  });
+
+  testWidgets('Image.network mengirim header User-Agent deskriptif untuk Wikimedia', (
+    tester,
+  ) async {
+    final plant = Plant.fromJson({
+      ..._plantJson(),
+      'image_url': 'https://upload.wikimedia.org/wikipedia/commons/test.jpg',
+    });
+    await tester.pumpWidget(_wrap(PlantCard(plant: plant, onTap: () {})));
+    final thumbImage = tester.widget<Image>(find.byType(Image));
+    final thumbProvider = thumbImage.image as ResizeImage;
+    final thumbNetwork = thumbProvider.imageProvider as NetworkImage;
+    expect(thumbNetwork.headers?['User-Agent'], PlantOptions.imageUserAgent);
+
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        client: MockClient((_) async => http.Response('{}', 500)),
+      ),
+    );
+    await tester.pumpWidget(
+      _wrap(PlantDetailPage(plant: plant, service: service)),
+    );
+    final heroImage = tester.widget<Image>(find.byType(Image));
+    final heroProvider = heroImage.image as ResizeImage;
+    final heroNetwork = heroProvider.imageProvider as NetworkImage;
+    expect(heroNetwork.headers?['User-Agent'], PlantOptions.imageUserAgent);
+  });
+
+  test('loadMore diabaikan saat load(refresh: true) sedang berjalan', () async {
+    var requestCount = 0;
+    final refreshCompleter = Completer<http.Response>();
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        client: MockClient((request) async {
+          requestCount += 1;
+          if (requestCount == 1) {
+            return http.Response(
+              jsonEncode({
+                'count': 2,
+                'next': 'https://example.test/api/plants/?page=2',
+                'previous': null,
+                'results': [_plantJson(id: 1, name: 'Bayam Hijau')],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return refreshCompleter.future;
+        }),
+      ),
+    );
+    final controller = PlantLibraryController(service: service);
+    await controller.load();
+    expect(controller.hasNext, isTrue);
+
+    final pendingRefresh = controller.load(refresh: true);
+    await Future<void>.delayed(Duration.zero);
+    await controller.loadMore();
+    expect(requestCount, 2);
+
+    refreshCompleter.complete(
+      http.Response(
+        jsonEncode({
+          'count': 1,
+          'next': null,
+          'previous': null,
+          'results': [_plantJson(id: 1, name: 'Bayam Segar')],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await pendingRefresh;
+    expect(controller.plants.single.name, 'Bayam Segar');
   });
 }

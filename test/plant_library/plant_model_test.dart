@@ -85,6 +85,25 @@ void main() {
       expect(nulled.wateringIntervalDays, isNull);
     });
 
+    test('fromJson aman bila tipe field JSON tidak terduga', () {
+      final plant = Plant.fromJson({
+        'id': '10',
+        'name': 12345,
+        'scientific_name': ['Amaranthus'],
+        'category': {'value': 'vegetables'},
+        'sunlight': true,
+        'difficulty': 1,
+        'indoor_outdoor': null,
+        'space_requirement': 99,
+        'watering': false,
+        'description': 42,
+      });
+
+      expect(plant.id, 10);
+      expect(plant.name, isA<String>());
+      expect(plant.scientificName, isA<String>());
+    });
+
     test('toJson menghasilkan payload snake_case sesuai API', () {
       const plant = Plant(
         id: 2,

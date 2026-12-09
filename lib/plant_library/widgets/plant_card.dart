@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -166,6 +167,9 @@ class _PlantThumb extends StatelessWidget {
                 imageUrl!,
                 fit: BoxFit.cover,
                 cacheWidth: 240,
+                headers: const {
+                  'User-Agent': PlantOptions.imageUserAgent,
+                },
                 loadingBuilder: (_, child, progress) =>
                     progress == null ? child : const _ThumbPlaceholder(),
                 errorBuilder: (_, __, ___) => const _ThumbPlaceholder(),
@@ -263,6 +267,7 @@ class _InfoPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.body(
                 fontSize: 11.5,

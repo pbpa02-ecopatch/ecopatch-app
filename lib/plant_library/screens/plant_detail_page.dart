@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/screens/login_screen.dart';
@@ -378,6 +379,9 @@ class _HeroImage extends StatelessWidget {
               imageUrl!,
               fit: BoxFit.cover,
               cacheWidth: 960,
+              headers: const {
+                'User-Agent': PlantOptions.imageUserAgent,
+              },
               loadingBuilder: (_, child, progress) =>
                   progress == null ? child : const _HeroPlaceholder(),
               errorBuilder: (_, __, ___) => const _HeroPlaceholder(),

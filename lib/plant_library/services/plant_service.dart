@@ -4,9 +4,13 @@ import 'package:ecopatch_app/plant_library/models/plant.dart';
 /// Pemanggil endpoint Plant Library di `/api/plants/` serta integrasi
 /// EcoPatch (`/api/ecopatches/`) untuk rekomendasi dan tambah tanaman.
 class PlantService {
-  PlantService({ApiClient? client}) : _client = client ?? ApiClient();
+  PlantService({
+    ApiClient? client,
+    this.timeout = const Duration(seconds: 15),
+  }) : _client = client ?? ApiClient();
 
   final ApiClient _client;
+  final Duration timeout;
 
   static const String _plantsPath = '/plants/';
   static const String _patchesPath = '/ecopatches/';
@@ -18,28 +22,26 @@ class PlantService {
     PlantFilter filter = const PlantFilter(),
     int page = 1,
   }) async {
-    final json = await _client.getJson(
-      _plantsPath,
-      query: filter.toQuery(page: page),
-    );
+    final json = await _client
+        .getJson(_plantsPath, query: filter.toQuery(page: page))
+        .timeout(timeout);
     return PlantPageResult.fromJson(json);
   }
 
   Future<Plant> fetchPlant(int id) async {
-    final json = await _client.getJson('$_plantsPath$id/');
+    final json = await _client.getJson('$_plantsPath$id/').timeout(timeout);
     return Plant.fromJson(json);
   }
 
   Future<List<Plant>> fetchRecommendations(int patchId) async {
-    final json = await _client.getJson(
-      '${_plantsPath}recommendations/',
-      query: {'patch': '$patchId'},
-    );
+    final json = await _client
+        .getJson('${_plantsPath}recommendations/', query: {'patch': '$patchId'})
+        .timeout(timeout);
     return PlantPageResult.fromJson(json).results;
   }
 
   Future<List<EcoPatchSummary>> fetchUserPatches() async {
-    final json = await _client.getJson(_patchesPath);
+    final json = await _client.getJson(_patchesPath).timeout(timeout);
     final raw = json['results'];
     if (raw is! List) return const [];
     return raw
@@ -59,18 +61,20 @@ class PlantService {
       'plant': plantId,
       'quantity': quantity,
       'planted_at': date,
-    });
+    }).timeout(timeout);
   }
 
   Future<Plant> createPlant(Map<String, dynamic> payload) async {
-    final json = await _client.postJson(_plantsPath, payload);
+    final json = await _client.postJson(_plantsPath, payload).timeout(timeout);
     return Plant.fromJson(json);
   }
 
   Future<Plant> updatePlant(int id, Map<String, dynamic> payload) async {
-    final json = await _client.patchJson('$_plantsPath$id/', payload);
+    final json =
+        await _client.patchJson('$_plantsPath$id/', payload).timeout(timeout);
     return Plant.fromJson(json);
   }
 
-  Future<void> deletePlant(int id) => _client.delete('$_plantsPath$id/');
+  Future<void> deletePlant(int id) =>
+      _client.delete('$_plantsPath$id/').timeout(timeout);
 }
