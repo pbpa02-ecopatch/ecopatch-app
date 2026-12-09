@@ -12,6 +12,8 @@ class SeedExchangeCard extends StatelessWidget {
   const SeedExchangeCard({super.key, required this.listing, this.onTap});
 
   final SeedExchange listing;
+
+  /// Biasanya membuka halaman detail listing.
   final VoidCallback? onTap;
 
   @override
@@ -147,12 +149,14 @@ class SeedExchangeCard extends StatelessWidget {
     );
   }
 
+  /// Huruf pertama nama pemilik untuk avatar; "?" bila namanya kosong.
   static String _initial(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
   }
 }
 
+/// Foto listing 88 px; bila tidak ada atau gagal dimuat, tampil ikon cadangan.
 class _Media extends StatelessWidget {
   const _Media({required this.image});
 
@@ -178,6 +182,7 @@ class _Media extends StatelessWidget {
   }
 }
 
+/// Ikon Seed Exchange di atas latar hijau lembut sebagai pengganti foto.
 class _Placeholder extends StatelessWidget {
   const _Placeholder();
 

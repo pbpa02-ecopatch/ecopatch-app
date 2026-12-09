@@ -10,6 +10,7 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 class SeedExchangeHero extends StatelessWidget {
   const SeedExchangeHero({super.key, required this.onCreate});
 
+  /// Dipanggil saat tombol "Buat Listing" ditekan.
   final VoidCallback onCreate;
 
   @override
@@ -23,22 +24,16 @@ class SeedExchangeHero extends StatelessWidget {
     );
   }
 
+  /// Susunan hero, dari belakang ke depan: gradien langit, ilustrasi latar,
+  /// teks dan tombol, lalu gerai bibit dengan maskot di bagian bawah.
   Widget _buildHero(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFD8C48D), width: 3)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0, 0.34, 0.66, 1],
-          colors: [
-            Color(0xFFFFEFC4),
-            Color(0xFFFFF7E0),
-            Color(0xFFEEF7DF),
-            Color(0xFFDFF1D4),
-          ],
+        border: Border(
+          bottom: BorderSide(color: SeedColors.heroEdge, width: 3),
         ),
+        gradient: SeedColors.heroGradient,
       ),
       child: SizedBox(
         height: 420,

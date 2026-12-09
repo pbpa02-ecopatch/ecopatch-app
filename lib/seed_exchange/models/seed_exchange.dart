@@ -6,7 +6,10 @@ enum SeedExchangeTab {
 
   const SeedExchangeTab(this.label, this.subtitle);
 
+  /// Judul tab.
   final String label;
+
+  /// Keterangan singkat tab (belum dipakai di UI mobile).
   final String subtitle;
 }
 
@@ -58,9 +61,13 @@ class SeedExchange {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// Status dari API: tersedia.
   bool get isAvailable => status == 'available';
+  /// Status dari API: ada yang memesan, menunggu konfirmasi pemilik.
   bool get isRequested => status == 'requested';
+  /// Status dari API: booking sudah diterima pemilik.
   bool get isReserved => status == 'reserved';
+  /// Status dari API: pertukaran selesai.
   bool get isCompleted => status == 'completed';
 
   /// Listing sendiri tidak bisa dipesan.
@@ -69,6 +76,8 @@ class SeedExchange {
   /// Pemesan masih boleh membatalkan selama menunggu konfirmasi.
   bool get canCancelBooking => isRequester && isRequested;
 
+  /// Baca satu listing dari JSON API. Field yang hilang diberi nilai bawaan
+  /// supaya satu data rusak tidak menjatuhkan seluruh halaman.
   factory SeedExchange.fromJson(Map<String, dynamic> json) {
     return SeedExchange(
       // `id` yang hilang atau bertipe lain jangan sampai menjatuhkan seluruh
@@ -107,11 +116,13 @@ class SeedExchange {
         'description': description,
       };
 
+  /// URL foto, atau null bila kosong atau bukan teks.
   static String? _imageUrl(dynamic value) {
     if (value is! String || value.isEmpty) return null;
     return value;
   }
 
+  /// Tanggal ISO 8601, atau null bila tidak ada atau tidak terbaca.
   static DateTime? _date(dynamic value) {
     if (value is! String) return null;
     return DateTime.tryParse(value);
@@ -127,13 +138,18 @@ class SeedExchangePageResult {
     this.previous,
   });
 
+  /// Jumlah seluruh hasil di semua halaman.
   final int count;
+
+  /// URL halaman berikutnya dan sebelumnya; null bila tidak ada.
   final String? next;
   final String? previous;
   final List<SeedExchange> results;
 
+  /// Masih ada halaman berikutnya yang bisa dimuat.
   bool get hasNext => next != null;
 
+  /// Baca satu halaman hasil dari JSON DRF.
   factory SeedExchangePageResult.fromJson(Map<String, dynamic> json) {
     final items = json['results'] as List<dynamic>? ?? const [];
     final results = items
@@ -162,13 +178,20 @@ class SeedExchangeFilter {
   });
 
   final String? itemType;
+
+  /// Nama tanaman; dicocokkan sebagian dan tidak peduli huruf besar-kecil.
   final String? plant;
   final String? city;
   final String? transactionType;
   final String? status;
+
+  /// Kata kunci untuk judul, nama tanaman, dan deskripsi.
   final String? search;
+
+  /// True membatasi hasil ke listing milik pengguna (tab Listing Saya).
   final bool mine;
 
+  /// Ada filter atau pencarian aktif; `mine` tidak dihitung karena itu tab.
   bool get hasActiveFilters =>
       _filled(itemType) ||
       _filled(plant) ||
@@ -177,6 +200,8 @@ class SeedExchangeFilter {
       _filled(status) ||
       _filled(search);
 
+  /// Salinan dengan sebagian field diganti. Field tidak bisa dikosongkan lewat
+  /// nilai null, jadi pakai parameter `clear...` untuk menghapus satu filter.
   SeedExchangeFilter copyWith({
     String? itemType,
     String? plant,
@@ -226,6 +251,7 @@ class SeedExchangeFilter {
         mine,
       );
 
+  /// Parameter query untuk `GET /api/seeds/`; yang kosong tidak ikut dikirim.
   Map<String, String> toQuery({int page = 1}) => {
         if (_filled(itemType)) 'item_type': itemType!,
         if (_filled(plant)) 'plant': plant!,
@@ -237,6 +263,7 @@ class SeedExchangeFilter {
         if (page > 1) 'page': '$page',
       };
 
+  /// True bila [value] berisi teks selain spasi.
   static bool _filled(String? value) =>
       value != null && value.trim().isNotEmpty;
 

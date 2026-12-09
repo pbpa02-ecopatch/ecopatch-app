@@ -18,6 +18,7 @@ class SeedExchangeService {
   /// pengguna memesan.
   final Map<int, SeedExchange> _bookedListings = <int, SeedExchange>{};
 
+  /// Apakah listing [id] ada dalam catatan booking sesi ini.
   bool hasBooked(int id) => _bookedListings.containsKey(id);
 
   /// Snapshot listing yang sedang dibooking pengguna, terbaru lebih dulu.
@@ -46,6 +47,7 @@ class SeedExchangeService {
   String? get token => _client.token;
   set token(String? value) => _client.token = value;
 
+  /// Ambil satu halaman listing sesuai [filter]; [page] dimulai dari 1.
   Future<SeedExchangePageResult> fetchListings({
     SeedExchangeFilter filter = const SeedExchangeFilter(),
     int page = 1,
@@ -57,11 +59,13 @@ class SeedExchangeService {
     return SeedExchangePageResult.fromJson(json);
   }
 
+  /// Ambil satu listing berdasarkan [id].
   Future<SeedExchange> fetchListing(int id) async {
     final json = await _client.getJson('$_path$id/');
     return SeedExchange.fromJson(json);
   }
 
+  /// Buat listing baru; foto dikirim sebagai multipart bila [image] ada.
   Future<SeedExchange> createListing({
     required String title,
     required String itemType,
@@ -88,6 +92,7 @@ class SeedExchangeService {
     return SeedExchange.fromJson(json);
   }
 
+  /// Ubah listing [id] dengan PATCH; [image] diisi hanya bila foto diganti.
   Future<SeedExchange> updateListing(
     int id, {
     required String title,
@@ -116,6 +121,7 @@ class SeedExchangeService {
     return SeedExchange.fromJson(json);
   }
 
+  /// Hapus listing [id]; hanya pemilik yang diizinkan server.
   Future<void> deleteListing(int id) => _client.delete('$_path$id/');
 
   /// Booking oleh pengguna lain: `available` menjadi menunggu konfirmasi.
@@ -145,11 +151,13 @@ class SeedExchangeService {
     return listing;
   }
 
+  /// POST ke aksi status (`book`, `accept`, `complete`, `reopen`, `cancel`).
   Future<SeedExchange> _action(int id, String action) async {
     final json = await _client.postJson('$_path$id/$action/', const {});
     return SeedExchange.fromJson(json);
   }
 
+  /// Field teks untuk create dan update, bernama sesuai API.
   Map<String, String> _fields({
     required String title,
     required String itemType,

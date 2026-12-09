@@ -4,14 +4,15 @@ import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
+// Pasangan warna latar dan teks tiap pil, diambil dari token [SeedColors].
 const Color _greenBackground = SeedColors.brandSoft;
 const Color _greenForeground = SeedColors.brandStrong;
 const Color _amberBackground = SeedColors.warnBg;
 const Color _amberForeground = SeedColors.warn;
 const Color _blueBackground = SeedColors.rainBg;
 const Color _blueForeground = SeedColors.rain;
-const Color _mutedBackground = Color(0x1417301F);
-const Color _typeBackground = Color(0x38B9A46A);
+const Color _mutedBackground = SeedColors.tintMuted;
+const Color _typeBackground = SeedColors.tintType;
 
 /// Pil kecil untuk jenis, transaksi, dan status listing.
 class SeedExchangePill extends StatelessWidget {
@@ -23,11 +24,15 @@ class SeedExchangePill extends StatelessWidget {
     this.dot = false,
   });
 
+/// Teks pil, misalnya "Give Away" atau "Available".
   final String label;
   final Color background;
   final Color foreground;
+
+  /// Titik kecil di depan label; dipakai pil status.
   final bool dot;
 
+  /// Pil jenis listing (Seed, Seedling, Cutting, Plant), selalu netral.
   factory SeedExchangePill.itemType(SeedExchange listing) {
     return SeedExchangePill(
       label: listing.itemTypeDisplay,
@@ -36,6 +41,7 @@ class SeedExchangePill extends StatelessWidget {
     );
   }
 
+  /// Pil jenis transaksi: hijau untuk Give Away, oranye untuk Swap.
   factory SeedExchangePill.transaction(SeedExchange listing) {
     final giveaway = listing.transactionType == 'giveaway';
     return SeedExchangePill(
@@ -45,6 +51,7 @@ class SeedExchangePill extends StatelessWidget {
     );
   }
 
+  /// Pil status listing, lengkap dengan titik penanda.
   factory SeedExchangePill.status(SeedExchange listing) {
     return SeedExchangePill(
       label: listing.statusDisplay,
@@ -54,6 +61,7 @@ class SeedExchangePill extends StatelessWidget {
     );
   }
 
+  /// Warna latar pil untuk [status] API; status tak dikenal dianggap selesai.
   static Color statusBackground(String status) {
     switch (status) {
       case 'available':
@@ -67,6 +75,7 @@ class SeedExchangePill extends StatelessWidget {
     }
   }
 
+  /// Warna teks pil untuk [status] API; pasangan dari [statusBackground].
   static Color statusForeground(String status) {
     switch (status) {
       case 'available':

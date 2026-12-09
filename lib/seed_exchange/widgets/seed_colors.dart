@@ -36,6 +36,18 @@ class SeedColors {
   /// Tanah `--seed-soil`, dipakai untuk aksen garis tipis.
   static const Color soil = Color(0xFF8A6A4A);
 
+  /// Isian pil/lencana netral: garis `#b9a46a` pada opasitas 30%.
+  static const Color tintSoft = Color(0x4DB9A46A);
+
+  /// Isian pil jenis listing: garis `#b9a46a` pada opasitas 22%.
+  static const Color tintType = Color(0x38B9A46A);
+
+  /// Isian pil status "selesai": tinta `#17301f` pada opasitas 8%.
+  static const Color tintMuted = Color(0x1417301F);
+
+  /// Krem tembus pandang untuk kartu keadaan kosong (`#fffdf6` opasitas 55%).
+  static const Color creamGlass = Color(0x8CFFFDF6);
+
   static const Color ink = Color(0xFF17301F);
   static const Color muted = Color(0xFF4C6853);
 
@@ -51,6 +63,25 @@ class SeedColors {
   static const Color lateBg = Color(0xFFFBDCD5);
   static const Color rain = Color(0xFF1F6F99);
   static const Color rainBg = Color(0xFFDCEDF3);
+
+  /// Warna bayangan menu dropdown (`.seed-menu`).
+  static const Color menuShadow = Color(0x7322301F);
+
+  /// Garis bawah hero `.seed-hero`.
+  static const Color heroEdge = Color(0xFFD8C48D);
+
+  /// Gradien langit-ke-rumput pada latar hero.
+  static const LinearGradient heroGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0, 0.34, 0.66, 1],
+    colors: [
+      Color(0xFFFFEFC4),
+      Color(0xFFFFF7E0),
+      Color(0xFFEEF7DF),
+      Color(0xFFDFF1D4),
+    ],
+  );
 
   /// Bayangan `.seed-card`: `0 14px 30px -18px rgba(23, 48, 31, .35)`.
   static const List<BoxShadow> cardShadow = [

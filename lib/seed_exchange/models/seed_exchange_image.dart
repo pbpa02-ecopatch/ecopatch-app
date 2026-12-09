@@ -47,6 +47,7 @@ class SeedExchangeImage {
     return null;
   }
 
+  /// Ukuran foto tidak melebihi [maxBytes].
   bool get hasAllowedSize => bytes.length <= maxBytes;
 
   /// Nama file dengan ekstensi yang cocok dengan isi foto.

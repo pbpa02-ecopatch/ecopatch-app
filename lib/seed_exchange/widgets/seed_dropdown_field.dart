@@ -21,11 +21,18 @@ class SeedDropdownField extends StatelessWidget {
     this.enabled = true,
   });
 
+  /// Judul di atas kotak; juga dipakai pada pesan "Pilih ..." bila kosong.
   final String label;
+
+  /// Teks abu-abu saat belum ada pilihan.
   final String hint;
+
+  /// Nilai API yang sedang terpilih, atau null bila belum memilih.
   final String? value;
   final List<SeedExchangeOption> options;
   final ValueChanged<String?> onChanged;
+
+  /// False menonaktifkan ketukan, misalnya saat form sedang mengirim.
   final bool enabled;
 
   @override
@@ -110,6 +117,7 @@ class SeedDropdownField extends StatelessWidget {
     );
   }
 
+  /// Label dari nilai terpilih; nilai di luar [options] ditampilkan apa adanya.
   String? _labelOf(String? selected) {
     if (selected == null) return null;
     for (final option in options) {
@@ -119,6 +127,7 @@ class SeedDropdownField extends StatelessWidget {
   }
 }
 
+/// Kotak pemicu menu: label pilihan dan panah yang berbalik saat terbuka.
 class _Trigger extends StatelessWidget {
   const _Trigger({
     required this.label,

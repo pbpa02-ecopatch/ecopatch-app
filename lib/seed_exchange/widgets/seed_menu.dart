@@ -13,11 +13,13 @@ class SeedMenuItem {
     this.selected = false,
   });
 
+  /// Teks pilihan.
   final String label;
 
   /// `null` dipakai untuk pilihan "Semua ..." pada filter.
   final String? value;
 
+  /// Pilihan yang sedang aktif ditandai hijau dan huruf tebal.
   final bool selected;
 }
 
@@ -37,7 +39,10 @@ class SeedMenu extends StatefulWidget {
     this.alignmentOffset = const Offset(0, 6),
   });
 
+  /// Pilihan yang ditampilkan, berurutan dari atas.
   final List<SeedMenuItem> items;
+
+  /// Dipanggil dengan `value` pilihan yang diketuk, lalu menu menutup sendiri.
   final ValueChanged<String?> onSelected;
 
   /// Membangun pemicu menu; [isOpen] dipakai untuk memutar ikon panah dan
@@ -48,8 +53,14 @@ class SeedMenu extends StatefulWidget {
     VoidCallback toggle,
   ) builder;
 
+  /// Lebar minimum panel menu.
   final double minWidth;
+
+  /// Lebar maksimum panel; bila null dipakai yang terbesar antara [minWidth]
+  /// dan 280.
   final double? maxWidth;
+
+  /// Jarak panel dari pemicunya.
   final Offset alignmentOffset;
 
   @override
@@ -59,6 +70,7 @@ class SeedMenu extends StatefulWidget {
 class _SeedMenuState extends State<SeedMenu> {
   final MenuController _controller = MenuController();
 
+  /// Buka menu bila tertutup, tutup bila terbuka.
   void _toggle() {
     if (_controller.isOpen) {
       _controller.close();
@@ -83,7 +95,7 @@ class _SeedMenuState extends State<SeedMenu> {
       style: MenuStyle(
         backgroundColor: const WidgetStatePropertyAll(SeedColors.cream),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        shadowColor: const WidgetStatePropertyAll(Color(0x7322301F)),
+        shadowColor: const WidgetStatePropertyAll(SeedColors.menuShadow),
         elevation: const WidgetStatePropertyAll(10),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
         shape: WidgetStatePropertyAll(
@@ -120,6 +132,7 @@ class _SeedMenuState extends State<SeedMenu> {
     );
   }
 
+  /// Gaya satu item: hijau lembut saat aktif, disorot, atau difokus.
   ButtonStyle _itemStyle(bool selected) {
     return ButtonStyle(
       padding: const WidgetStatePropertyAll(

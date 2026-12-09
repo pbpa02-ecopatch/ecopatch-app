@@ -14,6 +14,7 @@ class SeedExchangeController extends ChangeNotifier {
 
   final SeedExchangeService _service;
 
+  // --- State yang dibaca layar ---
   SeedExchangeFilter _filter;
   SeedExchangeTab _tab = SeedExchangeTab.browse;
   final Map<SeedExchangeTab, int> _tabTotals = <SeedExchangeTab, int>{};
@@ -24,9 +25,18 @@ class SeedExchangeController extends ChangeNotifier {
   int _page = 1;
   bool _hasNext = false;
   int _total = 0;
+
+  // --- Penjaga balapan ---
+  /// Naik tiap [load]; respons dari request lama diabaikan bila nomornya
+  /// sudah tidak sama, jadi hasil basi tidak menimpa hasil terbaru.
   int _generation = 0;
+
+  /// True setelah [dispose], supaya request yang terlambat tidak memanggil
+  /// notifyListeners pada controller yang sudah dibuang.
   bool _disposed = false;
 
+  // Getter di bawah dibaca layar; semua perubahan lewat method controller
+  // supaya listener selalu diberi tahu.
   SeedExchangeFilter get filter => _filter;
   SeedExchangeTab get tab => _tab;
   SeedExchangeService get service => _service;
@@ -127,6 +137,8 @@ class SeedExchangeController extends ChangeNotifier {
     }
   }
 
+  /// Memuat halaman berikutnya dan menambahkannya ke list. Tidak berlaku untuk
+  /// tab Booking Saya karena datanya lokal dan tidak berhalaman.
   Future<void> loadMore() async {
     if (_isLoading || _isLoadingMore || !_hasNext) return;
     if (_tab == SeedExchangeTab.bookings) return;
@@ -178,6 +190,7 @@ class SeedExchangeController extends ChangeNotifier {
     }
   }
 
+  /// Filter aktif ditambah penanda `mine` bila sedang di tab Listing Saya.
   SeedExchangeFilter _filterForTab() => _filter.copyWith(
         mine: _tab == SeedExchangeTab.mine,
       );
@@ -194,51 +207,61 @@ class SeedExchangeController extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  /// Coba lagi setelah galat; list lama dipertahankan bila ada.
   Future<void> retry() => load(refresh: _listings.isNotEmpty);
 
+  /// Setel kata kunci pencarian; teks kosong menghapusnya.
   Future<void> setSearch(String value) => updateFilter(
         value.trim().isEmpty
             ? _filter.copyWith(clearSearch: true)
             : _filter.copyWith(search: value.trim()),
       );
 
+  /// Setel filter jenis listing; null berarti semua jenis.
   Future<void> setItemType(String? value) => updateFilter(
         value == null
             ? _filter.copyWith(clearItemType: true)
             : _filter.copyWith(itemType: value),
       );
 
+  /// Setel filter kota; null berarti semua kota.
   Future<void> setCity(String? value) => updateFilter(
         value == null
             ? _filter.copyWith(clearCity: true)
             : _filter.copyWith(city: value),
       );
 
+  /// Setel filter transaksi; null berarti semua transaksi.
   Future<void> setTransactionType(String? value) => updateFilter(
         value == null
             ? _filter.copyWith(clearTransactionType: true)
             : _filter.copyWith(transactionType: value),
       );
 
+  /// Setel filter status; null berarti semua status.
   Future<void> setStatus(String? value) => updateFilter(
         value == null
             ? _filter.copyWith(clearStatus: true)
             : _filter.copyWith(status: value),
       );
 
+  /// Hapus semua filter dan pencarian.
   Future<void> resetFilters() => updateFilter(const SeedExchangeFilter());
 
+  /// Ganti filter dan muat ulang; tidak melakukan apa-apa bila filternya sama.
   Future<void> updateFilter(SeedExchangeFilter filter) async {
     if (filter == _filter) return;
     _filter = filter;
     await load();
   }
 
+  /// Pesan galat untuk pengguna; galat non-API dianggap masalah koneksi.
   String _messageFor(Object error) {
     if (error is ApiException) return error.message;
     return 'Tidak bisa memuat listing. Periksa koneksi lalu coba lagi.';
   }
 
+  /// notifyListeners yang aman setelah controller dibuang.
   void _notify() {
     if (!_disposed) notifyListeners();
   }

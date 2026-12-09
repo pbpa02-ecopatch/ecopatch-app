@@ -12,6 +12,7 @@ import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart'
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/state/seed_exchange_controller.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_error_banner.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_card.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_hero.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_menu.dart';
@@ -86,6 +87,10 @@ class _AuthReloadState extends State<_AuthReload> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Isi layar: hero, pencarian, filter, tab, lalu daftar listing.
+///
+/// Membaca [SeedExchangeController] dari Provider; widget ini hanya memegang
+/// state lokal untuk kolom pencarian.
 class _SeedExchangeView extends StatefulWidget {
   const _SeedExchangeView();
 
@@ -94,12 +99,15 @@ class _SeedExchangeView extends StatefulWidget {
 }
 
 class _SeedExchangeViewState extends State<_SeedExchangeView> {
+  /// Kota untuk menu filter, dibentuk sekali dari [SeedExchangeOptions.cities].
   static final List<SeedExchangeOption> _cityOptions = [
     for (final city in SeedExchangeOptions.cities)
       SeedExchangeOption(city, city),
   ];
 
   final TextEditingController _searchController = TextEditingController();
+
+  /// Penunda pencarian agar API tidak dipanggil di setiap ketukan huruf.
   Timer? _debounce;
 
   @override
@@ -109,6 +117,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     super.dispose();
   }
 
+  /// Perbarui ikon hapus lalu kirim pencarian ke controller setelah jeda 400 ms.
   void _onSearchChanged(String value) {
     setState(() {});
     _debounce?.cancel();
@@ -118,6 +127,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     });
   }
 
+  /// Kosongkan kolom pencarian dan muat ulang tanpa kata kunci.
   void _clearSearch() {
     _debounce?.cancel();
     _searchController.clear();
@@ -125,6 +135,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     context.read<SeedExchangeController>().setSearch('');
   }
 
+  /// Hapus pencarian dan semua filter sekaligus.
   void _resetAll(SeedExchangeController controller) {
     _debounce?.cancel();
     _searchController.clear();
@@ -132,6 +143,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     controller.resetFilters();
   }
 
+  /// Buka detail listing; bila ada perubahan (booking, edit, hapus), muat ulang list.
   Future<void> _openDetail(
     SeedExchangeController controller,
     SeedExchange listing,
@@ -165,6 +177,8 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
     return result == true;
   }
 
+  /// Buka form listing baru. Tamu diminta masuk dulu; setelah berhasil dibuat
+  /// pengguna dipindah ke tab Listing Saya.
   Future<void> _openCreate(SeedExchangeController controller) async {
     if (controller.service.token == null) {
       final loggedIn = await _promptLogin(
@@ -356,7 +370,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
                       const SizedBox(height: 16),
                       if (controller.error != null &&
                           controller.listings.isNotEmpty) ...[
-                        _ErrorBanner(
+                        SeedErrorBanner(
                           message: controller.error!,
                           onRetry: controller.retry,
                         ),
@@ -441,6 +455,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
   }
 }
 
+/// Kolom pencarian dengan tombol hapus yang muncul saat ada teks.
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
@@ -503,6 +518,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
+/// Tombol filter berbentuk pil yang membuka [SeedMenu]; hijau saat filternya aktif.
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.label,
@@ -578,6 +594,7 @@ class _FilterButton extends StatelessWidget {
   }
 }
 
+/// Tiga tab (Listing Saya, Booking Saya, Jelajahi) beserta angka jumlahnya.
 class _TabBar extends StatelessWidget {
   const _TabBar({
     required this.active,
@@ -618,6 +635,7 @@ class _TabBar extends StatelessWidget {
   }
 }
 
+/// Satu tab; labelnya mengecil bila sempit supaya tidak terpotong.
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.label,
@@ -682,7 +700,7 @@ class _TabButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? Colors.white.withValues(alpha: 0.22)
-                        : const Color(0x4DB9A46A),
+                        : SeedColors.tintSoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -704,6 +722,7 @@ class _TabButton extends StatelessWidget {
   }
 }
 
+/// Judul daftar sesuai tab aktif beserta lencana jumlah hasil.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.tab, required this.total});
 
@@ -736,7 +755,7 @@ class _SectionHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: const Color(0x4DB9A46A),
+            color: SeedColors.tintSoft,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -753,6 +772,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+/// Kartu "Memuat listing..." saat halaman pertama dimuat.
 class _LoadingCard extends StatelessWidget {
   const _LoadingCard();
 
@@ -782,6 +802,7 @@ class _LoadingCard extends StatelessWidget {
   }
 }
 
+/// Kartu galat layar penuh, dipakai bila belum ada listing untuk ditampilkan.
 class _ErrorCard extends StatelessWidget {
   const _ErrorCard({required this.message, required this.onRetry});
 
@@ -822,6 +843,8 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
+/// Keadaan kosong. Teks dan tombol aksinya berbeda per tab, serta bergantung
+/// pada ada-tidaknya filter aktif dan status login.
 class _EmptyState extends StatelessWidget {
   const _EmptyState({
     required this.tab,
@@ -865,7 +888,7 @@ class _EmptyState extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0x8CFFFDF6),
+        color: SeedColors.creamGlass,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: SeedColors.line, width: 1.5),
       ),
@@ -933,48 +956,6 @@ class _EmptyState extends StatelessWidget {
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Buat Listing'),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: SeedColors.warnBg,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.wifi_off_outlined,
-            size: 18,
-            color: SeedColors.warn,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTheme.body(
-                fontSize: 12.5,
-                color: SeedColors.warn,
-              ),
-            ),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: SeedColors.warn),
-            onPressed: onRetry,
-            child: const Text('Coba lagi'),
-          ),
         ],
       ),
     );

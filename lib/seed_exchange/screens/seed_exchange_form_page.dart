@@ -34,12 +34,16 @@ class SeedExchangeFormPage extends StatefulWidget {
   /// Cara mengambil foto; default memakai galeri atau kamera perangkat.
   final SeedExchangePickImage? pickImage;
 
+  /// True bila form dipakai mengubah listing yang sudah ada.
   bool get isEditing => listing != null;
 
   @override
   State<SeedExchangeFormPage> createState() => _SeedExchangeFormPageState();
 }
 
+/// State form: kontroler teks, pilihan dropdown, foto, dan status pengiriman.
+///
+/// Pada mode ubah, field diisi dari listing lama saat [initState].
 class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -79,6 +83,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     super.dispose();
   }
 
+  /// Ambil foto dari galeri atau kamera, diperkecil maksimal 1600 px.
   Future<SeedExchangeImage?> _pickFromDevice(ImageSource source) async {
     final file = await ImagePicker().pickImage(
       source: source,
@@ -93,6 +98,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     );
   }
 
+  /// Pilih foto lalu validasi lokal (ukuran dan format) sebelum ditampilkan.
   Future<void> _pick(ImageSource source) async {
     if (_isSubmitting) return;
 
@@ -112,6 +118,10 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     }
   }
 
+  /// Validasi form dan foto, lalu buat atau ubah listing.
+  ///
+  /// Foto wajib ada. Pada mode ubah, foto lama boleh dipakai terus selama tidak
+  /// ada foto baru yang tidak valid. Berhasil: `pop(listing)`.
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
 
@@ -171,6 +181,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     }
   }
 
+  /// Ubah galat jadi pesan ramah; galat login diberi arahan masuk.
   String _messageFor(Object error) {
     if (error is ApiException) {
       if (error.isAuthError) {
@@ -361,6 +372,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
     );
   }
 
+  /// Dekorasi field teks bergaya web: label di atas dan garis 1,5 px.
   InputDecoration _decoration({required String label, String? hint}) {
     return InputDecoration(
       labelText: label,
@@ -389,6 +401,7 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   }
 }
 
+/// Kepala form: tombol kembali, judul, dan subjudul sesuai mode buat atau ubah.
 class _Header extends StatelessWidget {
   const _Header({required this.isEditing});
 
@@ -450,6 +463,7 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Kartu krem bergaris yang membungkus satu bagian form.
 class _SectionCard extends StatelessWidget {
   const _SectionCard({required this.title, required this.children});
 
@@ -477,6 +491,7 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
+/// Area pilih foto: pratinjau, tombol galeri dan kamera, serta pesan galat foto.
 class _PhotoPicker extends StatelessWidget {
   const _PhotoPicker({
     required this.picked,
@@ -565,6 +580,7 @@ class _PhotoPicker extends StatelessWidget {
     );
   }
 
+  /// Pratinjau foto baru, foto lama dari server, atau placeholder.
   Widget _preview() {
     final pickedImage = picked;
     if (pickedImage != null) {
@@ -587,6 +603,7 @@ class _PhotoPicker extends StatelessWidget {
   }
 }
 
+/// Kotak kosong dengan ikon dan petunjuk sebelum ada foto.
 class _PhotoPlaceholder extends StatelessWidget {
   const _PhotoPlaceholder();
 
@@ -610,6 +627,8 @@ class _PhotoPlaceholder extends StatelessWidget {
   }
 }
 
+/// Banner merah untuk galat penyimpanan dari server; tanpa tombol coba lagi
+/// karena pengguna cukup menekan Simpan lagi.
 class _ErrorBanner extends StatelessWidget {
   const _ErrorBanner({required this.message});
 

@@ -9,6 +9,7 @@ import 'package:ecopatch_app/seed_exchange/screens/seed_exchange_form_page.dart'
 import 'package:ecopatch_app/seed_exchange/services/seed_exchange_service.dart';
 import 'package:ecopatch_app/seed_exchange/utils/seed_exchange_format.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_error_banner.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_pill.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
@@ -34,15 +35,24 @@ class SeedExchangeDetailPage extends StatefulWidget {
   State<SeedExchangeDetailPage> createState() => _SeedExchangeDetailPageState();
 }
 
+/// State detail: salinan listing terbaru plus penanda proses yang sedang jalan.
+///
+/// Halaman ditutup dengan `pop(true)` bila ada yang berubah, supaya layar list
+/// memuat ulang.
 class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   late final SeedExchangeService _service;
   late SeedExchange _listing;
   bool _isRefreshing = false;
   bool _isDeleting = false;
+
+  /// True selama aksi booking (pesan, terima, selesai, buka lagi, batal).
   bool _isActing = false;
+
+  /// True bila listing berubah sehingga layar list perlu dimuat ulang.
   bool _changed = false;
   String? _error;
 
+  /// Pengguna ini pemesan listing, menurut server atau catatan booking sesi.
   bool get _isRequester =>
       _listing.isRequester || _service.hasBooked(_listing.id);
 
@@ -50,6 +60,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
 
   bool get _isCompletedRequester => _isRequester && _listing.isCompleted;
 
+  /// Kontak pemilik hanya terbuka untuk pemilik dan pemesan yang diterima.
   bool get _canSeeContact =>
       _listing.isOwner || _isAcceptedRequester || _isCompletedRequester;
 
@@ -61,6 +72,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
         SeedExchangeService(client: context.read<AuthProvider?>()?.client);
   }
 
+  /// Ambil ulang listing dari server dan selaraskan catatan booking sesi.
   Future<void> _refresh() async {
     if (_isRefreshing) return;
 
@@ -92,6 +104,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
+  /// Buka form ubah; hasil simpan langsung menggantikan listing yang tampil.
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<SeedExchange>(
       MaterialPageRoute<SeedExchange>(
@@ -113,6 +126,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     );
   }
 
+  /// Tampilkan dialog konfirmasi; hapus hanya bila pengguna menekan "Hapus".
   Future<void> _confirmDelete() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -138,6 +152,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     if (confirmed == true) await _delete();
   }
 
+  /// Hapus listing, lalu kembali ke layar list dengan hasil `true`.
   Future<void> _delete() async {
     setState(() {
       _isDeleting = true;
@@ -162,6 +177,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
+  /// Pesan listing. Tamu diarahkan masuk dulu, lalu data disegarkan sebelum
+  /// booking dikirim agar tidak memakai status lama.
   Future<void> _book() async {
     if (_service.token == null) {
       final auth = context.read<AuthProvider?>();
@@ -212,6 +229,8 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
         'Booking dibatalkan.',
       );
 
+  /// Jalankan satu aksi booking dengan penjagaan klik ganda, lalu tampilkan
+  /// snackbar sukses atau pesan galat.
   Future<void> _runAction(
     Future<SeedExchange> Function() action,
     String successMessage,
@@ -241,6 +260,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
     }
   }
 
+  /// Ubah galat jadi pesan ramah; galat login diberi arahan masuk.
   String _messageFor(Object error) {
     if (error is ApiException) {
       if (error.isAuthError) {
@@ -349,7 +369,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
                     ),
                   ),
                 if (_error != null) ...[
-                  _ErrorBanner(message: _error!, onRetry: _refresh),
+                  SeedErrorBanner(message: _error!, onRetry: _refresh),
                   const SizedBox(height: 12),
                 ],
                 Container(
@@ -542,6 +562,7 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
   }
 }
 
+/// Foto utama listing (rasio 16:10) dengan placeholder bila kosong atau gagal.
 class _Hero extends StatelessWidget {
   const _Hero({required this.image});
 
@@ -566,6 +587,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
+/// Pengganti foto: ikon Seed Exchange dan teks "Belum ada foto".
 class _HeroPlaceholder extends StatelessWidget {
   const _HeroPlaceholder();
 
@@ -589,6 +611,7 @@ class _HeroPlaceholder extends StatelessWidget {
   }
 }
 
+/// Kartu pemilik: avatar, nama, dan kontak bila [showContact] true.
 class _OwnerCard extends StatelessWidget {
   const _OwnerCard({
     required this.listing,
@@ -722,12 +745,15 @@ class _OwnerCard extends StatelessWidget {
     );
   }
 
+  /// Huruf pertama nama pemilik untuk avatar; "?" bila namanya kosong.
   static String _initial(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
   }
 }
 
+/// Tombol aksi pemilik sesuai status listing: terima atau tolak booking,
+/// selesaikan, atau buka kembali.
 class _OwnerBookingActions extends StatelessWidget {
   const _OwnerBookingActions({
     required this.listing,
@@ -837,6 +863,7 @@ class _OwnerBookingActions extends StatelessWidget {
   }
 }
 
+/// Kotak judul, pesan, dan satu tombol aksi opsional untuk status booking.
 class _BookingBox extends StatelessWidget {
   const _BookingBox({
     required this.title,
@@ -880,6 +907,7 @@ class _BookingBox extends StatelessWidget {
   }
 }
 
+/// Catatan singkat bergaris, misalnya petunjuk bagi tamu.
 class _HintText extends StatelessWidget {
   const _HintText(this.message);
 
@@ -898,48 +926,6 @@ class _HintText extends StatelessWidget {
       child: Text(
         message,
         style: AppTheme.body(fontSize: 12.5, color: SeedColors.muted),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: SeedColors.warnBg,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.wifi_off_outlined,
-            size: 18,
-            color: SeedColors.warn,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTheme.body(
-                fontSize: 12.5,
-                color: SeedColors.warn,
-              ),
-            ),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: SeedColors.warn),
-            onPressed: onRetry,
-            child: const Text('Coba lagi'),
-          ),
-        ],
       ),
     );
   }

@@ -10,6 +10,7 @@ class SeedExchangeOption {
 class SeedExchangeOptions {
   const SeedExchangeOptions._();
 
+  /// Jenis listing (`item_type`).
   static const List<SeedExchangeOption> itemTypes = [
     SeedExchangeOption('seed', 'Seed'),
     SeedExchangeOption('seedling', 'Seedling'),
@@ -17,11 +18,13 @@ class SeedExchangeOptions {
     SeedExchangeOption('plant', 'Plant'),
   ];
 
+  /// Jenis transaksi (`transaction_type`).
   static const List<SeedExchangeOption> transactionTypes = [
     SeedExchangeOption('giveaway', 'Give Away'),
     SeedExchangeOption('swap', 'Swap'),
   ];
 
+  /// Status listing (`status`).
   static const List<SeedExchangeOption> statuses = [
     SeedExchangeOption('available', 'Available'),
     SeedExchangeOption('requested', 'Menunggu konfirmasi'),
@@ -29,6 +32,7 @@ class SeedExchangeOptions {
     SeedExchangeOption('completed', 'Completed'),
   ];
 
+  /// Kota yang diterima server (`CITY_CHOICES`).
   static const List<String> cities = [
     'Jakarta',
     'Bogor',
