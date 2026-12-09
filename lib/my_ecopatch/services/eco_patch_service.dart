@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
@@ -19,13 +20,23 @@ class EcoPatchService {
   Future<EcoPatch> fetchPatch(int id) async =>
       EcoPatch.fromJson(await _client.getJson('$_path$id/'));
 
-  Future<EcoPatch> createPatch(Map<String, dynamic> data) async =>
-      EcoPatch.fromJson(await _client.postJson(_path, data));
+  Future<EcoPatch> createPatch(Map<String, dynamic> data) async {
+    final result = EcoPatch.fromJson(await _client.postJson(_path, data));
+    _client.ecoPatchRevision.value++;
+    return result;
+  }
 
-  Future<EcoPatch> updatePatch(int id, Map<String, dynamic> data) async =>
-      EcoPatch.fromJson(await _client.patchJson('$_path$id/', data));
+  Future<EcoPatch> updatePatch(int id, Map<String, dynamic> data) async {
+    final result =
+        EcoPatch.fromJson(await _client.patchJson('$_path$id/', data));
+    _client.ecoPatchRevision.value++;
+    return result;
+  }
 
-  Future<void> deletePatch(int id) => _client.delete('$_path$id/');
+  Future<void> deletePatch(int id) async {
+    await _client.delete('$_path$id/');
+    _client.ecoPatchRevision.value++;
+  }
 
   Future<List<EcoPatch>> fetchPatches() => _fetchAll(_path, EcoPatch.fromJson);
 
@@ -34,14 +45,18 @@ class EcoPatchService {
 
   Future<void> addPlant(int patchId, Map<String, dynamic> data) async {
     await _client.postJson('$_path$patchId/plants/', data);
+    _client.ecoPatchRevision.value++;
   }
 
   Future<void> updatePlantStatus(int plantId, String status) async {
     await _client.patchJson('/patch-plants/$plantId/', {'status': status});
+    _client.ecoPatchRevision.value++;
   }
 
-  Future<void> deletePlant(int plantId) =>
-      _client.delete('/patch-plants/$plantId/');
+  Future<void> deletePlant(int plantId) async {
+    await _client.delete('/patch-plants/$plantId/');
+    _client.ecoPatchRevision.value++;
+  }
 
   Future<List<Plant>> fetchCatalog() async {
     final service = library;
@@ -76,7 +91,6 @@ class EcoPatchService {
       final next = response['next'] as String?;
       if (next == null || next.isEmpty) return rowsFromAllPages;
 
-      // Pakai parameter pagination saja agar token tetap dikirim ke API EcoPatch.
       final nextUri = Uri.parse(next);
       if (!nextUri.hasQuery || !visited.add(nextUri.query)) {
         throw const FormatException('Pagination daftar kebun tidak valid.');

@@ -60,6 +60,50 @@ void main() {
       expect(plant.recommendationReason, 'Cocok untuk balkon dengan cahaya penuh');
     });
 
+    test('fromJson aman bila watering_interval_days null atau hilang', () {
+      final missing = Plant.fromJson({
+        'id': 8,
+        'name': 'Lidah Mertua',
+        'category': 'indoor_low_light',
+        'sunlight': 'shade',
+        'difficulty': 'easy',
+        'indoor_outdoor': 'indoor',
+        'space_requirement': 'indoor',
+      });
+      final nulled = Plant.fromJson({
+        'id': 9,
+        'name': 'Sirih Gading',
+        'category': 'indoor_low_light',
+        'sunlight': 'partial',
+        'difficulty': 'easy',
+        'indoor_outdoor': 'indoor',
+        'space_requirement': 'indoor',
+        'watering_interval_days': null,
+      });
+
+      expect(missing.wateringIntervalDays, isNull);
+      expect(nulled.wateringIntervalDays, isNull);
+    });
+
+    test('fromJson aman bila tipe field JSON tidak terduga', () {
+      final plant = Plant.fromJson({
+        'id': '10',
+        'name': 12345,
+        'scientific_name': ['Amaranthus'],
+        'category': {'value': 'vegetables'},
+        'sunlight': true,
+        'difficulty': 1,
+        'indoor_outdoor': null,
+        'space_requirement': 99,
+        'watering': false,
+        'description': 42,
+      });
+
+      expect(plant.id, 10);
+      expect(plant.name, isA<String>());
+      expect(plant.scientificName, isA<String>());
+    });
+
     test('toJson menghasilkan payload snake_case sesuai API', () {
       const plant = Plant(
         id: 2,

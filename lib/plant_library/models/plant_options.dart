@@ -10,6 +10,10 @@ class PlantOption {
 class PlantOptions {
   const PlantOptions._();
 
+  /// Header User-Agent deskriptif untuk mengunduh gambar (mis. dari Wikimedia).
+  static const String imageUserAgent =
+      'EcoPatchApp/1.0 (https://github.com/pbpa02-ecopatch/ecopatch-app)';
+
   static const List<PlantOption> categories = [
     PlantOption('vegetables', 'Sayuran'),
     PlantOption('herbs', 'Herbal'),

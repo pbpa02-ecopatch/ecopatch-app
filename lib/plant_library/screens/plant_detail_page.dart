@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
-import 'package:ecopatch_app/screens/login_screen.dart';
+import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
+import 'package:ecopatch_app/plant_library/widgets/plant_state_view.dart';
+import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -16,10 +19,14 @@ class PlantDetailPage extends StatefulWidget {
     super.key,
     required this.plant,
     required this.service,
+    this.initialPatchId,
+    this.onUnavailable,
   });
 
   final Plant plant;
   final PlantService service;
+  final int? initialPatchId;
+  final VoidCallback? onUnavailable;
 
   @override
   State<PlantDetailPage> createState() => _PlantDetailPageState();
@@ -29,72 +36,62 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
   late Plant _plant;
   bool _changed = false;
   bool _deleting = false;
+  bool _unavailable = false;
   bool _loadingDetail = false;
+  int _detailGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _plant = widget.plant;
-    _refreshDetail();
+    _refreshDetail(silent: true);
   }
 
-  Future<void> _refreshDetail() async {
+  Future<void> _refreshDetail({bool silent = false}) async {
+    final generation = ++_detailGeneration;
     setState(() => _loadingDetail = true);
     try {
       final fresh = await widget.service.fetchPlant(_plant.id);
-      if (!mounted) return;
-      setState(() => _plant = fresh);
+      if (!mounted || generation != _detailGeneration) return;
+      setState(() {
+        _changed |= fresh.updatedAt != _plant.updatedAt;
+        _plant =
+            fresh.copyWith(recommendationReason: _plant.recommendationReason);
+      });
+    } on ApiException catch (error) {
+      if (!mounted || generation != _detailGeneration) return;
+      if (error.statusCode == 404) {
+        _markUnavailable();
+      } else if (!silent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
     } catch (_) {
-      // Pertahankan data ringkas dari list bila refresh detail gagal.
+      if (!mounted || generation != _detailGeneration || silent) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal memperbarui detail tanaman. Periksa koneksimu lalu coba lagi.',
+          ),
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _loadingDetail = false);
+      if (mounted && generation == _detailGeneration) {
+        setState(() => _loadingDetail = false);
+      }
     }
   }
 
-  Future<void> _openAddToPatch() async {
-    final auth = context.read<AuthProvider?>();
-    final isLoggedIn = auth?.isLoggedIn ??
-        (widget.service.token != null && widget.service.token!.isNotEmpty);
-
-    if (!isLoggedIn) {
-      final goLogin = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Masuk untuk menanam'),
-          content: const Text(
-            'Kamu perlu masuk terlebih dahulu agar bisa menambahkan tanaman ini ke EcoPatch milikmu.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Nanti saja'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Masuk'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || goLogin != true) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      );
-      return;
-    }
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface200,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) => _AddToPatchSheet(
-        plant: _plant,
-        service: widget.service,
-      ),
-    );
+  void _markUnavailable() {
+    if (_unavailable) return;
+    setState(() {
+      ++_detailGeneration;
+      _unavailable = true;
+      _loadingDetail = false;
+      _changed = true;
+    });
+    widget.onUnavailable?.call();
   }
 
   Future<void> _openEdit() async {
@@ -103,12 +100,16 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
         builder: (_) => PlantFormPage(
           service: widget.service,
           initial: _plant,
+          onUnavailable: _markUnavailable,
         ),
       ),
     );
-    if (!mounted || updated == null) return;
+    if (!mounted || _unavailable || updated == null) return;
     setState(() {
-      _plant = updated;
+      ++_detailGeneration;
+      _loadingDetail = false;
+      _plant =
+          updated.copyWith(recommendationReason: _plant.recommendationReason);
       _changed = true;
     });
     ScaffoldMessenger.of(context).showSnackBar(
@@ -117,7 +118,7 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
   }
 
   Future<void> _confirmDelete() async {
-    if (_deleting) return;
+    if (_deleting || _unavailable) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -139,7 +140,7 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
       ),
     );
 
-    if (!mounted || confirmed != true) return;
+    if (!mounted || _unavailable || confirmed != true) return;
 
     setState(() => _deleting = true);
     try {
@@ -151,14 +152,31 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      final String message;
+      SnackBarAction? action;
+      if (error.statusCode == 401) {
+        message = 'Sesi kamu sudah berakhir. Silakan masuk ulang.';
+        action = SnackBarAction(
+          label: 'Masuk ulang',
+          onPressed: () => reloginForPlantLibrary(context),
+        );
+      } else if (error.statusCode == 403) {
+        message = 'Akses ditolak: akun ini bukan admin.';
+      } else if (error.statusCode == 404) {
+        _markUnavailable();
+        return;
+      } else {
+        message = error.message;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
+        SnackBar(content: Text(message), action: action),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Gagal menghapus tanaman. Periksa koneksi lalu coba lagi.'),
+          content:
+              Text('Gagal menghapus tanaman. Periksa koneksi lalu coba lagi.'),
         ),
       );
     } finally {
@@ -173,14 +191,14 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.of(context).pop(_changed);
+        if (!didPop && !_deleting) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
         backgroundColor: AppColors.surface100,
         appBar: AppBar(
           title: const Text('Detail Tanaman'),
           actions: [
-            if (isAdmin) ...[
+            if (isAdmin && !_unavailable) ...[
               IconButton(
                 tooltip: 'Ubah tanaman',
                 onPressed: _deleting ? null : _openEdit,
@@ -194,147 +212,164 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
             ],
           ],
         ),
-        body: RefreshIndicator(
-          color: AppColors.brand600,
-          onRefresh: _refreshDetail,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              Container(
-                decoration: AppTheme.card(),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        body: _unavailable
+            ? const Padding(
+                padding: EdgeInsets.all(16),
+                child: PlantStateView(
+                  icon: Icons.search_off_outlined,
+                  title: 'Tanaman tidak tersedia',
+                  message: 'Tanaman tidak ditemukan atau sudah dihapus.',
+                ),
+              )
+            : RefreshIndicator(
+                color: AppColors.brand600,
+                onRefresh: () => _refreshDetail(silent: false),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
-                    _HeroImage(imageUrl: _plant.imageUrl),
-                    if (_loadingDetail)
-                      const LinearProgressIndicator(
-                        minHeight: 2,
-                        color: AppColors.brand600,
-                        backgroundColor: AppColors.brand300,
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.all(20),
+                    Container(
+                      decoration: AppTheme.card(),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _plant.name,
-                                  style: AppTheme.heading(fontSize: 26),
+                          _HeroImage(imageUrl: _plant.imageUrl),
+                          if (_loadingDetail)
+                            const LinearProgressIndicator(
+                              minHeight: 2,
+                              color: AppColors.brand600,
+                              backgroundColor: AppColors.brand300,
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _plant.name,
+                                        style: AppTheme.heading(fontSize: 26),
+                                      ),
+                                    ),
+                                    if (_plant.difficultyLabel.isNotEmpty) ...[
+                                      const SizedBox(width: 10),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: const ShapeDecoration(
+                                          color: AppColors.brand300,
+                                          shape: StadiumBorder(),
+                                        ),
+                                        child: Text(
+                                          _plant.difficultyLabel,
+                                          style: AppTheme.body(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.sideActive,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ),
-                              if (_plant.difficultyLabel.isNotEmpty) ...[
-                                const SizedBox(width: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: const ShapeDecoration(
-                                    color: AppColors.brand300,
-                                    shape: StadiumBorder(),
-                                  ),
-                                  child: Text(
-                                    _plant.difficultyLabel,
+                                if (_plant.scientificName.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _plant.scientificName,
                                     style: AppTheme.body(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.sideActive,
+                                      fontSize: 14,
+                                      color: AppColors.inkMuted,
+                                    ).copyWith(fontStyle: FontStyle.italic),
+                                  ),
+                                ],
+                                if (_plant.categoryLabel.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: const ShapeDecoration(
+                                      color: AppColors.surface300,
+                                      shape: StadiumBorder(),
+                                    ),
+                                    child: Text(
+                                      _plant.categoryLabel,
+                                      style: AppTheme.body(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.ink,
+                                      ),
                                     ),
                                   ),
+                                ],
+                                const SizedBox(height: 16),
+                                Text(
+                                  _plant.description.isNotEmpty
+                                      ? _plant.description
+                                      : 'Belum ada deskripsi untuk tanaman ini.',
+                                  style: AppTheme.body(color: AppColors.ink),
+                                ),
+                                const SizedBox(height: 18),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: [
+                                    _MetaTile(
+                                      icon: Icons.wb_sunny_outlined,
+                                      label: 'Cahaya',
+                                      value: _plant.sunlightLabel,
+                                    ),
+                                    _MetaTile(
+                                      icon: Icons.water_drop_outlined,
+                                      label: 'Penyiraman',
+                                      value: _plant.wateringIntervalDays != null
+                                          ? '${_plant.wateringLabel} (tiap ${_plant.wateringIntervalDays} hari)'
+                                          : _plant.wateringLabel,
+                                    ),
+                                    _MetaTile(
+                                      icon: Icons.home_outlined,
+                                      label: 'Penempatan',
+                                      value: _plant.indoorOutdoorLabel,
+                                    ),
+                                    _MetaTile(
+                                      icon: Icons.crop_square_outlined,
+                                      label: 'Ruang',
+                                      value: _plant.spaceLabel,
+                                    ),
+                                  ],
                                 ),
                               ],
-                            ],
-                          ),
-                          if (_plant.scientificName.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              _plant.scientificName,
-                              style: AppTheme.body(
-                                fontSize: 14,
-                                color: AppColors.inkMuted,
-                              ).copyWith(fontStyle: FontStyle.italic),
                             ),
-                          ],
-                          if (_plant.categoryLabel.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
-                              ),
-                              decoration: const ShapeDecoration(
-                                color: AppColors.surface300,
-                                shape: StadiumBorder(),
-                              ),
-                              child: Text(
-                                _plant.categoryLabel,
-                                style: AppTheme.body(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          Text(
-                            _plant.description.isNotEmpty
-                                ? _plant.description
-                                : 'Belum ada deskripsi untuk tanaman ini.',
-                            style: AppTheme.body(color: AppColors.ink),
-                          ),
-                          const SizedBox(height: 18),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              _MetaTile(
-                                icon: Icons.wb_sunny_outlined,
-                                label: 'Cahaya',
-                                value: _plant.sunlightLabel,
-                              ),
-                              _MetaTile(
-                                icon: Icons.water_drop_outlined,
-                                label: 'Penyiraman',
-                                value: _plant.wateringIntervalDays != null
-                                    ? '${_plant.wateringLabel} (tiap ${_plant.wateringIntervalDays} hari)'
-                                    : _plant.wateringLabel,
-                              ),
-                              _MetaTile(
-                                icon: Icons.home_outlined,
-                                label: 'Penempatan',
-                                value: _plant.indoorOutdoorLabel,
-                              ),
-                              _MetaTile(
-                                icon: Icons.crop_square_outlined,
-                                label: 'Ruang',
-                                value: _plant.spaceLabel,
-                              ),
-                            ],
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _deleting
+                            ? null
+                            : () => showAddToPatch(
+                                  context,
+                                  _plant,
+                                  widget.service,
+                                  initialPatchId: widget.initialPatchId,
+                                ),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: const Text('Tambah ke EcoPatch'),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _openAddToPatch,
-                  icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Tambah ke EcoPatch'),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -355,6 +390,12 @@ class _HeroImage extends StatelessWidget {
           ? Image.network(
               imageUrl!,
               fit: BoxFit.cover,
+              cacheWidth: 960,
+              headers: const {
+                'User-Agent': PlantOptions.imageUserAgent,
+              },
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : const _HeroPlaceholder(),
               errorBuilder: (_, __, ___) => const _HeroPlaceholder(),
             )
           : const _HeroPlaceholder(),
@@ -422,211 +463,6 @@ class _MetaTile extends StatelessWidget {
             value.isNotEmpty ? value : '-',
             style: AppTheme.body(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddToPatchSheet extends StatefulWidget {
-  const _AddToPatchSheet({
-    required this.plant,
-    required this.service,
-  });
-
-  final Plant plant;
-  final PlantService service;
-
-  @override
-  State<_AddToPatchSheet> createState() => _AddToPatchSheetState();
-}
-
-class _AddToPatchSheetState extends State<_AddToPatchSheet> {
-  List<EcoPatchSummary> _patches = const [];
-  int? _selectedPatchId;
-  int _quantity = 1;
-  bool _loading = true;
-  bool _submitting = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPatches();
-  }
-
-  Future<void> _loadPatches() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final patches = await widget.service.fetchUserPatches();
-      if (!mounted) return;
-      setState(() {
-        _patches = patches;
-        _selectedPatchId = patches.isNotEmpty ? patches.first.id : null;
-      });
-    } on ApiException catch (err) {
-      if (!mounted) return;
-      setState(() => _error = err.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'Gagal memuat daftar EcoPatch.');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _submit() async {
-    final patchId = _selectedPatchId;
-    if (patchId == null || _submitting) return;
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    try {
-      await widget.service.addToEcoPatch(
-        patchId: patchId,
-        plantId: widget.plant.id,
-        quantity: _quantity,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${widget.plant.name} ditambahkan ke EcoPatch!'),
-        ),
-      );
-    } on ApiException catch (err) {
-      if (!mounted) return;
-      setState(() => _error = err.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'Gagal menambahkan tanaman ke EcoPatch.');
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Tambah ke EcoPatch',
-            style: AppTheme.heading(fontSize: 22),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            widget.plant.name,
-            style: AppTheme.body(color: AppColors.inkMuted),
-          ),
-          const SizedBox(height: 16),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: CircularProgressIndicator(color: AppColors.brand600),
-              ),
-            )
-          else if (_error != null) ...[
-            Text(
-              _error!,
-              style: AppTheme.body(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _loadPatches,
-              child: const Text('Coba lagi'),
-            ),
-          ] else if (_patches.isEmpty)
-            Text(
-              'Kamu belum punya EcoPatch. Buat EcoPatch dulu di tab Patch sebelum menambahkan tanaman.',
-              style: AppTheme.body(color: AppColors.inkMuted),
-            )
-          else ...[
-            DropdownButtonFormField<int>(
-              initialValue: _selectedPatchId,
-              decoration: InputDecoration(
-                labelText: 'Pilih EcoPatch',
-                filled: true,
-                fillColor: AppColors.sideBackground,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-              ),
-              items: [
-                for (final patch in _patches)
-                  DropdownMenuItem<int>(
-                    value: patch.id,
-                    child: Text(patch.name),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _selectedPatchId = value),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Text(
-                  'Jumlah tanaman',
-                  style: AppTheme.body(fontWeight: FontWeight.w600),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: _quantity > 1
-                      ? () => setState(() => _quantity -= 1)
-                      : null,
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                Text(
-                  '$_quantity',
-                  style: AppTheme.heading(fontSize: 18),
-                ),
-                IconButton(
-                  onPressed: () => setState(() => _quantity += 1),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Tanam di EcoPatch'),
-              ),
-            ),
-          ],
         ],
       ),
     );

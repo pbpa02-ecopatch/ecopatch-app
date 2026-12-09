@@ -79,43 +79,43 @@ class Plant {
     final rawPlant = json['plant'];
     if (rawPlant is Map<String, dynamic>) {
       final parsed = Plant.fromJson(rawPlant);
+      final reason = _asString(json['reason']);
       return parsed.copyWith(
         recommendationReason:
-            json['reason'] as String? ?? parsed.recommendationReason,
+            reason.isNotEmpty ? reason : parsed.recommendationReason,
       );
     }
 
-    final category = json['category'] as String? ?? '';
-    final sunlight = json['sunlight'] as String? ?? '';
-    final difficulty = json['difficulty'] as String? ?? '';
-    final indoorOutdoor = json['indoor_outdoor'] as String? ?? '';
+    final category = _asString(json['category']);
+    final sunlight = _asString(json['sunlight']);
+    final difficulty = _asString(json['difficulty']);
+    final indoorOutdoor = _asString(json['indoor_outdoor']);
     final spaceRequirement =
-        (json['space_requirement'] ?? json['space']) as String? ?? '';
-    final watering = json['watering'] as String? ?? 'moderate';
+        _asString(json['space_requirement'] ?? json['space']);
+    final watering = _asString(json['watering'], 'moderate');
 
     return Plant(
       id: _asInt(json['id']) ?? 0,
-      name: json['name'] as String? ?? '',
-      scientificName: json['scientific_name'] as String? ?? '',
+      name: _asString(json['name']),
+      scientificName: _asString(json['scientific_name']),
       category: category,
-      categoryDisplay: json['category_display'] as String? ?? '',
+      categoryDisplay: _asString(json['category_display']),
       sunlight: sunlight,
-      sunlightDisplay: json['sunlight_display'] as String? ?? '',
+      sunlightDisplay: _asString(json['sunlight_display']),
       difficulty: difficulty,
-      difficultyDisplay: json['difficulty_display'] as String? ?? '',
+      difficultyDisplay: _asString(json['difficulty_display']),
       indoorOutdoor: indoorOutdoor,
-      indoorOutdoorDisplay: json['indoor_outdoor_display'] as String? ?? '',
+      indoorOutdoorDisplay: _asString(json['indoor_outdoor_display']),
       spaceRequirement: spaceRequirement,
-      spaceRequirementDisplay:
-          (json['space_requirement_display'] ?? json['space_display'])
-                  as String? ??
-              '',
+      spaceRequirementDisplay: _asString(
+        json['space_requirement_display'] ?? json['space_display'],
+      ),
       watering: watering,
-      wateringDisplay: json['watering_display'] as String? ?? '',
+      wateringDisplay: _asString(json['watering_display']),
       wateringIntervalDays: _asInt(json['watering_interval_days']),
-      description: json['description'] as String? ?? '',
+      description: _asString(json['description']),
       imageUrl: _imageUrl(json['image_url'] ?? json['image']),
-      recommendationReason: json['reason'] as String? ?? '',
+      recommendationReason: _asString(json['reason']),
       createdAt: _date(json['created_at']),
       updatedAt: _date(json['updated_at']),
     );
@@ -179,6 +179,11 @@ class Plant {
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
+  }
+
+  static String _asString(dynamic value, [String fallback = '']) {
+    if (value is String) return value;
+    return fallback;
   }
 
   static int? _asInt(dynamic value) {
@@ -283,18 +288,18 @@ class PlantPageResult {
 
   factory PlantPageResult.fromJson(Map<String, dynamic> json) {
     final rawResults = json['results'];
+    if (rawResults is! List) {
+      throw const FormatException('Daftar tanaman tidak valid.');
+    }
     final items = <Plant>[];
-    if (rawResults is List) {
-      for (final item in rawResults) {
-        if (item is Map<String, dynamic>) {
-          items.add(Plant.fromJson(item));
-        }
-      }
+    for (final item in rawResults.whereType<Map<String, dynamic>>()) {
+      final plant = Plant.fromJson(item);
+      if (plant.id > 0 && plant.name.isNotEmpty) items.add(plant);
     }
     return PlantPageResult(
-      count: json['count'] as int? ?? items.length,
-      next: json['next'] as String?,
-      previous: json['previous'] as String?,
+      count: Plant._asInt(json['count']) ?? items.length,
+      next: json['next'] is String ? json['next'] as String : null,
+      previous: json['previous'] is String ? json['previous'] as String : null,
       results: items,
     );
   }
@@ -320,13 +325,15 @@ class EcoPatchSummary {
   final String indoorOutdoor;
 
   factory EcoPatchSummary.fromJson(Map<String, dynamic> json) {
+    final id = Plant._asInt(json['id']) ?? 0;
+    final name = Plant._asString(json['name']);
     return EcoPatchSummary(
-      id: json['id'] as int? ?? 0,
-      name: json['name'] as String? ?? 'EcoPatch #${json['id'] ?? ''}',
-      city: json['city'] as String? ?? '',
-      space: (json['space_type'] ?? json['space']) as String? ?? '',
-      sunlight: json['sunlight'] as String? ?? '',
-      indoorOutdoor: json['indoor_outdoor'] as String? ?? '',
+      id: id,
+      name: name.isNotEmpty ? name : 'EcoPatch #$id',
+      city: Plant._asString(json['city']),
+      space: Plant._asString(json['space_type'] ?? json['space']),
+      sunlight: Plant._asString(json['sunlight']),
+      indoorOutdoor: Plant._asString(json['indoor_outdoor']),
     );
   }
 }

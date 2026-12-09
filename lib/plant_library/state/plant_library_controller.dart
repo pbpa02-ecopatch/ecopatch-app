@@ -31,10 +31,14 @@ class PlantLibraryController extends ChangeNotifier {
   int? _selectedPatchId;
 
   bool _isLoading = false;
+  bool _isRefreshing = false;
   bool _isLoadingMore = false;
   bool _isLoadingRecommendations = false;
   String? _error;
+  bool _isLoadMoreError = false;
+  String? _patchError;
   String? _recommendationError;
+  bool _recommendationAuthExpired = false;
   int _page = 1;
   bool _hasNext = false;
   int _total = 0;
@@ -54,7 +58,10 @@ class PlantLibraryController extends ChangeNotifier {
   bool get isLoadingMore => _isLoadingMore;
   bool get isLoadingRecommendations => _isLoadingRecommendations;
   String? get error => _error;
+  bool get isLoadMoreError => _isLoadMoreError;
+  String? get patchError => _patchError;
   String? get recommendationError => _recommendationError;
+  bool get recommendationAuthExpired => _recommendationAuthExpired;
   bool get hasNext => _hasNext;
   int get total => _total;
 
@@ -72,11 +79,12 @@ class PlantLibraryController extends ChangeNotifier {
   /// Memuat halaman pertama katalog tanaman.
   Future<void> load({bool refresh = false}) async {
     final generation = ++_catalogGeneration;
-    _page = 1;
     _error = null;
+    _isLoadMoreError = false;
     _isLoadingMore = false;
 
     final keepList = refresh && _plants.isNotEmpty;
+    _isRefreshing = keepList;
     if (!keepList) {
       _plants = const [];
       _isLoading = true;
@@ -86,6 +94,7 @@ class PlantLibraryController extends ChangeNotifier {
     try {
       final result = await _service.fetchPlants(filter: _filter, page: 1);
       if (generation != _catalogGeneration || _disposed) return;
+      _page = 1;
       _plants = result.results;
       _hasNext = result.hasNext;
       _total = result.count;
@@ -99,20 +108,31 @@ class PlantLibraryController extends ChangeNotifier {
     } finally {
       if (generation == _catalogGeneration && !_disposed) {
         _isLoading = false;
+        _isRefreshing = false;
         _notify();
       }
     }
   }
 
+  Future<void> refreshAfterMutation() async {
+    await Future.wait([
+      load(refresh: true),
+      if (_tab == PlantLibraryTab.recommendations) loadRecommendations(),
+    ]);
+  }
+
   Future<void> loadMore() async {
-    if (_isLoading || _isLoadingMore || !_hasNext) return;
+    if (_isLoading || _isRefreshing || _isLoadingMore || !_hasNext) return;
     final generation = _catalogGeneration;
     _isLoadingMore = true;
+    _error = null;
+    _isLoadMoreError = false;
     _notify();
 
     try {
       final nextPage = _page + 1;
-      final result = await _service.fetchPlants(filter: _filter, page: nextPage);
+      final result =
+          await _service.fetchPlants(filter: _filter, page: nextPage);
       if (generation != _catalogGeneration || _disposed) return;
       _page = nextPage;
       _plants = [..._plants, ...result.results];
@@ -121,6 +141,7 @@ class PlantLibraryController extends ChangeNotifier {
     } catch (err) {
       if (generation != _catalogGeneration || _disposed) return;
       _error = _messageFor(err);
+      _isLoadMoreError = true;
     } finally {
       if (generation == _catalogGeneration && !_disposed) {
         _isLoadingMore = false;
@@ -163,45 +184,53 @@ class PlantLibraryController extends ChangeNotifier {
 
   /// Memuat daftar EcoPatch user dan rekomendasi tanaman untuk patch terpilih.
   Future<void> loadRecommendations({int? patchId}) async {
-    if (_service.token == null || _service.token!.isEmpty) {
+    final generation = ++_recGeneration;
+    final token = _service.token;
+    _patchError = null;
+    _recommendationError = null;
+    _recommendationAuthExpired = false;
+    _recommendations = const [];
+    _isLoadingRecommendations = token != null && token.isNotEmpty;
+    if (!_isLoadingRecommendations) {
       _patches = const [];
       _selectedPatchId = null;
-      _recommendations = const [];
-      _recommendationError = null;
-      _isLoadingRecommendations = false;
       _notify();
       return;
     }
-
-    final generation = ++_recGeneration;
-    _isLoadingRecommendations = true;
-    _recommendationError = null;
     _notify();
 
+    bool isCurrent() =>
+        !_disposed && generation == _recGeneration && token == _service.token;
+    var loadingPatches = true;
     try {
       final patches = await _service.fetchUserPatches();
-      if (generation != _recGeneration || _disposed) return;
+      if (!isCurrent()) return;
       _patches = patches;
-      if (patches.isEmpty) {
-        _selectedPatchId = null;
-        _recommendations = const [];
-        return;
-      }
-
-      final targetId = patchId ??
-          (patches.any((p) => p.id == _selectedPatchId)
-              ? _selectedPatchId!
-              : patches.first.id);
+      final requestedId = patchId ?? _selectedPatchId;
+      final targetId = patches.any((p) => p.id == requestedId)
+          ? requestedId
+          : patches.firstOrNull?.id;
       _selectedPatchId = targetId;
+      if (targetId == null) return;
 
+      loadingPatches = false;
       final recs = await _service.fetchRecommendations(targetId);
-      if (generation != _recGeneration || _disposed) return;
+      if (!isCurrent()) return;
       _recommendations = recs;
-    } catch (err) {
-      if (generation != _recGeneration || _disposed) return;
-      _recommendationError = _messageFor(err);
+    } catch (error) {
+      if (!isCurrent()) return;
+      _recommendationAuthExpired =
+          error is ApiException && error.statusCode == 401;
+      final message = _recommendationAuthExpired
+          ? 'Sesi kamu sudah berakhir. Silakan masuk ulang untuk melihat rekomendasi EcoPatch.'
+          : _messageFor(error);
+      if (loadingPatches) {
+        _patchError = message;
+      } else {
+        _recommendationError = message;
+      }
     } finally {
-      if (generation == _recGeneration && !_disposed) {
+      if (isCurrent()) {
         _isLoadingRecommendations = false;
         _notify();
       }
@@ -215,23 +244,31 @@ class PlantLibraryController extends ChangeNotifier {
 
   /// Dipanggil saat akun login / logout berubah.
   Future<void> onAuthChanged() async {
+    ++_recGeneration;
+    _patches = const [];
+    _selectedPatchId = null;
+    _recommendations = const [];
+    _patchError = null;
+    _recommendationError = null;
+    _recommendationAuthExpired = false;
+    _isLoadingRecommendations = false;
     if (_tab == PlantLibraryTab.recommendations) {
       await loadRecommendations();
     } else {
-      _patches = const [];
-      _selectedPatchId = null;
-      _recommendations = const [];
-      _recommendationError = null;
       _notify();
     }
   }
 
   Future<void> deletePlant(int id) async {
     await _service.deletePlant(id);
+    removeUnavailablePlant(id);
+  }
+
+  void removeUnavailablePlant(int id) {
+    if (_total > 0 && _plants.any((plant) => plant.id == id)) _total -= 1;
     _plants = _plants.where((p) => p.id != id).toList(growable: false);
     _recommendations =
         _recommendations.where((p) => p.id != id).toList(growable: false);
-    if (_total > 0) _total -= 1;
     _notify();
   }
 

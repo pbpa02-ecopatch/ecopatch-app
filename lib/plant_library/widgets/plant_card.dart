@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/plant_library/models/plant.dart';
+import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -10,10 +11,12 @@ class PlantCard extends StatelessWidget {
     super.key,
     required this.plant,
     required this.onTap,
+    this.onAddToPatch,
   });
 
   final Plant plant;
   final VoidCallback onTap;
+  final VoidCallback? onAddToPatch;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +142,15 @@ class PlantCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (onAddToPatch != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: onAddToPatch,
+                      icon: const Icon(Icons.add_circle_outline),
+                      label: const Text('Tambah ke EcoPatch'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -165,6 +177,12 @@ class _PlantThumb extends StatelessWidget {
             ? Image.network(
                 imageUrl!,
                 fit: BoxFit.cover,
+                cacheWidth: 240,
+                headers: const {
+                  'User-Agent': PlantOptions.imageUserAgent,
+                },
+                loadingBuilder: (_, child, progress) =>
+                    progress == null ? child : const _ThumbPlaceholder(),
                 errorBuilder: (_, __, ___) => const _ThumbPlaceholder(),
               )
             : const _ThumbPlaceholder(),
