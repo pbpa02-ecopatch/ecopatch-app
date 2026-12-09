@@ -11,6 +11,10 @@ import 'package:http/testing.dart';
 
 void main() {
   testWidgets('buat, buka, edit, batal hapus, dan hapus kebun', (tester) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     Map<String, dynamic>? patch;
     final service = EcoPatchService(
         client: ApiClient(
@@ -56,15 +60,22 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> tapText(String label) async {
-      final target = find.text(label).last;
+      final target = find.text(label, findRichText: true).last;
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
 
     await tapText('Tambah kebun');
+    expect(find.text('Nama kebun *', findRichText: true), findsOneWidget);
+    expect(find.text('Tipe ruang *', findRichText: true), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '   ');
+    await tapText('Simpan kebun');
+    expect(find.text('Nama kebun wajib diisi.'), findsOneWidget);
+    expect(find.text('Pilih tipe ruang.'), findsOneWidget);
+    expect(patch, isNull);
     await tester.enterText(find.byType(TextFormField).first, 'Kebun baru');
-    await tapText('Tipe ruang');
+    await tapText('Tipe ruang *');
     await tapText('Balkon');
     await tapText('Simpan kebun');
     expect(patch?['name'], 'Kebun baru');
