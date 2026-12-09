@@ -136,6 +136,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final imageUrl = _imageUrlController.text.trim();
+    final hadInitialImage =
+        widget.isEditing && (widget.initial?.imageUrl?.isNotEmpty ?? false);
     final payload = <String, dynamic>{
       'name': _nameController.text.trim(),
       'scientific_name': _scientificController.text.trim(),
@@ -146,8 +149,10 @@ class _PlantFormPageState extends State<PlantFormPage> {
       'space_requirement': _space,
       'watering': _watering,
       'description': _descriptionController.text.trim(),
-      if (_imageUrlController.text.trim().isNotEmpty)
-        'image_url': _imageUrlController.text.trim(),
+      if (imageUrl.isNotEmpty)
+        'image_url': imageUrl
+      else if (hadInitialImage)
+        'image_url': '',
     };
 
     setState(() => _submitting = true);
@@ -336,6 +341,18 @@ class _PlantFormPageState extends State<PlantFormPage> {
                       errorText: _serverError('image_url'),
                     ),
                     keyboardType: TextInputType.url,
+                    validator: (value) {
+                      final trimmed = value?.trim() ?? '';
+                      if (trimmed.isEmpty) return null;
+                      final uri = Uri.tryParse(trimmed);
+                      final validScheme = uri != null &&
+                          (uri.scheme == 'http' || uri.scheme == 'https') &&
+                          uri.host.isNotEmpty;
+                      if (!validScheme) {
+                        return 'URL gambar harus diawali http:// atau https:// yang valid.';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(

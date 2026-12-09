@@ -36,17 +36,32 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
   void initState() {
     super.initState();
     _plant = widget.plant;
-    _refreshDetail();
+    _refreshDetail(silent: true);
   }
 
-  Future<void> _refreshDetail() async {
+  Future<void> _refreshDetail({bool silent = false}) async {
     setState(() => _loadingDetail = true);
     try {
       final fresh = await widget.service.fetchPlant(_plant.id);
       if (!mounted) return;
       setState(() => _plant = fresh);
+    } on ApiException catch (error) {
+      if (!mounted || silent) return;
+      final message = error.statusCode == 404
+          ? 'Tanaman tidak ditemukan atau sudah dihapus.'
+          : error.message;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
     } catch (_) {
-      // Pertahankan data ringkas dari list bila refresh detail gagal.
+      if (!mounted || silent) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal memperbarui detail tanaman. Periksa koneksimu lalu coba lagi.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _loadingDetail = false);
     }
@@ -219,7 +234,7 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
         ),
         body: RefreshIndicator(
           color: AppColors.brand600,
-          onRefresh: _refreshDetail,
+          onRefresh: () => _refreshDetail(silent: false),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
@@ -474,6 +489,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
   List<EcoPatchSummary> _patches = const [];
   int? _selectedPatchId;
   int _quantity = 1;
+  DateTime _plantedAt = DateTime.now();
   bool _loading = true;
   bool _submitting = false;
   String? _loadError;
@@ -527,6 +543,25 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
     }
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _plantedAt,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _plantedAt = picked);
+  }
+
+  String get _formattedDate {
+    final y = _plantedAt.year.toString().padLeft(4, '0');
+    final m = _plantedAt.month.toString().padLeft(2, '0');
+    final d = _plantedAt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   Future<void> _submit() async {
     final patchId = _selectedPatchId;
     if (patchId == null || _submitting) return;
@@ -540,6 +575,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
         patchId: patchId,
         plantId: widget.plant.id,
         quantity: _quantity,
+        plantedAt: _plantedAt,
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -569,7 +605,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -667,6 +703,22 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                   tooltip: 'Tambah jumlah',
                   onPressed: () => setState(() => _quantity += 1),
                   icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Tanggal tanam',
+                    style: AppTheme.body(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _submitting ? null : _pickDate,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                  label: Text(_formattedDate),
                 ),
               ],
             ),

@@ -1077,4 +1077,154 @@ void main() {
     await pendingRefresh;
     expect(controller.plants.single.name, 'Bayam Segar');
   });
+
+  testWidgets('PlantFormPage memvalidasi URL gambar dan mengosongkan image_url saat edit', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sentPayload;
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        token: 'admin-token',
+        client: MockClient((request) async {
+          sentPayload = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode(_plantJson()),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    );
+
+    final initial = Plant.fromJson({
+      ..._plantJson(),
+      'image_url': 'https://example.test/old.jpg',
+    });
+    await tester.pumpWidget(
+      _wrap(PlantFormPage(service: service, initial: initial)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'URL gambar'),
+      'bukan-url',
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Perubahan'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('URL gambar harus diawali http:// atau https:// yang valid.'),
+      findsOneWidget,
+    );
+    expect(sentPayload, isNull);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'URL gambar'),
+      '',
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Perubahan'));
+    await tester.pumpAndSettle();
+
+    expect(sentPayload?['image_url'], '');
+  });
+
+  testWidgets('PlantDetailPage menampilkan SnackBar 404 saat pull-to-refresh gagal', (
+    tester,
+  ) async {
+    var calls = 0;
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        client: MockClient((_) async {
+          calls += 1;
+          if (calls == 1) {
+            return http.Response(
+              jsonEncode(_plantJson()),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            jsonEncode({'detail': 'Not found.'}),
+            404,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        PlantDetailPage(
+          plant: Plant.fromJson(_plantJson()),
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byType(ListView), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Tanaman tidak ditemukan atau sudah dihapus.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Tambah ke EcoPatch menampilkan pemilih tanggal tanam', (
+    tester,
+  ) async {
+    final auth = await _authenticatedAuth(isStaff: false);
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api/',
+        token: auth.token,
+        client: MockClient((request) async {
+          if (request.url.path == '/api/ecopatches/') {
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'next': null,
+                'previous': null,
+                'results': [
+                  {'id': 5, 'name': 'Balkon'},
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            jsonEncode(_plantJson()),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        PlantDetailPage(
+          plant: Plant.fromJson(_plantJson()),
+          service: service,
+        ),
+        auth: auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah ke EcoPatch'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tanggal tanam'), findsOneWidget);
+  });
 }
