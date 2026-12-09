@@ -748,13 +748,17 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Buku Jurnal Tanaman',
-                            style: AppTheme.body(
-                              fontSize: 11.5,
-                              color: AppColors.inkMuted,
-                            ).copyWith(fontStyle: FontStyle.italic),
+                          Flexible(
+                            child: Text(
+                              'Buku Jurnal Tanaman',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.body(
+                                fontSize: 11.5,
+                                color: AppColors.inkMuted,
+                              ).copyWith(fontStyle: FontStyle.italic),
+                            ),
                           ),
+                          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 8,
@@ -1132,14 +1136,18 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _formatFullDate(entry.date),
-              style: AppTheme.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.inkMuted,
+            Flexible(
+              child: Text(
+                _formatFullDate(entry.date),
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkMuted,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Row(
               children: [
                 _circleNavButton(
@@ -1331,11 +1339,14 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                     color: AppColors.brand600,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Tambah foto untuk catatan ini',
-                    style: AppTheme.heading(
-                      fontSize: 12,
-                      color: AppColors.brand600,
+                  Flexible(
+                    child: Text(
+                      'Tambah foto untuk catatan ini',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.heading(
+                        fontSize: 12,
+                        color: AppColors.brand600,
+                      ),
                     ),
                   ),
                 ],

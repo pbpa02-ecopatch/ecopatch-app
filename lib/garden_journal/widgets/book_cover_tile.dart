@@ -48,151 +48,170 @@ class BookCoverTile extends StatelessWidget {
               child: BookCoverArtwork(
                 pattern: book.coverPattern,
                 coverColor: book.coverColor,
-                child: Stack(
-                  children: [
-                    // Punggung spiral di sisi kiri
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: 22,
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Color(0x26000000),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(4),
-                            bottomLeft: Radius.circular(4),
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: List.generate(
-                            10,
-                            (index) => Container(
-                              width: 7,
-                              height: 5.5,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2B3527),
-                                borderRadius: BorderRadius.circular(3),
-                                border: Border.all(
-                                  color: const Color(0x55FFFFFF),
-                                  width: 0.7,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isCompact = constraints.maxWidth < 155;
+                    final spineWidth = isCompact ? 18.0 : 22.0;
+                    final contentLeft = isCompact ? 20.0 : 26.0;
+                    final contentPadding = isCompact
+                        ? const EdgeInsets.fromLTRB(8, 10, 8, 10)
+                        : const EdgeInsets.fromLTRB(10, 14, 12, 12);
 
-                  // Konten isi sampul buku
-                  Positioned.fill(
-                    left: 26,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 14, 12, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Plat judul buku putih
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFDFAF3),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0x33000000),
-                                width: 0.8,
+                    return Stack(
+                      children: [
+                        // Punggung spiral di sisi kiri
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: spineWidth,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              color: Color(0x26000000),
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(4),
+                                bottomLeft: Radius.circular(4),
                               ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x18000000),
-                                  blurRadius: 3,
-                                  offset: Offset(0, 1.5),
-                                ),
-                              ],
                             ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: List.generate(
+                                10,
+                                (index) => Container(
+                                  width: 7,
+                                  height: 5.5,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF2B3527),
+                                    borderRadius: BorderRadius.circular(3),
+                                    border: Border.all(
+                                      color: const Color(0x55FFFFFF),
+                                      width: 0.7,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Konten isi sampul buku
+                        Positioned.fill(
+                          left: contentLeft,
+                          child: Padding(
+                            padding: contentPadding,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  book.plantName,
-                                  style: AppTheme.heading(
-                                    fontSize: 14,
-                                    color: AppColors.ink,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
+                                // Plat judul buku putih
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isCompact ? 6 : 8,
+                                    vertical: isCompact ? 5 : 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: condOption.badgeBg,
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: const Color(0xFFFDFAF3),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0x33000000),
+                                      width: 0.8,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x18000000),
+                                        blurRadius: 3,
+                                        offset: Offset(0, 1.5),
+                                      ),
+                                    ],
                                   ),
-                                  child: Text(
-                                    book.latestConditionDisplay,
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: condOption.badgeTextColor,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        book.plantName,
+                                        style: AppTheme.heading(
+                                          fontSize: isCompact ? 12.5 : 14,
+                                          color: AppColors.ink,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: condOption.badgeBg,
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          book.latestConditionDisplay,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: isCompact ? 9.5 : 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: condOption.badgeTextColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                const Spacer(),
+
+                                // Jumlah catatan di bagian bawah buku
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isCompact ? 6 : 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFDFAF3),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0x26000000),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.menu_book,
+                                          size: isCompact ? 12 : 13,
+                                          color: AppColors.ink,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${book.totalEntries} catatan',
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: isCompact ? 10 : 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-
-                          const Spacer(),
-
-                          // Jumlah catatan di bagian bawah buku
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFDFAF3),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0x26000000),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.menu_book,
-                                  size: 13,
-                                  color: AppColors.ink,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${book.totalEntries} catatan',
-                                  style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
