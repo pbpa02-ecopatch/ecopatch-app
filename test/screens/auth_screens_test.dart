@@ -188,7 +188,18 @@ void main() {
   });
 
   group('RegisterScreen', () {
-    Future<void> fill(WidgetTester tester,
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      await tester.scrollUntilVisible(
+        find.byKey(Key(key)),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fillAccount(WidgetTester tester,
         {String confirm = 'kebun-Hijau-2026'}) async {
       await tester.enterText(
           find.byKey(const Key('register-username')), 'salwa');
@@ -198,64 +209,234 @@ void main() {
           find.byKey(const Key('register-password')), 'kebun-Hijau-2026');
       await tester.enterText(
           find.byKey(const Key('register-confirm')), confirm);
+      await tester.pump();
     }
+
+    /// Nama → kota → kontak dilewati semua, sampai di langkah akun.
+    Future<void> skipToAccount(WidgetTester tester) async {
+      for (var i = 0; i < 3; i++) {
+        await tapKey(tester, 'register-next');
+      }
+    }
+
+    testWidgets('urutannya nama, kota, kontak, lalu akun', (tester) async {
+      final auth = makeAuth((_) async => json({}));
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      expect(find.byKey(const Key('register-first-name')), findsOneWidget);
+      await tapKey(tester, 'register-next');
+      expect(find.byKey(const Key('register-city-Bogor')), findsOneWidget);
+      await tapKey(tester, 'register-next');
+      expect(find.byKey(const Key('register-whatsapp')), findsOneWidget);
+      await tapKey(tester, 'register-next');
+      expect(find.byKey(const Key('register-username')), findsOneWidget);
+    });
+
+    testWidgets('nama yang diisi dipakai menyapa di langkah berikutnya',
+        (tester) async {
+      final auth = makeAuth((_) async => json({}));
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      await tester.enterText(
+          find.byKey(const Key('register-first-name')), 'Salwa');
+      await tapKey(tester, 'register-next');
+
+      expect(find.bySemanticsLabel('Salwa, kebunmu di kota mana?'),
+          findsOneWidget);
+    });
+
+    testWidgets('checklist password mengikuti ketikan', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final auth = makeAuth((_) async => json({}));
+      await pumpScreen(tester, auth, const RegisterScreen());
+      await skipToAccount(tester);
+
+      await tester.enterText(
+          find.byKey(const Key('register-password')), '12345678');
+      await tester.pump();
+      // Panjang cukup, tetapi hanya angka dan belum sama.
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+      await tester.enterText(
+          find.byKey(const Key('register-password')), 'kebun-Hijau-2026');
+      await tester.enterText(
+          find.byKey(const Key('register-confirm')), 'kebun-Hijau-2026');
+      await tester.pump();
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
+    });
 
     testWidgets('password tidak sama ditolak di klien', (tester) async {
       final log = <http.Request>[];
       final auth = makeAuth((_) async => json({}), log: log);
       await pumpScreen(tester, auth, const RegisterScreen());
+      await skipToAccount(tester);
 
-      await fill(tester, confirm: 'beda');
-      await tester.ensureVisible(find.byKey(const Key('register-submit')));
-      await tester.tap(find.byKey(const Key('register-submit')));
-      await tester.pumpAndSettle();
+      await fillAccount(tester, confirm: 'beda');
+      await tapKey(tester, 'register-submit');
 
       expect(find.text('Password tidak sama.'), findsOneWidget);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('password hanya angka tidak dikirim ke server', (tester) async {
+      final log = <http.Request>[];
+      final auth = makeAuth((_) async => json({}), log: log);
+      await pumpScreen(tester, auth, const RegisterScreen());
+      await skipToAccount(tester);
+
+      await fillAccount(tester);
+      await tester.enterText(
+          find.byKey(const Key('register-password')), '12345678');
+      await tester.enterText(
+          find.byKey(const Key('register-confirm')), '12345678');
+      await tapKey(tester, 'register-submit');
+
       expect(log, isEmpty);
     });
 
     testWidgets('email tanpa @ ditolak di klien', (tester) async {
       final auth = makeAuth((_) async => json({}));
       await pumpScreen(tester, auth, const RegisterScreen());
+      await skipToAccount(tester);
 
       await tester.enterText(find.byKey(const Key('register-email')), 'salwa');
-      await tester.ensureVisible(find.byKey(const Key('register-submit')));
-      await tester.tap(find.byKey(const Key('register-submit')));
-      await tester.pumpAndSettle();
+      await tapKey(tester, 'register-submit');
 
       expect(find.text('Format email belum benar.'), findsOneWidget);
     });
 
-    testWidgets('error server tampil di bawah field yang bersangkutan',
+    testWidgets('tombol kembali memulihkan isian langkah sebelumnya',
+        (tester) async {
+      final auth = makeAuth((_) async => json({}));
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      await tester.enterText(
+          find.byKey(const Key('register-first-name')), 'Salwa');
+      await tapKey(tester, 'register-next');
+      await tapKey(tester, 'register-back');
+
+      expect(find.byType(RegisterScreen), findsOneWidget);
+      expect(find.text('Salwa'), findsOneWidget);
+    });
+
+    testWidgets('error server tampil di field akun dan layar tetap terbuka',
         (tester) async {
       final auth = makeAuth((_) async => json({
             'username': ['Username ini sudah dipakai.'],
           }, 400));
       await pumpScreen(tester, auth, const RegisterScreen());
+      await skipToAccount(tester);
 
-      await fill(tester);
-      await tester.ensureVisible(find.byKey(const Key('register-submit')));
-      await tester.tap(find.byKey(const Key('register-submit')));
-      await tester.pumpAndSettle();
+      await fillAccount(tester);
+      await tapKey(tester, 'register-submit');
 
       expect(find.text('Username ini sudah dipakai.'), findsOneWidget);
       expect(find.byKey(const Key('register-error')), findsNothing);
-      expect(find.byType(RegisterScreen), findsOneWidget);
+      expect(find.byKey(const Key('register-username')), findsOneWidget);
+      expect(auth.isLoggedIn, isFalse);
     });
 
-    testWidgets('berhasil daftar langsung masuk dan menutup layar',
+    testWidgets('daftar tanpa profil: layar penutup lalu "Nanti saja"',
+        (tester) async {
+      final log = <http.Request>[];
+      final auth = makeAuth(
+        (_) async => json({'token': 'baru', 'user': _user}, 201),
+        log: log,
+      );
+      final result = await pumpScreen(tester, auth, const RegisterScreen());
+
+      await skipToAccount(tester);
+      await fillAccount(tester);
+      await tapKey(tester, 'register-submit');
+
+      expect(find.byKey(const Key('register-finale-title')), findsOneWidget);
+      expect(auth.isLoggedIn, isTrue);
+      expect(log.map((r) => r.method), ['POST']);
+      expect(result.value, isNull);
+
+      await tapKey(tester, 'register-later');
+      expect(result.value, isTrue);
+      expect(auth.takeMyPatchTabRequest(), isFalse);
+    });
+
+    testWidgets('profil yang diisi tersimpan setelah akun dibuat',
+        (tester) async {
+      final log = <http.Request>[];
+      final auth = makeAuth((request) async {
+        if (request.method == 'PATCH') {
+          return json({..._user, 'city': 'Bogor', 'first_name': 'Salwa'});
+        }
+        return json({'token': 'baru', 'user': _user}, 201);
+      }, log: log);
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      await tester.enterText(
+          find.byKey(const Key('register-first-name')), 'Salwa');
+      await tapKey(tester, 'register-next');
+      await tapKey(tester, 'register-city-Bogor');
+      await tapKey(tester, 'register-next');
+      await tester.enterText(
+          find.byKey(const Key('register-instagram')), 'salwa.kebun');
+      await tapKey(tester, 'register-next');
+      await fillAccount(tester);
+      await tapKey(tester, 'register-submit');
+
+      expect(log.map((r) => r.method), ['POST', 'PATCH']);
+      final body = jsonDecode(log.last.body) as Map<String, dynamic>;
+      expect(body, {
+        'first_name': 'Salwa',
+        'city': 'Bogor',
+        'instagram': 'salwa.kebun',
+      });
+      expect(auth.user?.city, 'Bogor');
+      expect(find.text('Siap, Salwa!'), findsOneWidget);
+    });
+
+    testWidgets('"Buat kebun pertamaku" meminta tab EcoPatch-ku',
         (tester) async {
       final auth =
           makeAuth((_) async => json({'token': 'baru', 'user': _user}, 201));
       final result = await pumpScreen(tester, auth, const RegisterScreen());
 
-      await fill(tester);
-      await tester.ensureVisible(find.byKey(const Key('register-submit')));
-      await tester.tap(find.byKey(const Key('register-submit')));
-      await tester.pumpAndSettle();
+      await skipToAccount(tester);
+      await fillAccount(tester);
+      await tapKey(tester, 'register-submit');
+      await tapKey(tester, 'register-create-patch');
 
       expect(result.value, isTrue);
+      expect(auth.takeMyPatchTabRequest(), isTrue);
+      expect(auth.takeMyPatchTabRequest(), isFalse);
+    });
+
+    testWidgets('profil gagal tersimpan: akun tetap jadi dan ada pemberitahuan',
+        (tester) async {
+      final auth = makeAuth((request) async {
+        if (request.method == 'PATCH') {
+          return json({
+            'city': ['Kota tidak valid.']
+          }, 400);
+        }
+        return json({'token': 'baru', 'user': _user}, 201);
+      });
+      await pumpScreen(tester, auth, const RegisterScreen());
+
+      await tapKey(tester, 'register-next');
+      await tapKey(tester, 'register-city-Bogor');
+      await tapKey(tester, 'register-next');
+      await tapKey(tester, 'register-next');
+      await fillAccount(tester);
+      await tapKey(tester, 'register-submit');
+
       expect(auth.isLoggedIn, isTrue);
+      expect(find.textContaining('Profil belum tersimpan'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('register-create-patch')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const Key('register-create-patch')), findsOneWidget);
     });
   });
 
