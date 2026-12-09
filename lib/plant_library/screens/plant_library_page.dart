@@ -13,7 +13,6 @@ import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/state/plant_library_controller.dart';
-import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_card.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_colors.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_menu.dart';
@@ -308,8 +307,6 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         PlantCard(
           plant: plant,
           onTap: () => _openDetail(controller, plant),
-          onAddToPatch: () =>
-              showAddToPatch(context, plant, controller.service),
         ),
         const SizedBox(height: 12),
       ],
@@ -459,12 +456,6 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
             onTap: () => _openDetail(
               controller,
               plant,
-              initialPatchId: controller.selectedPatchId,
-            ),
-            onAddToPatch: () => showAddToPatch(
-              context,
-              plant,
-              controller.service,
               initialPatchId: controller.selectedPatchId,
             ),
           ),

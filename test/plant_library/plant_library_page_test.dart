@@ -113,6 +113,9 @@ void main() {
             {..._plantJson(), 'reason': 'Cocok untuk teras terang'}
           ]);
         }
+        if (request.url.path == '/api/plants/1/') {
+          return _json(_plantJson());
+        }
         if (request.method == 'POST') {
           posts.add(request);
           return _json({'id': 10}, 201);
@@ -136,7 +139,15 @@ void main() {
     expect(requested, ['5', '7']);
     expect(find.text('Cocok untuk teras terang'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Tambah ke EcoPatch'));
+    await tester.ensureVisible(find.text('Bayam Hijau'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bayam Hijau'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Tambah ke EcoPatch'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tambah ke EcoPatch'));
     await tester.pumpAndSettle();
@@ -342,7 +353,7 @@ void main() {
     expect(find.text('Tanaman tidak ditemukan'), findsOneWidget);
   });
 
-  testWidgets('Kartu katalog menyediakan aksi tambah ke EcoPatch',
+  testWidgets('Kartu katalog membuka detail tanpa aksi tambah langsung',
       (tester) async {
     final controller = PlantLibraryController(
         service: PlantService(
@@ -358,16 +369,20 @@ void main() {
     addTearDown(controller.dispose);
     await controller.load();
     await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
-    final add = find.descendant(
-      of: find.byType(PlantCard),
-      matching: find.text('Tambah ke EcoPatch'),
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(PlantCard),
+        matching: find.text('Tambah ke EcoPatch'),
+      ),
+      findsNothing,
     );
-    await tester.ensureVisible(add);
+
+    await tester.ensureVisible(find.text('Bayam Hijau'));
     await tester.pumpAndSettle();
-    await tester.tap(add);
+    await tester.tap(find.text('Bayam Hijau'));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk untuk menanam'), findsOneWidget);
-    expect(find.text('Detail Tanaman'), findsNothing);
+    expect(find.text('Detail Tanaman'), findsOneWidget);
   });
 
   test('Pagination melanjutkan halaman setelah refresh gagal', () async {
