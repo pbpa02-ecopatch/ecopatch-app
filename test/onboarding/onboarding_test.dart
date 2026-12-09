@@ -72,6 +72,9 @@ Future<void> _open(
   AuthProvider auth,
   OnboardingStore store,
 ) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await auth.restore();
   await tester.pumpWidget(EcoPatchApp(auth: auth, onboarding: store));
   await tester.pump();
@@ -86,8 +89,7 @@ void main() {
 
       await _finishOnboarding(tester);
 
-      expect(
-          find.text('Panen, lalu bagi.', findRichText: true), findsOneWidget);
+      expect(find.text('bagi.'), findsOneWidget);
       expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
       expect(find.byKey(const Key('onboarding-login')), findsOneWidget);
       expect(find.byKey(const Key('onboarding-guest')), findsOneWidget);
@@ -149,58 +151,67 @@ void main() {
     });
   });
 
-  group('panggung bisa diajak main', () {
+  group('empat langkah dengan Petak', () {
+    testWidgets('Lanjut berpindah langkah, Petak berbicara, kartu modul tampil',
+        (tester) async {
+      await _open(tester, _auth(), MemoryOnboardingStore());
+      expect(find.text('Hai! Aku Petak.'), findsOneWidget);
+      expect(find.text('mudah.'), findsOneWidget);
+      expect(find.byKey(const Key('onboarding-back')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('onboarding-next')));
+      await tester.pumpAndSettle();
+      expect(find.text('pas.'), findsOneWidget);
+      expect(find.text('Aglaonema'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('onboarding-next')));
+      await tester.pumpAndSettle();
+      expect(find.text('waktu.'), findsOneWidget);
+      expect(find.text('Siram hari ini'), findsOneWidget);
+    });
+
+    testWidgets('tombol kembali mengulang langkah sebelumnya', (tester) async {
+      await _open(tester, _auth(), MemoryOnboardingStore());
+      await tester.tap(find.byKey(const Key('onboarding-next')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('onboarding-back')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('mudah.'), findsOneWidget);
+    });
+
     testWidgets(
-        'ketuk menambah pertumbuhan tanpa langsung membuka pilihan masuk',
+        'tiga kali Lanjut membuka pilihan masuk dan menyembunyikan Lewati',
         (tester) async {
       await _open(tester, _auth(), MemoryOnboardingStore());
-      final pot = find.byKey(const Key('onboarding-pot'));
-      await tester.tap(pot);
-      await tester.pumpAndSettle();
-      expect(find.text('Tahan untuk menyiram'), findsNothing);
-      final semantics = tester.ensureSemantics();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('onboarding-next')));
+        await tester.pumpAndSettle();
+      }
 
-      await tester.pump();
-      expect(
-          tester.widgetList<Semantics>(find.byType(Semantics)).any(
-                (node) =>
-                    node.properties.label == 'Siram Petak' &&
-                    node.properties.onTap != null,
-              ),
-          isTrue);
-      expect(find.byKey(const Key('onboarding-register')), findsNothing);
-      await tester.tap(pot);
-      await tester.pumpAndSettle();
-      await tester.tap(pot);
-      await tester.pumpAndSettle();
-      expect(find.text('Biji jadi tunas.', findRichText: true), findsOneWidget);
-      semantics.dispose();
-    });
-
-    testWidgets('kurangi gerakan: satu ketuk langsung maju satu tahap',
-        (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      await _open(tester, _auth(), MemoryOnboardingStore());
-      expect(find.text('Ketuk untuk menyiram'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('onboarding-pot')));
-      await tester.pump();
-      expect(find.text('Biji jadi tunas.', findRichText: true), findsOneWidget);
-    });
-
-    testWidgets('tahan pot menumbuhkan tanaman hingga pilihan masuk muncul',
-        (tester) async {
-      await _open(tester, _auth(), MemoryOnboardingStore());
-      final pot = find.byKey(const Key('onboarding-pot'));
-      final gesture = await tester.startGesture(tester.getCenter(pot));
-      await tester.pump(const Duration(milliseconds: 550));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 3100));
-      await gesture.up();
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
+      expect(find.byKey(const Key('onboarding-next')), findsNothing);
+      expect(find.byKey(const Key('onboarding-skip')), findsNothing);
+      expect(find.text('Bibit cabai'), findsOneWidget);
+    });
+
+    testWidgets('layar kecil 320x568 tetap bisa digulir tanpa overflow',
+        (tester) async {
+      await _open(tester, _auth(), MemoryOnboardingStore());
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('onboarding-skip')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('onboarding-guest')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('onboarding-guest')), findsOneWidget);
     });
   });
 
