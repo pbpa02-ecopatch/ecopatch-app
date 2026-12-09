@@ -35,12 +35,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     EcoModule.gardenJournal,
   };
 
-  final List<Widget> _pages = const [
-    PlantLibraryPage(),
-    MyEcoPatchPage(),
-    SmartCarePage(),
-    GardenJournalPage(),
-    SeedExchangePage(),
+  late final List<Widget> _pages = [
+    const PlantLibraryPage(),
+    MyEcoPatchPage(
+        onOpenSmartCare: () => setState(() {
+              _currentIndex = _modules.indexOf(EcoModule.smartCare);
+            })),
+    const SmartCarePage(),
+    const GardenJournalPage(),
+    const SeedExchangePage(),
   ];
 
   @override

@@ -16,6 +16,13 @@ void main() {
         client: ApiClient(
       baseUrl: 'https://ecopatch.example/api',
       client: MockClient((request) async {
+        if (request.url.path.endsWith('/recommendations/')) {
+          expect(request.url.queryParameters['patch'], '1');
+          return http.Response('[{"id":7,"name":"Bayam cocok"}]', 200);
+        }
+        if (request.url.path.endsWith('/plants/')) {
+          return http.Response('[]', 200);
+        }
         final isList = request.url.path == '/api/ecopatches/';
         switch (request.method) {
           case 'POST':
@@ -64,12 +71,16 @@ void main() {
 
     await tapText('Kebun baru');
     expect(find.text('Detail kebun'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Bayam cocok'), 200);
+    expect(find.text('Bayam cocok'), findsOneWidget);
     await tapText('Edit kebun');
     await tester.enterText(find.byType(TextFormField).first, 'Kebun edit');
     await tapText('Simpan kebun');
     expect(find.text('Kebun edit'), findsOneWidget);
 
     await tapText('Hapus kebun');
+    expect(find.textContaining('catatan Garden Journal'), findsOneWidget);
+    expect(find.textContaining('tugas Smart Care'), findsOneWidget);
     await tapText('Batal');
     expect(patch?['name'], 'Kebun edit');
     await tapText('Hapus kebun');

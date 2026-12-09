@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -43,6 +44,9 @@ class ApiClient {
 
   /// Token DRF. Null atau kosong berarti request dikirim sebagai guest.
   String? token;
+
+  /// Memberi tahu My EcoPatch bahwa tanaman ditambah dari Plant Library.
+  final ecoPatchRevision = ValueNotifier<int>(0);
 
   /// Jalankan [future] dengan [timeout], lalu ubah timeout menjadi
   /// [ApiException] agar bisa ditampilkan seperti error API lainnya.

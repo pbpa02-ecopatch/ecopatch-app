@@ -1,3 +1,5 @@
+const String ecoPatchWebUrl = 'https://salwa-alifia-eco-patch.pws.cs.ui.ac.id';
+
 /// Alamat API Django EcoPatch.
 ///
 /// Nilai bawaan menunjuk ke server PWS. Saat pengembangan lokal, arahkan ke
@@ -11,5 +13,5 @@
 /// Android. Di Chrome, gunakan `http://localhost:8000/api`.
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/api',
+  defaultValue: '$ecoPatchWebUrl/api',
 );

@@ -23,12 +23,14 @@ class JournalFormPage extends StatefulWidget {
   final JournalProvider provider;
   final GardenJournalEntry? existingEntry;
   final String? initialPlantName;
+  final String? initialEcopatchName;
 
   const JournalFormPage({
     super.key,
     required this.provider,
     this.existingEntry,
     this.initialPlantName,
+    this.initialEcopatchName,
   });
 
   @override
@@ -112,19 +114,25 @@ class _JournalFormPageState extends State<JournalFormPage> {
       _currentStep = 2;
     } else if (_isAddToExistingBook) {
       _selectedPlant = widget.initialPlantName;
-      final existingBook = _findExistingBook(widget.initialPlantName!);
+      final existingBook = _findExistingBook(
+        widget.initialPlantName!,
+        ecopatchName: widget.initialEcopatchName,
+      );
       if (existingBook != null) {
         _selectedEcopatch = existingBook.ecopatchName;
         _selectedCoverPattern = existingBook.coverPattern;
         _coverColor = existingBook.coverColor;
       } else {
-        final match = widget.provider.userPlants.where(
-          (p) =>
-              p.plantName.toLowerCase() ==
-              widget.initialPlantName!.trim().toLowerCase(),
-        );
-        if (match.isNotEmpty) {
-          _selectedEcopatch = match.first.ecopatchName;
+        _selectedEcopatch = widget.initialEcopatchName;
+        if (_selectedEcopatch == null || _selectedEcopatch!.isEmpty) {
+          final match = widget.provider.userPlants.where(
+            (p) =>
+                p.plantName.toLowerCase() ==
+                widget.initialPlantName!.trim().toLowerCase(),
+          );
+          if (match.isNotEmpty) {
+            _selectedEcopatch = match.first.ecopatchName;
+          }
         }
       }
       _currentStep = 2;
@@ -143,19 +151,34 @@ class _JournalFormPageState extends State<JournalFormPage> {
     }
   }
 
-  GardenJournalBook? _findExistingBook(String plantName) {
-    final lower = plantName.trim().toLowerCase();
+  GardenJournalBook? _findExistingBook(
+    String plantName, {
+    String? ecopatchName,
+  }) {
+    final lowerPlant = plantName.trim().toLowerCase();
+    final lowerPatch = ecopatchName?.trim().toLowerCase();
     for (final b in widget.provider.books) {
-      if (b.plantName.trim().toLowerCase() == lower) return b;
+      if (b.plantName.trim().toLowerCase() != lowerPlant) continue;
+      if (lowerPatch != null &&
+          b.ecopatchName.trim().toLowerCase() != lowerPatch) {
+        continue;
+      }
+      return b;
     }
     return null;
   }
 
-  void _syncCoverFromExistingBook(String plantName) {
-    final existing = _findExistingBook(plantName);
+  void _syncCoverFromExistingBook(String plantName, {String? ecopatchName}) {
+    final existing = _findExistingBook(
+      plantName,
+      ecopatchName: ecopatchName ?? _selectedEcopatch,
+    );
     if (existing != null) {
       _selectedCoverPattern = existing.coverPattern;
       _coverColor = existing.coverColor;
+    } else {
+      _selectedCoverPattern = 'flowers';
+      _coverColor = '';
     }
   }
 
@@ -655,48 +678,119 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           const SizedBox(height: 16),
 
-          // EcoPatch * (Dropdown dari EcoPatch milik user)
-          _buildLabel('EcoPatch *'),
-          DropdownButtonFormField<String>(
-            key: ValueKey('ep-$_selectedEcopatch'),
-            initialValue: patches.contains(_selectedEcopatch)
-                ? _selectedEcopatch
-                : null,
-            isExpanded: true,
-            decoration: _inputDecoration(hint: 'Pilih EcoPatch...'),
-            dropdownColor: AppColors.surface200,
-            items: patches
-                .map(
-                  (name) => DropdownMenuItem(
-                    value: name,
-                    child: Text(
-                      name,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(fontSize: 13.5),
+          if (_selectedPlant != null &&
+              _findExistingBook(
+                    _selectedPlant!,
+                    ecopatchName: _selectedEcopatch,
+                  ) !=
+                  null &&
+              _findExistingBook(
+                    _selectedPlant!,
+                    ecopatchName: _selectedEcopatch,
+                  )!
+                      .totalEntries >
+                  0) ...[
+            Builder(
+              builder: (context) {
+                final existing = _findExistingBook(
+                  _selectedPlant!,
+                  ecopatchName: _selectedEcopatch,
+                )!;
+                return Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brand300.withValues(alpha: 0.32),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.brand600.withValues(alpha: 0.25),
                     ),
                   ),
-                )
-                .toList(),
-            onChanged: patches.isEmpty
-                ? null
-                : (val) {
-                    setState(() {
-                      _selectedEcopatch = val;
-                      final nextPlants = _plantsForEcopatch(val);
-                      if (!nextPlants.contains(_selectedPlant)) {
-                        _selectedPlant =
-                            nextPlants.length == 1 ? nextPlants.first : null;
-                      }
-                      if (_selectedPlant != null) {
-                        _syncCoverFromExistingBook(_selectedPlant!);
-                      }
-                    });
-                  },
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.menu_book_outlined,
+                          size: 17,
+                          color: AppColors.brand600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: RichText(
+                          text: TextSpan(
+                            style: AppTheme.body(
+                              fontSize: 12,
+                              color: AppColors.ink,
+                              height: 1.4,
+                            ),
+                            children: [
+                              const TextSpan(text: 'Buku untuk '),
+                              TextSpan(
+                                text: existing.plantName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const TextSpan(text: ' sudah ada ('),
+                              TextSpan(
+                                text: '${existing.totalEntries}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const TextSpan(
+                                text:
+                                    ' lembar). Sampul otomatis disinkronkan, catatan baru akan ditambahkan ke buku ini.',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+
+          // EcoPatch * (Dropdown dari EcoPatch milik user)
+          _buildLabel('EcoPatch *'),
+          _buildWebDropdownField(
+            key: ValueKey('ep-$_selectedEcopatch'),
+            value: patches.contains(_selectedEcopatch) ? _selectedEcopatch : null,
+            hint: 'Pilih EcoPatch...',
+            options: patches,
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
                 return 'Pilih lokasi EcoPatch terlebih dahulu.';
               }
               return null;
+            },
+            onSelected: (val) {
+              setState(() {
+                _selectedEcopatch = val;
+                final nextPlants = _plantsForEcopatch(val);
+                if (!nextPlants.contains(_selectedPlant)) {
+                  _selectedPlant =
+                      nextPlants.length == 1 ? nextPlants.first : null;
+                }
+                if (_selectedPlant != null) {
+                  _syncCoverFromExistingBook(
+                    _selectedPlant!,
+                    ecopatchName: val,
+                  );
+                } else {
+                  _selectedCoverPattern = 'flowers';
+                  _coverColor = '';
+                }
+              });
             },
           ),
           const SizedBox(height: 4),
@@ -709,67 +803,26 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           // Nama Tanaman * (Dropdown dari tanaman yang terdaftar di EcoPatch terpilih)
           _buildLabel('Nama Tanaman *'),
-          DropdownButtonFormField<String>(
+          _buildWebDropdownField(
             key: ValueKey('pl-$_selectedEcopatch-$_selectedPlant'),
-            initialValue:
-                plants.contains(_selectedPlant) ? _selectedPlant : null,
-            isExpanded: true,
-            decoration: _inputDecoration(hint: 'Pilih tanaman...'),
-            dropdownColor: AppColors.surface200,
-            selectedItemBuilder: (context) => plants.map((name) {
-              final existingBook = _findExistingBook(name);
-              return Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      name,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(fontSize: 13.5),
-                    ),
-                  ),
-                  if (existingBook != null && existingBook.totalEntries > 0) ...[
-                    const SizedBox(width: 8),
-                    _existingBookBadge(existingBook.totalEntries),
-                  ],
-                ],
-              );
-            }).toList(),
-            items: plants.map((name) {
-              final existingBook = _findExistingBook(name);
-              return DropdownMenuItem(
-                value: name,
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        name,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.body(fontSize: 13.5),
-                      ),
-                    ),
-                    if (existingBook != null && existingBook.totalEntries > 0) ...[
-                      const SizedBox(width: 8),
-                      _existingBookBadge(existingBook.totalEntries),
-                    ],
-                  ],
-                ),
-              );
-            }).toList(),
-            onChanged: plants.isEmpty
-                ? null
-                : (val) {
-                    setState(() {
-                      _selectedPlant = val;
-                      if (val != null) {
-                        _syncCoverFromExistingBook(val);
-                      }
-                    });
-                  },
+            value: plants.contains(_selectedPlant) ? _selectedPlant : null,
+            hint: 'Pilih tanaman...',
+            options: plants,
+            showExistingBadge: true,
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
                 return 'Pilih tanaman dari EcoPatch terlebih dahulu.';
               }
               return null;
+            },
+            onSelected: (val) {
+              setState(() {
+                _selectedPlant = val;
+                _syncCoverFromExistingBook(
+                  val,
+                  ecopatchName: _selectedEcopatch,
+                );
+              });
             },
           ),
           const SizedBox(height: 4),
@@ -998,19 +1051,22 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           const SizedBox(height: 16),
 
-          // Kondisi tanaman * (Grid 2 kolom)
+          // Kondisi tanaman * (3 kolom di desktop, 2 kolom di mobile, tinggi tetap)
           _buildLabel('Kondisi tanaman *'),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.65,
-            ),
-            itemCount: PlantConditionOption.all.length,
-            itemBuilder: (ctx, idx) {
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 560 ? 3 : 2;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  mainAxisExtent: 94,
+                ),
+                itemCount: PlantConditionOption.all.length,
+                itemBuilder: (ctx, idx) {
               final opt = PlantConditionOption.all[idx];
               final isSelected = _selectedCondition == opt.value;
               return InkWell(
@@ -1057,6 +1113,8 @@ class _JournalFormPageState extends State<JournalFormPage> {
                   ),
                 ),
               );
+            },
+          );
             },
           ),
 
@@ -1298,18 +1356,203 @@ class _JournalFormPageState extends State<JournalFormPage> {
     );
   }
 
+  Widget _buildWebDropdownField({
+    Key? key,
+    required String? value,
+    required String hint,
+    required List<String> options,
+    required ValueChanged<String> onSelected,
+    required FormFieldValidator<String> validator,
+    bool showExistingBadge = false,
+  }) {
+    return FormField<String>(
+      key: key,
+      initialValue: value,
+      validator: validator,
+      builder: (state) {
+        final hasError = state.hasError;
+        final selected = state.value;
+        final existingSelected = showExistingBadge && selected != null
+            ? _findExistingBook(selected, ecopatchName: _selectedEcopatch)
+            : null;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(
+              builder: (context, fieldConstraints) {
+                return PopupMenuButton<String>(
+                  enabled: options.isNotEmpty,
+                  color: AppColors.surface200,
+                  elevation: 6,
+                  offset: const Offset(0, 6),
+                  position: PopupMenuPosition.under,
+                  constraints: BoxConstraints(
+                    minWidth: fieldConstraints.maxWidth,
+                    maxWidth: fieldConstraints.maxWidth,
+                  ),
+                  shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              onSelected: (val) {
+                state.didChange(val);
+                onSelected(val);
+              },
+              itemBuilder: (ctx) => options.map((name) {
+                final isSelected = name == selected;
+                final existing = showExistingBadge
+                    ? _findExistingBook(name, ecopatchName: _selectedEcopatch)
+                    : null;
+                return PopupMenuItem<String>(
+                  value: name,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.brand300.withValues(alpha: 0.45)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          name,
+                          style: AppTheme.body(
+                            fontSize: 13.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.brand600
+                                : AppColors.ink,
+                          ),
+                        ),
+                        if (existing != null && existing.totalEntries > 0) ...[
+                          const SizedBox(height: 4),
+                          _existingBookBadge(existing.totalEntries),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: hasError
+                        ? AppColors.danger
+                        : (selected != null
+                            ? AppColors.brand600
+                            : AppColors.border),
+                    width: (hasError || selected != null) ? 1.5 : 1.0,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: selected == null
+                          ? Text(
+                              hint,
+                              style: AppTheme.body(
+                                fontSize: 13.5,
+                                color: AppColors.inkMuted,
+                              ),
+                            )
+                          : Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    selected,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.body(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                                if (existingSelected != null &&
+                                    existingSelected.totalEntries > 0) ...[
+                                  const SizedBox(width: 8),
+                                  _existingBookBadge(
+                                    existingSelected.totalEntries,
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 20,
+                      color: AppColors.inkMuted,
+                    ),
+                  ],
+                ),
+              ),
+            );
+              },
+            ),
+            if (hasError) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(
+                  state.errorText!,
+                  style: AppTheme.body(
+                    fontSize: 11.5,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildLabel(String title, [String? hint]) {
+    final isRequired = title.endsWith(' *');
+    final baseTitle =
+        isRequired ? title.substring(0, title.length - 2) : title;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: AppTheme.body(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+          RichText(
+            text: TextSpan(
+              style: AppTheme.body(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+              children: [
+                TextSpan(text: baseTitle),
+                if (isRequired)
+                  const TextSpan(
+                    text: ' *',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
             ),
           ),
           if (hint != null)

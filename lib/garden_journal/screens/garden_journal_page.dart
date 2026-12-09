@@ -25,6 +25,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
   final TextEditingController _searchController = TextEditingController();
   String? _lastToken;
   bool _first = true;
+  bool _wasTickerEnabled = true;
 
   @override
   void initState() {
@@ -37,10 +38,12 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     super.didChangeDependencies();
     final auth = Provider.of<AuthProvider?>(context);
     final token = auth?.token;
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
 
     if (_first) {
       _first = false;
       _lastToken = token;
+      _wasTickerEnabled = tickerEnabled;
       _journalProvider.service.token = token;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _journalProvider.loadData();
@@ -50,11 +53,20 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
 
     if (token != _lastToken) {
       _lastToken = token;
+      _wasTickerEnabled = tickerEnabled;
       _journalProvider.service.token = token;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _journalProvider.loadData();
       });
+      return;
     }
+
+    if (tickerEnabled && !_wasTickerEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _journalProvider.loadData(silent: true);
+      });
+    }
+    _wasTickerEnabled = tickerEnabled;
   }
 
   @override
@@ -465,6 +477,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
                         MaterialPageRoute(
                           builder: (_) => PlantBookScreen(
                             plantName: book.plantName,
+                            ecopatchName: book.ecopatchName,
                             provider: provider,
                           ),
                         ),

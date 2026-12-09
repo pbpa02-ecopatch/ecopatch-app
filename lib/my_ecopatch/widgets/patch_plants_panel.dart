@@ -12,7 +12,10 @@ class PatchPlantsPanel extends StatefulWidget {
       {super.key,
       required this.patchId,
       required this.service,
-      this.disabled = false});
+      this.disabled = false,
+      this.onOpenSmartCare});
+
+  final VoidCallback? onOpenSmartCare;
 
   final int patchId;
   final EcoPatchService service;
@@ -66,7 +69,8 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus tanaman?'),
-        content: Text('${plant.name} akan dihapus dari kebun ini.'),
+        content: Text(
+            '${plant.name} akan dihapus dari kebun ini. Tugas Smart Care yang terkait dengan tanaman ini juga ikut terhapus.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -98,6 +102,30 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
             onPressed: _busy || widget.disabled ? null : _add,
             icon: const Icon(Icons.add),
             label: const Text('Tambah tanaman'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: AppTheme.card(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Dari tanam ke perawatan',
+                  style: AppTheme.heading(fontSize: 17)),
+              Text(
+                'Setelah menambah tanaman, atur tahap tumbuhnya. Tanaman berstatus '
+                'Sudah ditanam atau Sedang tumbuh bisa dipilih saat membuat tugas di Smart Care.',
+                style: AppTheme.body(color: AppColors.inkMuted),
+              ),
+              if (widget.onOpenSmartCare != null)
+                TextButton.icon(
+                  onPressed:
+                      widget.disabled || _busy ? null : widget.onOpenSmartCare,
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('Buka Smart Care'),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -139,6 +167,10 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                                 'Mulai tanam ${MaterialLocalizations.of(context).formatMediumDate(date)}',
                                 style:
                                     AppTheme.body(color: AppColors.inkMuted)),
+                          if (plant.status != 'removed') ...[
+                            const SizedBox(height: 12),
+                            _GrowthProgress(status: plant.status),
+                          ],
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -161,6 +193,11 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                                         child: Text(entry.value)),
                                 ],
                                 child: Chip(
+                                    avatar: plant.status == 'removed'
+                                        ? const Icon(
+                                            Icons.remove_circle_outline,
+                                            size: 16)
+                                        : null,
                                     label: Text(
                                         PatchPlant.statuses[plant.status] ??
                                             plant.status)),
@@ -182,6 +219,64 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
           },
         ),
       ],
+    );
+  }
+}
+
+class _GrowthProgress extends StatelessWidget {
+  const _GrowthProgress({required this.status});
+
+  final String status;
+  static const _stages = ['planned', 'planted', 'growing', 'harvested'];
+  static const _labels = ['Rencana', 'Tanam', 'Tumbuh', 'Panen'];
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _stages.indexOf(status);
+    if (current < 0) return const SizedBox.shrink();
+    return Semantics(
+      label:
+          'Tahap tumbuh ${current + 1} dari 4: ${PatchPlant.statuses[status]}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var step = 0; step < _stages.length; step++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: step == current
+                            ? AppColors.brand600
+                            : step < current
+                                ? AppColors.brand300
+                                : AppColors.surface300,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _labels[step],
+                      textAlign: TextAlign.center,
+                      style: AppTheme.body(
+                        fontSize: 11,
+                        fontWeight:
+                            step == current ? FontWeight.w800 : FontWeight.w500,
+                        color: step == current
+                            ? AppColors.ink
+                            : AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

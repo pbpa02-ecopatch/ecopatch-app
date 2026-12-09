@@ -4,13 +4,20 @@ import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/my_ecopatch/screens/eco_patch_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_suggestions.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/patch_plants_panel.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_place_art.dart';
 
 class EcoPatchDetailPage extends StatefulWidget {
   const EcoPatchDetailPage(
-      {super.key, required this.patchId, required this.service});
+      {super.key,
+      required this.patchId,
+      required this.service,
+      this.canOpenSmartCare = false});
+
+  final bool canOpenSmartCare;
 
   final int patchId;
   final EcoPatchService service;
@@ -42,7 +49,7 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
       builder: (context) => AlertDialog(
         title: const Text('Hapus kebun?'),
         content: Text(
-            'Kebun ${patch.name} beserta tanaman di dalamnya akan dihapus.'),
+            'Kebun ${patch.name} akan dihapus beserta tanamannya, catatan Garden Journal yang terkait, dan tugas Smart Care untuk tanaman di kebun ini. Penghapusan ini permanen.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -103,6 +110,8 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      EcoPatchPlaceArt(space: patch.spaceType, width: 104),
+                      const SizedBox(height: 8),
                       Text(patch.name, style: AppTheme.heading(fontSize: 24)),
                       const SizedBox(height: 8),
                       Text(patch.spaceType == 'indoor'
@@ -144,7 +153,22 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   patchId: patch.id,
                   service: widget.service,
                   disabled: _deleting,
+                  onOpenSmartCare: widget.canOpenSmartCare
+                      ? () => Navigator.pop(context, true)
+                      : null,
                 ),
+                if (!_deleting)
+                  EcoPatchSuggestions(
+                    library: widget.service.library,
+                    patch: (
+                      id: patch.id,
+                      space: patch.spaceType,
+                      sunlight: patch.sunlight
+                    ),
+                    onReturn: () => setState(() {
+                      _patch = widget.service.fetchPatch(widget.patchId);
+                    }),
+                  ),
               ],
             );
           },

@@ -17,13 +17,23 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     Map<String, dynamic>? plant;
+    final queries = <String?>[];
     final service = EcoPatchService(
         client: ApiClient(
       baseUrl: 'https://ecopatch.example/api',
       client: MockClient((request) async {
         final path = request.url.path;
         if (path == '/api/plants/') {
-          return http.Response('[{"id":7,"name":"Bayam"}]', 200);
+          final query = request.url.queryParameters['search'];
+          queries.add(query);
+          final page = request.url.queryParameters['page'];
+          if (query == 'Bayam' && page == null) {
+            return http.Response(
+                '{"results":[{"id":6,"name":"Bayam Merah"}],"next":"?page=2"}',
+                200);
+          }
+          return http.Response(
+              query == 'Bayam' ? '[{"id":7,"name":"Bayam"}]' : '[]', 200);
         }
         if (path == '/api/ecopatches/1/plants/') {
           if (request.method == 'GET') {
@@ -68,6 +78,13 @@ void main() {
 
     await tapText('Tambah tanaman');
     await tapText('Pilih tanaman');
+    expect(find.text('Tidak ada tanaman yang cocok.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Bayam');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Halaman berikutnya'));
+    await tester.pumpAndSettle();
+    expect(queries, [null, 'Bayam', 'Bayam']);
     await tapText('Bayam');
     await tester.enterText(find.byType(TextFormField), '2');
     await tapText('Simpan tanaman');
@@ -76,6 +93,16 @@ void main() {
     await tapText('Rencana');
     await tapText('Sedang tumbuh');
     expect(plant?['status'], 'growing');
+    List<String> progressLabels() => tester
+        .widgetList<Semantics>(find.byType(Semantics))
+        .map((widget) => widget.properties.label ?? '')
+        .where((label) => label.startsWith('Tahap tumbuh'))
+        .toList();
+    expect(progressLabels(), ['Tahap tumbuh 3 dari 4: Sedang tumbuh']);
+    await tapText('Sedang tumbuh');
+    await tapText('Sudah dicabut');
+    expect(plant?['status'], 'removed');
+    expect(progressLabels(), isEmpty);
     await tapText('Hapus tanaman');
     await tapText('Batal');
     expect(plant, isNotNull);

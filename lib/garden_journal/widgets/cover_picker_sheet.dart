@@ -109,14 +109,44 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
 
   Future<void> _openCustomColorDialog() async {
     var hsv = HSVColor.fromColor(_parseHex(_color));
+    final initial = hsv.toColor();
+    final rCtrl = TextEditingController(
+      text: '${(initial.r * 255).round()}',
+    );
+    final gCtrl = TextEditingController(
+      text: '${(initial.g * 255).round()}',
+    );
+    final bCtrl = TextEditingController(
+      text: '${(initial.b * 255).round()}',
+    );
+
+    void syncRgbText(Color c) {
+      rCtrl.text = '${(c.r * 255).round()}';
+      gCtrl.text = '${(c.g * 255).round()}';
+      bCtrl.text = '${(c.b * 255).round()}';
+    }
+
     final picked = await showDialog<Color>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final current = hsv.toColor();
-          final r = (current.r * 255).round();
-          final g = (current.g * 255).round();
-          final b = (current.b * 255).round();
+          final hueColor = HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor();
+
+          void applyRgbFromFields() {
+            final r = int.tryParse(rCtrl.text.trim()) ?? 0;
+            final g = int.tryParse(gCtrl.text.trim()) ?? 0;
+            final b = int.tryParse(bCtrl.text.trim()) ?? 0;
+            final next = Color.fromARGB(
+              255,
+              r.clamp(0, 255),
+              g.clamp(0, 255),
+              b.clamp(0, 255),
+            );
+            setDialogState(() {
+              hsv = HSVColor.fromColor(next);
+            });
+          }
 
           return AlertDialog(
             backgroundColor: AppColors.surface200,
@@ -127,58 +157,218 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
               'Pilih Warna Kustom',
               style: AppTheme.heading(fontSize: 17),
             ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Preview + RGB summary
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: current,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border, width: 1.5),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'RGB($r, $g, $b)  ·  ${_toHex(current)}',
-                          style: AppTheme.body(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+            content: SizedBox(
+              width: 300,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 1. Kotak pemilih warna 2D (Saturation x Brightness)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final boxW = constraints.maxWidth;
+                        const boxH = 175.0;
+
+                        void updateSv(Offset local) {
+                          final s = (local.dx / boxW).clamp(0.0, 1.0);
+                          final v = (1.0 - local.dy / boxH).clamp(0.0, 1.0);
+                          setDialogState(() {
+                            hsv = hsv.withSaturation(s).withValue(v);
+                            syncRgbText(hsv.toColor());
+                          });
+                        }
+
+                        final dotX =
+                            (hsv.saturation * boxW).clamp(8.0, boxW - 8.0);
+                        final dotY =
+                            ((1.0 - hsv.value) * boxH).clamp(8.0, boxH - 8.0);
+
+                        return GestureDetector(
+                          onPanDown: (d) => updateSv(d.localPosition),
+                          onPanUpdate: (d) => updateSv(d.localPosition),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox(
+                              width: boxW,
+                              height: boxH,
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [Colors.white, hueColor],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black,
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: dotX - 9,
+                                    top: dotY - 9,
+                                    child: Container(
+                                      width: 18,
+                                      height: 18,
+                                      decoration: BoxDecoration(
+                                        color: current,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2.5,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x66000000),
+                                            blurRadius: 4,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // 2. Lingkaran preview + bar pelangi Hue
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: current,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 1.5,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _sliderRow(
-                    label: 'Hue',
-                    value: hsv.hue,
-                    max: 360,
-                    activeColor: HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor(),
-                    onChanged: (v) => setDialogState(() => hsv = hsv.withHue(v)),
-                  ),
-                  _sliderRow(
-                    label: 'Saturasi',
-                    value: hsv.saturation,
-                    max: 1,
-                    activeColor: current,
-                    onChanged: (v) =>
-                        setDialogState(() => hsv = hsv.withSaturation(v)),
-                  ),
-                  _sliderRow(
-                    label: 'Kecerahan',
-                    value: hsv.value,
-                    max: 1,
-                    activeColor: current,
-                    onChanged: (v) => setDialogState(() => hsv = hsv.withValue(v)),
-                  ),
-                ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final barW = constraints.maxWidth;
+                              void updateHue(Offset local) {
+                                final h =
+                                    ((local.dx / barW).clamp(0.0, 1.0)) * 360.0;
+                                setDialogState(() {
+                                  hsv = hsv.withHue(h);
+                                  syncRgbText(hsv.toColor());
+                                });
+                              }
+
+                              final thumbX =
+                                  ((hsv.hue / 360.0) * barW).clamp(8.0, barW - 8.0);
+
+                              return GestureDetector(
+                                onPanDown: (d) => updateHue(d.localPosition),
+                                onPanUpdate: (d) => updateHue(d.localPosition),
+                                child: SizedBox(
+                                  height: 24,
+                                  child: Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [
+                                      Container(
+                                        height: 14,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              Color(0xFFFF0000),
+                                              Color(0xFFFFFF00),
+                                              Color(0xFF00FF00),
+                                              Color(0xFF00FFFF),
+                                              Color(0xFF0000FF),
+                                              Color(0xFFFF00FF),
+                                              Color(0xFFFF0000),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: thumbX - 9,
+                                        child: Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: hueColor,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 2.5,
+                                            ),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x55000000),
+                                                blurRadius: 3,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // 3. Kotak R / G / B seperti browser picker
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _rgbField(
+                            controller: rCtrl,
+                            label: 'R',
+                            onChanged: (_) => applyRgbFromFields(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _rgbField(
+                            controller: gCtrl,
+                            label: 'G',
+                            onChanged: (_) => applyRgbFromFields(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _rgbField(
+                            controller: bCtrl,
+                            label: 'B',
+                            onChanged: (_) => applyRgbFromFields(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             actions: [
@@ -196,6 +386,10 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
       ),
     );
 
+    rCtrl.dispose();
+    gCtrl.dispose();
+    bCtrl.dispose();
+
     if (picked != null) {
       setState(() {
         _pattern = 'solid';
@@ -205,26 +399,41 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
     }
   }
 
-  Widget _sliderRow({
+  Widget _rgbField({
+    required TextEditingController controller,
     required String label,
-    required double value,
-    required double max,
-    required Color activeColor,
-    required ValueChanged<double> onChanged,
+    required ValueChanged<String> onChanged,
   }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          onChanged: onChanged,
+          style: AppTheme.body(fontSize: 13, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 8,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         Text(
           label,
-          style: AppTheme.body(fontSize: 11.5, color: AppColors.inkMuted),
-        ),
-        Slider(
-          value: value.clamp(0, max),
-          min: 0,
-          max: max,
-          activeColor: activeColor,
-          onChanged: onChanged,
+          style: AppTheme.body(fontSize: 11, color: AppColors.inkMuted),
         ),
       ],
     );
