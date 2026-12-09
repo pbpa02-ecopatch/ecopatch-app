@@ -37,7 +37,7 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
 
 <!--
   Klip di bawah adalah GIF di docs/readme/demo-*.gif dan foto di docs/readme/shot-*.png, direkam dari aplikasi
-  (flutter build web) yang tersambung ke server Django lokal dengan database demo, dalam bingkai ponsel 380x660.
+  (flutter build web) yang tersambung ke server Django lokal dengan database demo, layar 390x844 tanpa bingkai ponsel.
   Untuk menggantinya, simpan berkas baru dengan nama yang sama (usahakan di bawah 1 MB per GIF).
   Pakai akun demo. Jangan sampai terlihat: token, password asli, atau nomor kontak asli.
 -->
@@ -57,9 +57,9 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
   </tr>
   <tr>
     <td width="50%" valign="top" align="center">
-      <img src="docs/readme/demo-3-cari.gif" alt="Plant Library: pencarian dan filter tanaman" width="260"/><br/>
+      <img src="docs/readme/demo-3-cari.gif" alt="Plant Library: cari tanaman lalu buka detailnya" width="260"/><br/>
       <b>③ Cari tanaman</b><br/>
-      <sub>Cari berdasarkan nama, lalu saring dengan cahaya, ruang, dan tingkat kesulitan.</sub>
+      <sub>Cari berdasarkan nama, lalu buka detail tanaman: kebutuhan cahaya, penyiraman, penempatan, dan ruang. Filter kategori, cahaya, tingkat, penempatan, dan ruang ada tepat di bawah kolom cari.</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-4-tambah.gif" alt="Tambah tanaman ke EcoPatch dari kartu tanaman" width="260"/><br/>
@@ -71,7 +71,7 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-5-kebun.gif" alt="My EcoPatch: detail kebun dan tahap tumbuh tanaman" width="260"/><br/>
       <b>⑤ Kelola kebun</b><br/>
-      <sub>Detail kebun dengan tujuan berkebun, dan tahap tiap tanaman dari rencana, tanam, tumbuh, sampai panen.</sub>
+      <sub>Detail kebun dengan ringkasan dan tahap tiap tanaman dari rencana, tanam, tumbuh, sampai panen. Status bisa diubah langsung dari kartu tanaman.</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-6-rawat.gif" alt="Smart Care: tugas hari ini dan progres kebun" width="260"/><br/>
@@ -83,7 +83,7 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-7-jurnal.gif" alt="Garden Journal: buku catatan per tanaman" width="260"/><br/>
       <b>⑦ Catat perkembangan</b><br/>
-      <sub>Satu buku per tanaman, lengkap dengan kondisi, tinggi, dan grafik pertumbuhan.</sub>
+      <sub>Satu buku per tanaman, lengkap dengan ringkasan, daftar isi, kondisi, dan grafik pertumbuhan bila tinggi tanaman dicatat.</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-8-bibit.gif" alt="Seed Exchange: jelajahi listing dan buka detailnya" width="260"/><br/>
