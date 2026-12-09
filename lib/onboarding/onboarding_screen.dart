@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:ecopatch_app/onboarding/growing_plant.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/smart_care/widgets/care_art.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/google_auth_button.dart';
@@ -53,7 +54,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
 
   void _onGrowthStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || _finished) return;
+    if (status != AnimationStatus.completed || _growth.value < 1 || _finished) {
+      return;
+    }
     setState(() {
       _finished = true;
       _watering = false;
@@ -183,6 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           ),
                           const SizedBox(height: 10),
                           Semantics(
+                            container: true,
                             button: true,
                             enabled: !_finished,
                             label: 'Siram Petak',
@@ -207,9 +211,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     size: const Size(210, 190),
                                     painter: GrowingPlantPainter(
                                       growth: growth,
-                                      sway: _watering
-                                          ? math.sin(growth * 18)
-                                          : 0,
+                                      sway:
+                                          _watering ? math.sin(growth * 18) : 0,
                                       happy: _watering || _finished,
                                     ),
                                   ),
@@ -222,7 +225,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               padding: const EdgeInsets.only(top: 10),
                               child: Center(
                                 child: Chip(
-                                  avatar: const Icon(Icons.touch_app_outlined),
+                                  avatar: _reduceMotion ||
+                                          !CareArt.animateAmbient
+                                      ? const Icon(Icons.touch_app_outlined)
+                                      : TweenAnimationBuilder<double>(
+                                          tween: Tween(begin: 4, end: 0),
+                                          duration:
+                                              const Duration(milliseconds: 650),
+                                          curve: Curves.easeOutBack,
+                                          builder: (context, offset, child) =>
+                                              Transform.translate(
+                                                  offset: Offset(0, offset),
+                                                  child: child),
+                                          child: const Icon(
+                                              Icons.touch_app_outlined),
+                                        ),
                                   label: Text(
                                     _reduceMotion
                                         ? 'Ketuk untuk menyiram'

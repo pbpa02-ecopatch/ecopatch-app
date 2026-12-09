@@ -62,11 +62,9 @@ Future<void> _tapScrolled(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
 }
 
-Future<void> _toLastSlide(WidgetTester tester) async {
-  for (var i = 0; i < 3; i++) {
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-  }
+Future<void> _finishOnboarding(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('onboarding-skip')));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _open(
@@ -80,15 +78,16 @@ Future<void> _open(
 }
 
 void main() {
-  group('slide terakhir adalah pintu masuk', () {
+  group('tahap panen adalah pintu masuk', () {
     testWidgets('berisi pilihan masuk, tanpa layar sambutan tambahan',
         (tester) async {
       await _open(tester, _auth(), MemoryOnboardingStore());
       expect(find.byKey(const Key('onboarding-register')), findsNothing);
 
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
-      expect(find.text('Panen, lalu berbagi'), findsOneWidget);
+      expect(
+          find.text('Panen, lalu bagi.', findRichText: true), findsOneWidget);
       expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
       expect(find.byKey(const Key('onboarding-login')), findsOneWidget);
       expect(find.byKey(const Key('onboarding-guest')), findsOneWidget);
@@ -105,20 +104,11 @@ void main() {
       expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
     });
 
-    testWidgets('titik halaman bisa diketuk untuk melompat', (tester) async {
-      await _open(tester, _auth(), MemoryOnboardingStore());
-
-      await tester.tap(find.byKey(const Key('onboarding-dot-2')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Catat tiap perubahan'), findsOneWidget);
-    });
-
     testWidgets('Buat akun membuka pendaftaran dan mencatat onboarding selesai',
         (tester) async {
       final store = MemoryOnboardingStore();
       await _open(tester, _auth(), store);
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       await tester.tap(find.byKey(const Key('onboarding-register')));
       await tester.pumpAndSettle();
@@ -129,7 +119,7 @@ void main() {
 
     testWidgets('Masuk membuka layar masuk', (tester) async {
       await _open(tester, _auth(), MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       await tester.tap(find.byKey(const Key('onboarding-login')));
       await tester.pumpAndSettle();
@@ -141,7 +131,7 @@ void main() {
         (tester) async {
       final store = MemoryOnboardingStore();
       await _open(tester, _auth(), store);
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       await tester.tap(find.byKey(const Key('onboarding-guest')));
       await tester.pumpAndSettle();
@@ -154,72 +144,63 @@ void main() {
     testWidgets('tombol Google tersembunyi bila belum dikonfigurasi',
         (tester) async {
       await _open(tester, _auth(), MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
       expect(find.byKey(const Key('google-auth')), findsNothing);
     });
   });
 
   group('panggung bisa diajak main', () {
-    testWidgets('ketuk panggung: Petak menjawab lalu diam lagi',
+    testWidgets(
+        'ketuk menambah pertumbuhan tanpa langsung membuka pilihan masuk',
         (tester) async {
       await _open(tester, _auth(), MemoryOnboardingStore());
-      expect(find.byKey(const Key('onboarding-bubble')), findsNothing);
-
-      await tester.tap(find.byKey(const Key('onboarding-stage')));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Siram aku dong!'), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 3));
+      final pot = find.byKey(const Key('onboarding-pot'));
+      await tester.tap(pot);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('onboarding-bubble')), findsNothing);
-    });
+      expect(find.text('Tahan untuk menyiram'), findsNothing);
+      final semantics = tester.ensureSemantics();
 
-    testWidgets('ketukan berikutnya memberi ucapan lain', (tester) async {
-      await _open(tester, _auth(), MemoryOnboardingStore());
-
-      await tester.tap(find.byKey(const Key('onboarding-stage')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const Key('onboarding-stage')));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('Balkon kecil pun cukup.'), findsOneWidget);
-    });
-
-    testWidgets('ucapan mengikuti slide yang sedang tampil', (tester) async {
-      await _open(tester, _auth(), MemoryOnboardingStore());
-      await tester.tap(find.byKey(const Key('onboarding-next')));
+      await tester.pump();
+      expect(
+          tester.widgetList<Semantics>(find.byType(Semantics)).any(
+                (node) =>
+                    node.properties.label == 'Siram Petak' &&
+                    node.properties.onTap != null,
+              ),
+          isTrue);
+      expect(find.byKey(const Key('onboarding-register')), findsNothing);
+      await tester.tap(pot);
       await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('onboarding-stage')));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('Segarnya!'), findsOneWidget);
-    });
-
-    testWidgets('geseran tetap berpindah halaman walau ada lapisan ketuk',
-        (tester) async {
-      await _open(tester, _auth(), MemoryOnboardingStore());
-
-      await tester.drag(
-          find.byKey(const Key('onboarding-stage')), const Offset(-520, 0));
+      await tester.tap(pot);
       await tester.pumpAndSettle();
-
-      expect(find.text('Rawat tepat waktu'), findsOneWidget);
+      expect(find.text('Biji jadi tunas.', findRichText: true), findsOneWidget);
+      semantics.dispose();
     });
 
-    testWidgets('animasi dimatikan: tetap menjawab tanpa tetesan',
+    testWidgets('kurangi gerakan: satu ketuk langsung maju satu tahap',
         (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-
       await _open(tester, _auth(), MemoryOnboardingStore());
-      await tester.tap(find.byKey(const Key('onboarding-stage')));
-      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Ketuk untuk menyiram'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('onboarding-pot')));
+      await tester.pump();
+      expect(find.text('Biji jadi tunas.', findRichText: true), findsOneWidget);
+    });
 
-      expect(find.text('Siram aku dong!'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    testWidgets('tahan pot menumbuhkan tanaman hingga pilihan masuk muncul',
+        (tester) async {
+      await _open(tester, _auth(), MemoryOnboardingStore());
+      final pot = find.byKey(const Key('onboarding-pot'));
+      final gesture = await tester.startGesture(tester.getCenter(pot));
+      await tester.pump(const Duration(milliseconds: 550));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 3100));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
     });
   });
 
@@ -243,15 +224,15 @@ void main() {
       return _json({});
     }
 
-    testWidgets('tombol tampil di atas pilihan lain', (tester) async {
+    testWidgets('tombol tampil setelah pilihan daftar', (tester) async {
       final auth = _authWith(googleOk, googleIdToken: () async => 'tok');
       await _open(tester, auth, MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       final google = tester.getTopLeft(find.byKey(const Key('google-auth')));
       final register =
           tester.getTopLeft(find.byKey(const Key('onboarding-register')));
-      expect(google.dy, lessThan(register.dy));
+      expect(google.dy, greaterThan(register.dy));
     });
 
     testWidgets('tanpa kota: ditanya kota dulu, lalu ke tab kebun',
@@ -261,7 +242,7 @@ void main() {
           _authWith(googleOk, googleIdToken: () async => 'tok', log: log);
       final store = MemoryOnboardingStore();
       await _open(tester, auth, store);
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       await tester.tap(find.byKey(const Key('google-auth')));
       await tester.pumpAndSettle();
@@ -288,7 +269,7 @@ void main() {
     testWidgets('kota boleh dilewati', (tester) async {
       final auth = _authWith(googleOk, googleIdToken: () async => 'tok');
       await _open(tester, auth, MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
       await tester.tap(find.byKey(const Key('google-auth')));
       await tester.pumpAndSettle();
 
@@ -303,7 +284,7 @@ void main() {
       final auth = _authWith((r) => googleOk(r, city: 'Depok'),
           googleIdToken: () async => 'tok');
       await _open(tester, auth, MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
 
       await tester.tap(find.byKey(const Key('google-auth')));
       await tester.pump();
@@ -324,7 +305,7 @@ void main() {
         return googleOk(request);
       }, googleIdToken: () async => 'tok');
       await _open(tester, auth, MemoryOnboardingStore());
-      await _toLastSlide(tester);
+      await _finishOnboarding(tester);
       await tester.tap(find.byKey(const Key('google-auth')));
       await tester.pumpAndSettle();
 
@@ -370,11 +351,13 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _open(tester, _auth(), MemoryOnboardingStore());
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('slide terakhir dengan Google tetap muat di layar kecil',
+  testWidgets('tahap panen dengan Google tetap muat di layar kecil',
       (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
@@ -383,7 +366,7 @@ void main() {
     final auth =
         _authWith((_) async => _json({}), googleIdToken: () async => 'tok');
     await _open(tester, auth, MemoryOnboardingStore());
-    await _toLastSlide(tester);
+    await _finishOnboarding(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('onboarding-register')), findsOneWidget);
