@@ -10,7 +10,7 @@ import 'package:ecopatch_app/garden_journal/widgets/cover_picker_sheet.dart';
 import 'package:ecopatch_app/garden_journal/widgets/height_chart.dart';
 import 'journal_test_helpers.dart';
 
-Future<JournalProvider> _buildLoadedProvider() async {
+Future<JournalProvider> _buildLoadedProvider({bool singleEntry = false}) async {
   final api = FakeJournalApi((request) async {
     if (request.url.path.contains('books/')) {
       return jsonResponse({
@@ -21,7 +21,7 @@ Future<JournalProvider> _buildLoadedProvider() async {
             plantName: 'Tomat Ceri',
             ecopatchName: 'Teras',
             date: '2026-12-05',
-            totalEntries: 2,
+            totalEntries: singleEntry ? 1 : 2,
           ),
         ],
         'user_plants': [
@@ -40,7 +40,7 @@ Future<JournalProvider> _buildLoadedProvider() async {
       });
     }
     return jsonResponse({
-      'count': 2,
+      'count': singleEntry ? 1 : 2,
       'results': [
         journalEntryJson(
           id: 1,
@@ -50,14 +50,15 @@ Future<JournalProvider> _buildLoadedProvider() async {
           title: 'Hari Pertama',
           height: 12.0,
         ),
-        journalEntryJson(
-          id: 2,
-          plantName: 'Tomat Ceri',
-          ecopatchName: 'Teras',
-          date: '2026-12-05',
-          title: 'Mulai Tumbuh',
-          height: 18.5,
-        ),
+        if (!singleEntry)
+          journalEntryJson(
+            id: 2,
+            plantName: 'Tomat Ceri',
+            ecopatchName: 'Teras',
+            date: '2026-12-05',
+            title: 'Mulai Tumbuh',
+            height: 18.5,
+          ),
       ],
     });
   });
@@ -125,6 +126,54 @@ void main() {
     expect(find.byType(HeightChart), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (width, stacked, chartHeight) in [
+    (300.0, true, 160.0),
+    (390.0, false, 160.0),
+    (600.0, false, 120.0),
+    (800.0, false, 120.0),
+  ]) {
+    testWidgets('Ringkasan buku pas pada lebar ${width.toInt()} piksel',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final provider = await _buildLoadedProvider(singleEntry: true);
+      addTearDown(provider.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlantBookScreen(
+            plantName: 'Tomat Ceri',
+            ecopatchName: 'Teras',
+            provider: provider,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final labels = ['catatan', 'cm tinggi', 'cm sejak awal']
+          .map((label) => tester.getRect(find.text(label)))
+          .toList();
+      final chart = tester.getRect(find.byType(HeightChart));
+
+      expect(chart.height, chartHeight);
+      for (final label in labels) {
+        expect(label.left, greaterThanOrEqualTo(0));
+        expect(label.right, lessThanOrEqualTo(width));
+        expect(label.bottom, lessThan(chart.top));
+      }
+      if (stacked) {
+        expect(labels[1].top, greaterThan(labels[0].bottom));
+        expect(labels[2].top, greaterThan(labels[1].bottom));
+      } else {
+        expect(labels[1].left, greaterThan(labels[0].right));
+        expect(labels[2].left, greaterThan(labels[1].right));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('JournalDetailPage menampilkan detail dan dialog konfirmasi hapus',
       (tester) async {

@@ -357,6 +357,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
           : LayoutBuilder(
               builder: (context, constraints) {
                 final isDesktop = constraints.maxWidth >= 760;
+                final isMobile = constraints.maxWidth < 600;
                 return ListView(
                   padding: EdgeInsets.fromLTRB(
                     isDesktop ? 24 : 16,
@@ -401,6 +402,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                                       entries: entries,
                                       latestCond: latestCond,
                                       condOpt: condOpt,
+                                      isMobile: isMobile,
                                     ),
                                     if (current != null) ...[
                                       const SizedBox(height: 16),
@@ -524,6 +526,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     required List<GardenJournalEntry> entries,
     required String latestCond,
     required PlantConditionOption condOpt,
+    bool isMobile = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,44 +620,15 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
                       // 2. RINGKASAN (3 mini card)
                       _sectionCaption('RINGKASAN'),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _miniSummaryCard(
-                              number: '${allEntries.length}',
-                              label: 'catatan',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _miniSummaryCard(
-                              number: _latestHeight != null
-                                  ? _latestHeight!.toStringAsFixed(0)
-                                  : '—',
-                              label: 'cm tinggi',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _miniSummaryCard(
-                              number: _growthDiff != null
-                                  ? (_growthDiff! > 0
-                                      ? '+${_growthDiff!.toStringAsFixed(0)}'
-                                      : _growthDiff!.toStringAsFixed(0))
-                                  : '—',
-                              label: 'cm sejak awal',
-                              color: _growthDiff != null && _growthDiff! > 0
-                                  ? AppColors.brand600
-                                  : AppColors.ink,
-                            ),
-                          ),
-                        ],
-                      ),
+                      _buildSummaryMetrics(allEntries.length, isMobile),
 
                       const SizedBox(height: 14),
 
                       // 3. Grafik Tinggi
-                      HeightChart(entries: allEntries, height: 120),
+                      HeightChart(
+                        entries: allEntries,
+                        height: isMobile ? 160 : 120,
+                      ),
 
                       const SizedBox(height: 16),
 
@@ -1053,6 +1027,53 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSummaryMetrics(int entryCount, bool isMobile) {
+    final latestHeight = _latestHeight;
+    final growth = _growthDiff;
+    final cards = [
+      _miniSummaryCard(number: '$entryCount', label: 'catatan'),
+      _miniSummaryCard(
+        number: latestHeight?.toStringAsFixed(0) ?? '—',
+        label: 'cm tinggi',
+      ),
+      _miniSummaryCard(
+        number: growth == null
+            ? '—'
+            : '${growth > 0 ? '+' : ''}${growth.toStringAsFixed(0)}',
+        label: 'cm sejak awal',
+        color: growth != null && growth > 0 ? AppColors.brand600 : AppColors.ink,
+      ),
+    ];
+
+    Widget buildRow() => Row(
+      children: [
+        for (var index = 0; index < cards.length; index++) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(child: cards[index]),
+        ],
+      ],
+    );
+
+    if (!isMobile) return buildRow();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(10.5) / 10.5;
+        if (constraints.maxWidth >= 244 * textScale) return buildRow();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < cards.length; index++) ...[
+              if (index > 0) const SizedBox(height: 8),
+              cards[index],
+            ],
+          ],
+        );
+      },
     );
   }
 
