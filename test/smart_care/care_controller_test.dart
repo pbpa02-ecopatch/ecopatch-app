@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:ecopatch_app/smart_care/models/care_task_options.dart';
 import 'package:ecopatch_app/smart_care/state/care_controller.dart';
@@ -126,6 +129,100 @@ void main() {
 
     expect(error, 'Tidak ditemukan.');
     expect(controller.tasks.single.isCompleted, isFalse);
+  });
+
+  group('optimistic update', () {
+    test('tugas langsung tampil selesai sebelum server menjawab', () async {
+      final reply = Completer<http.Response>();
+      final api = FakeApi((request) {
+        if (request.method == 'POST') return reply.future;
+        return Future.value(jsonResponse(pageJson([taskJson()])));
+      });
+      final controller = CareController(service: api.service, today: _today);
+      await controller.load();
+
+      final pending = controller.toggleComplete(controller.tasks.single);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.tasks.single.isCompleted, isTrue);
+      expect(controller.tasks.single.isOverdue, isFalse);
+
+      reply.complete(jsonResponse(taskJson(status: 'completed')));
+      expect(await pending, isNull);
+      expect(controller.tasks.single.isCompleted, isTrue);
+      expect(controller.isBusy(1), isFalse);
+    });
+
+    test('server menolak: tugas kembali belum selesai', () async {
+      final reply = Completer<http.Response>();
+      final api = FakeApi((request) {
+        if (request.method == 'POST') return reply.future;
+        return Future.value(jsonResponse(pageJson([taskJson()])));
+      });
+      final controller = CareController(service: api.service, today: _today);
+      await controller.load();
+
+      final pending = controller.toggleComplete(controller.tasks.single);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.tasks.single.isCompleted, isTrue);
+
+      reply.complete(jsonResponse({'detail': 'Gagal menyimpan.'}, 500));
+      expect(await pending, 'Gagal menyimpan.');
+      expect(controller.tasks.single.isCompleted, isFalse);
+    });
+
+    test('gagal pada filter Belum selesai: tugas dan total dipulihkan',
+        () async {
+      final api = FakeApi((request) async {
+        if (request.method == 'POST') {
+          return jsonResponse({'detail': 'Gagal.'}, 500);
+        }
+        return jsonResponse(pageJson([taskJson(), taskJson(id: 2)]));
+      });
+      final controller = CareController(service: api.service, today: _today);
+      await controller.setStatus(CareStatusFilter.pending);
+
+      await controller.toggleComplete(controller.tasks.first);
+
+      expect(controller.tasks.map((t) => t.id), [1, 2]);
+      expect(controller.total, 2);
+    });
+
+    test('berhasil pada filter Belum selesai: total berkurang tepat satu',
+        () async {
+      final api = FakeApi((request) async {
+        if (request.method == 'POST') {
+          return jsonResponse(taskJson(status: 'completed'));
+        }
+        return jsonResponse(pageJson([taskJson(), taskJson(id: 2)]));
+      });
+      final controller = CareController(service: api.service, today: _today);
+      await controller.setStatus(CareStatusFilter.pending);
+
+      await controller.toggleComplete(controller.tasks.first);
+
+      expect(controller.tasks.map((t) => t.id), [2]);
+      expect(controller.total, 1);
+    });
+
+    test('ketukan kedua saat masih diproses diabaikan', () async {
+      final reply = Completer<http.Response>();
+      final api = FakeApi((request) {
+        if (request.method == 'POST') return reply.future;
+        return Future.value(jsonResponse(pageJson([taskJson()])));
+      });
+      final controller = CareController(service: api.service, today: _today);
+      await controller.load();
+      final task = controller.tasks.single;
+
+      final first = controller.toggleComplete(task);
+      final second = await controller.toggleComplete(task);
+      reply.complete(jsonResponse(taskJson(status: 'completed')));
+      await first;
+
+      expect(second, isNull);
+      expect(api.requests.where((r) => r.method == 'POST'), hasLength(1));
+    });
   });
 
   test('delete menghapus tugas dari daftar', () async {

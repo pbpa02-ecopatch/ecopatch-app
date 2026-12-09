@@ -162,18 +162,35 @@ class CareController extends ChangeNotifier {
 
   /// Tandai selesai atau batalkan. Mengembalikan pesan error, atau null bila
   /// berhasil.
+  ///
+  /// Optimistic update: layar langsung menampilkan hasilnya tanpa menunggu
+  /// server. Bila server menolak atau jaringan putus, daftar dikembalikan ke
+  /// keadaan semula dan pesan galat dikembalikan untuk ditampilkan.
   Future<String?> toggleComplete(CareTaskEntry task) async {
     if (_busyIds.contains(task.id)) return null;
     _busyIds.add(task.id);
+
+    final generation = _generation;
+    final snapshotTasks = _tasks;
+    final snapshotTotal = _total;
+    final completing = !task.isCompleted;
+    _applyUpdate(task.withCompleted(completing, today: _today));
     _notify();
+
     try {
-      final updated = task.isCompleted
-          ? await _service.undoTask(task.id)
-          : await _service.completeTask(task.id);
+      final updated = completing
+          ? await _service.completeTask(task.id)
+          : await _service.undoTask(task.id);
       if (_disposed) return null;
       _applyUpdate(updated);
       return null;
     } catch (error) {
+      // Daftar yang sudah dimuat ulang (filter atau tanggal berganti) tidak
+      // dikembalikan ke salinan lama.
+      if (!_disposed && generation == _generation) {
+        _tasks = snapshotTasks;
+        _total = snapshotTotal;
+      }
       return _messageFor(error);
     } finally {
       _busyIds.remove(task.id);
@@ -203,7 +220,11 @@ class CareController extends ChangeNotifier {
   /// Dipanggil setelah form menyimpan, supaya daftar mengikuti server.
   Future<void> reloadAfterSave() => load(refresh: true);
 
+  /// Mengganti tugas di daftar dengan [updated], atau mencabutnya bila tidak
+  /// lagi cocok dengan filter status. Tugas yang sudah tidak ada di daftar
+  /// dibiarkan, supaya total tidak berkurang dua kali.
   void _applyUpdate(CareTaskEntry updated) {
+    if (!_tasks.any((task) => task.id == updated.id)) return;
     final stillVisible = switch (_status) {
       CareStatusFilter.all => true,
       CareStatusFilter.pending => !updated.isCompleted,

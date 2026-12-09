@@ -42,6 +42,30 @@ class CareTaskEntry {
 
   bool get isCompleted => status == 'completed';
 
+  /// Salinan dengan status selesai atau belum, untuk menampilkan hasil lebih
+  /// dulu sebelum server menjawab (optimistic update). Server tetap yang
+  /// menentukan nilai akhirnya.
+  CareTaskEntry withCompleted(bool completed, {required DateTime today}) {
+    final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
+    return CareTaskEntry(
+      id: id,
+      patchPlant: patchPlant,
+      plantName: plantName,
+      patchName: patchName,
+      taskType: taskType,
+      taskTypeDisplay: taskTypeDisplay,
+      dueDate: dueDate,
+      notes: notes,
+      isOutdoor: isOutdoor,
+      status: completed ? 'completed' : 'pending',
+      statusDisplay: completed ? 'Selesai' : 'Belum selesai',
+      source: source,
+      completedAt: completed ? DateTime.now() : null,
+      createdAt: createdAt,
+      isOverdue: !completed && due.isBefore(today),
+    );
+  }
+
   factory CareTaskEntry.fromJson(Map<String, dynamic> json) {
     return CareTaskEntry(
       id: json['id'] as int,
