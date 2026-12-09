@@ -69,12 +69,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    Future<void> tapText(String text) async {
-      final target = find.text(text).last;
+    Future<void> tapTarget(Finder target) async {
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
+
+    Future<void> tapText(String text) => tapTarget(find.text(text).last);
 
     await tapText('Tambah tanaman');
     await tapText('Pilih tanaman');
@@ -90,7 +91,7 @@ void main() {
     await tapText('Simpan tanaman');
     expect(find.text('Bayam'), findsOneWidget);
     expect(find.text('Jumlah 2'), findsOneWidget);
-    await tapText('Rencana');
+    await tapTarget(find.byTooltip('Ubah status tanaman'));
     await tapText('Sedang tumbuh');
     expect(plant?['status'], 'growing');
     List<String> progressLabels() => tester
@@ -99,13 +100,15 @@ void main() {
         .where((label) => label.startsWith('Tahap tumbuh'))
         .toList();
     expect(progressLabels(), ['Tahap tumbuh 3 dari 4: Sedang tumbuh']);
-    await tapText('Sedang tumbuh');
+    await tapTarget(find.byTooltip('Ubah status tanaman'));
     await tapText('Sudah dicabut');
     expect(plant?['status'], 'removed');
     expect(progressLabels(), isEmpty);
+    await tapTarget(find.byTooltip('Kelola tanaman'));
     await tapText('Hapus tanaman');
     await tapText('Batal');
     expect(plant, isNotNull);
+    await tapTarget(find.byTooltip('Kelola tanaman'));
     await tapText('Hapus tanaman');
     await tapText('Hapus tanaman');
     expect(plant, isNull);

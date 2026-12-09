@@ -86,16 +86,24 @@ void main() {
     expect(find.text('Detail kebun'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Bayam cocok'), 200);
     expect(find.text('Bayam cocok'), findsOneWidget);
+    Future<void> openPatchMenu() async {
+      await tester.tap(find.byTooltip('Kelola kebun'));
+      await tester.pumpAndSettle();
+    }
+
+    await openPatchMenu();
     await tapText('Edit kebun');
     await tester.enterText(find.byType(TextFormField).first, 'Kebun edit');
     await tapText('Simpan kebun');
     expect(find.text('Kebun edit'), findsOneWidget);
 
+    await openPatchMenu();
     await tapText('Hapus kebun');
     expect(find.textContaining('catatan Garden Journal'), findsOneWidget);
     expect(find.textContaining('tugas Smart Care'), findsOneWidget);
     await tapText('Batal');
     expect(patch?['name'], 'Kebun edit');
+    await openPatchMenu();
     await tapText('Hapus kebun');
     await tapText('Hapus kebun');
     expect(patch, isNull);
