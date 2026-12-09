@@ -35,12 +35,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     EcoModule.gardenJournal,
   };
 
-  final List<Widget> _pages = const [
-    PlantLibraryPage(),
-    MyEcoPatchPage(),
-    SmartCarePage(),
-    GardenJournalPage(),
-    SeedExchangePage(),
+  late final List<Widget> _pages = [
+    const PlantLibraryPage(),
+    MyEcoPatchPage(
+        onOpenSmartCare: () => setState(() {
+              _currentIndex = _modules.indexOf(EcoModule.smartCare);
+            })),
+    const SmartCarePage(),
+    const GardenJournalPage(),
+    const SeedExchangePage(),
   ];
 
   @override
@@ -60,8 +63,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: Column(
           children: [
             // Bar atas tipis: nama app dan tombol akun (masuk / profil / keluar).
+            // Diberi jarak kecil di bawah supaya tidak menempel ke hero/konten.
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
               child: Row(
                 children: [
                   Text('EcoPatch', style: AppTheme.heading(fontSize: 20)),

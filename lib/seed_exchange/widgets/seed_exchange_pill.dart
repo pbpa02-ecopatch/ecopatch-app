@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
-const Color _greenBackground = Color(0xFFE2F4E5);
-const Color _greenForeground = Color(0xFF167A38);
-const Color _amberBackground = Color(0xFFFDE5CB);
-const Color _amberForeground = Color(0xFF9A4A12);
-const Color _blueBackground = Color(0xFFDCEDF3);
-const Color _blueForeground = Color(0xFF1F6F99);
-const Color _mutedBackground = Color(0x1417301F);
+// Pasangan warna latar dan teks tiap pil, diambil dari token [SeedColors].
+const Color _greenBackground = SeedColors.brandSoft;
+const Color _greenForeground = SeedColors.brandStrong;
+const Color _amberBackground = SeedColors.warnBg;
+const Color _amberForeground = SeedColors.warn;
+const Color _blueBackground = SeedColors.rainBg;
+const Color _blueForeground = SeedColors.rain;
+const Color _mutedBackground = SeedColors.tintMuted;
+const Color _typeBackground = SeedColors.tintType;
 
 /// Pil kecil untuk jenis, transaksi, dan status listing.
 class SeedExchangePill extends StatelessWidget {
@@ -22,19 +24,24 @@ class SeedExchangePill extends StatelessWidget {
     this.dot = false,
   });
 
+/// Teks pil, misalnya "Give Away" atau "Available".
   final String label;
   final Color background;
   final Color foreground;
+
+  /// Titik kecil di depan label; dipakai pil status.
   final bool dot;
 
+  /// Pil jenis listing (Seed, Seedling, Cutting, Plant), selalu netral.
   factory SeedExchangePill.itemType(SeedExchange listing) {
     return SeedExchangePill(
       label: listing.itemTypeDisplay,
-      background: AppColors.surface300,
-      foreground: AppColors.inkMuted,
+      background: _typeBackground,
+      foreground: SeedColors.muted,
     );
   }
 
+  /// Pil jenis transaksi: hijau untuk Give Away, oranye untuk Swap.
   factory SeedExchangePill.transaction(SeedExchange listing) {
     final giveaway = listing.transactionType == 'giveaway';
     return SeedExchangePill(
@@ -44,6 +51,7 @@ class SeedExchangePill extends StatelessWidget {
     );
   }
 
+  /// Pil status listing, lengkap dengan titik penanda.
   factory SeedExchangePill.status(SeedExchange listing) {
     return SeedExchangePill(
       label: listing.statusDisplay,
@@ -53,6 +61,7 @@ class SeedExchangePill extends StatelessWidget {
     );
   }
 
+  /// Warna latar pil untuk [status] API; status tak dikenal dianggap selesai.
   static Color statusBackground(String status) {
     switch (status) {
       case 'available':
@@ -66,6 +75,7 @@ class SeedExchangePill extends StatelessWidget {
     }
   }
 
+  /// Warna teks pil untuk [status] API; pasangan dari [statusBackground].
   static Color statusForeground(String status) {
     switch (status) {
       case 'available':
@@ -75,14 +85,14 @@ class SeedExchangePill extends StatelessWidget {
       case 'reserved':
         return _blueForeground;
       default:
-        return AppColors.inkMuted;
+        return SeedColors.muted;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
@@ -95,7 +105,7 @@ class SeedExchangePill extends StatelessWidget {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: foreground,
+                color: foreground.withValues(alpha: 0.75),
                 shape: BoxShape.circle,
               ),
             ),
@@ -105,7 +115,7 @@ class SeedExchangePill extends StatelessWidget {
             label,
             style: AppTheme.body(
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: foreground,
               height: 1.2,
             ),

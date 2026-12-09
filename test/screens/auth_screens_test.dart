@@ -63,8 +63,8 @@ Future<ValueNotifier<bool?>> pumpScreen(
           builder: (context) => Scaffold(
             body: Center(
               child: TextButton(
-                onPressed: () async => result.value =
-                    await Navigator.of(context).push<bool>(
+                onPressed: () async =>
+                    result.value = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(builder: (_) => screen),
                 ),
                 child: const Text('buka'),
@@ -82,7 +82,8 @@ Future<ValueNotifier<bool?>> pumpScreen(
 
 void main() {
   group('LoginScreen', () {
-    testWidgets('field kosong ditolak di klien tanpa memanggil server', (tester) async {
+    testWidgets('field kosong ditolak di klien tanpa memanggil server',
+        (tester) async {
       final log = <http.Request>[];
       final auth = makeAuth((_) async => json({}), log: log);
       await pumpScreen(tester, auth, const LoginScreen());
@@ -95,12 +96,14 @@ void main() {
       expect(log, isEmpty);
     });
 
-    testWidgets('berhasil masuk menutup layar dengan hasil true', (tester) async {
+    testWidgets('berhasil masuk menutup layar dengan hasil true',
+        (tester) async {
       final auth = makeAuth((_) async => json({'token': 't', 'user': _user}));
       final result = await pumpScreen(tester, auth, const LoginScreen());
 
       await tester.enterText(find.byKey(const Key('login-username')), 'salwa');
-      await tester.enterText(find.byKey(const Key('login-password')), 'rahasia');
+      await tester.enterText(
+          find.byKey(const Key('login-password')), 'rahasia');
       await tester.tap(find.byKey(const Key('login-submit')));
       await tester.pumpAndSettle();
 
@@ -109,7 +112,8 @@ void main() {
       expect(find.byType(LoginScreen), findsNothing);
     });
 
-    testWidgets('salah password menampilkan pesan dan layar tetap terbuka', (tester) async {
+    testWidgets('salah password menampilkan pesan dan layar tetap terbuka',
+        (tester) async {
       final auth = makeAuth((_) async => json({
             'non_field_errors': ['Username atau password salah.'],
           }, 400));
@@ -143,7 +147,8 @@ void main() {
       expect(field().obscureText, isFalse);
     });
 
-    testWidgets('lanjut sebagai tamu menutup layar dengan hasil false', (tester) async {
+    testWidgets('lanjut sebagai tamu menutup layar dengan hasil false',
+        (tester) async {
       final auth = makeAuth((_) async => json({}));
       final result = await pumpScreen(tester, auth, const LoginScreen());
 
@@ -152,6 +157,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(result.value, isFalse);
+    });
+
+    testWidgets('lupa password membuka halaman reset resmi', (tester) async {
+      final auth = makeAuth((_) async => json({}));
+      Uri? opened;
+      await pumpScreen(tester, auth, LoginScreen(openResetPage: (uri) async {
+        opened = uri;
+        return true;
+      }));
+      final link = find.text('Lupa password?');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(opened?.scheme, 'https');
+      expect(opened?.host, 'salwa-alifia-eco-patch.pws.cs.ui.ac.id');
+      expect(opened?.path, '/lupa-password/');
     });
 
     testWidgets('tautan daftar membuka layar daftar', (tester) async {
@@ -167,11 +188,16 @@ void main() {
   });
 
   group('RegisterScreen', () {
-    Future<void> fill(WidgetTester tester, {String confirm = 'kebun-Hijau-2026'}) async {
-      await tester.enterText(find.byKey(const Key('register-username')), 'salwa');
-      await tester.enterText(find.byKey(const Key('register-email')), 'salwa@example.com');
-      await tester.enterText(find.byKey(const Key('register-password')), 'kebun-Hijau-2026');
-      await tester.enterText(find.byKey(const Key('register-confirm')), confirm);
+    Future<void> fill(WidgetTester tester,
+        {String confirm = 'kebun-Hijau-2026'}) async {
+      await tester.enterText(
+          find.byKey(const Key('register-username')), 'salwa');
+      await tester.enterText(
+          find.byKey(const Key('register-email')), 'salwa@example.com');
+      await tester.enterText(
+          find.byKey(const Key('register-password')), 'kebun-Hijau-2026');
+      await tester.enterText(
+          find.byKey(const Key('register-confirm')), confirm);
     }
 
     testWidgets('password tidak sama ditolak di klien', (tester) async {
@@ -200,7 +226,8 @@ void main() {
       expect(find.text('Format email belum benar.'), findsOneWidget);
     });
 
-    testWidgets('error server tampil di bawah field yang bersangkutan', (tester) async {
+    testWidgets('error server tampil di bawah field yang bersangkutan',
+        (tester) async {
       final auth = makeAuth((_) async => json({
             'username': ['Username ini sudah dipakai.'],
           }, 400));
@@ -216,8 +243,10 @@ void main() {
       expect(find.byType(RegisterScreen), findsOneWidget);
     });
 
-    testWidgets('berhasil daftar langsung masuk dan menutup layar', (tester) async {
-      final auth = makeAuth((_) async => json({'token': 'baru', 'user': _user}, 201));
+    testWidgets('berhasil daftar langsung masuk dan menutup layar',
+        (tester) async {
+      final auth =
+          makeAuth((_) async => json({'token': 'baru', 'user': _user}, 201));
       final result = await pumpScreen(tester, auth, const RegisterScreen());
 
       await fill(tester);
@@ -237,7 +266,8 @@ void main() {
         home: const Scaffold(body: Center(child: AccountButton())),
       );
       if (auth != null) {
-        app = ChangeNotifierProvider<AuthProvider>.value(value: auth, child: app);
+        app =
+            ChangeNotifierProvider<AuthProvider>.value(value: auth, child: app);
       }
       await tester.pumpWidget(app);
       await tester.pump();
@@ -249,7 +279,8 @@ void main() {
       expect(find.byKey(const Key('account-avatar')), findsNothing);
     });
 
-    testWidgets('tamu melihat tombol Masuk yang membuka layar masuk', (tester) async {
+    testWidgets('tamu melihat tombol Masuk yang membuka layar masuk',
+        (tester) async {
       final auth = makeAuth((_) async => json({}));
       await auth.restore();
       await pumpButton(tester, auth);
@@ -260,7 +291,9 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
     });
 
-    testWidgets('pengguna masuk melihat avatar dan bisa keluar setelah konfirmasi', (tester) async {
+    testWidgets(
+        'pengguna masuk melihat avatar dan bisa keluar setelah konfirmasi',
+        (tester) async {
       final auth = makeAuth((request) async {
         if (request.url.path.endsWith('/auth/logout/')) {
           return http.Response('', 204);
@@ -302,7 +335,8 @@ void main() {
     });
   });
 
-  testWidgets('EcoPatchApp: bar atas menampilkan Masuk untuk tamu', (tester) async {
+  testWidgets('EcoPatchApp: bar atas menampilkan Masuk untuk tamu',
+      (tester) async {
     final auth = makeAuth((_) async => json({}));
     await auth.restore();
 

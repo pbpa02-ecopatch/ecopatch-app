@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -25,15 +27,39 @@ class ApiException implements Exception {
 
 /// Klien HTTP untuk API Django EcoPatch.
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl, this.token})
-      : _client = client ?? http.Client(),
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    this.token,
+    this.timeout = const Duration(seconds: 15),
+  })  : _client = client ?? http.Client(),
         baseUrl = _trimSlash(baseUrl ?? apiBaseUrl);
 
   final http.Client _client;
   final String baseUrl;
 
+  /// Batas waktu tiap request. Tanpa ini, koneksi yang menggantung membuat
+  /// spinner berputar selamanya tanpa pesan.
+  final Duration timeout;
+
   /// Token DRF. Null atau kosong berarti request dikirim sebagai guest.
   String? token;
+
+  /// Memberi tahu My EcoPatch bahwa tanaman ditambah dari Plant Library.
+  final ecoPatchRevision = ValueNotifier<int>(0);
+
+  /// Jalankan [future] dengan [timeout], lalu ubah timeout menjadi
+  /// [ApiException] agar bisa ditampilkan seperti error API lainnya.
+  Future<T> _withTimeout<T>(Future<T> future) async {
+    try {
+      return await future.timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException(
+        408,
+        'Koneksi terlalu lama. Periksa jaringan lalu coba lagi.',
+      );
+    }
+  }
 
   static String _trimSlash(String value) =>
       value.endsWith('/') ? value.substring(0, value.length - 1) : value;
@@ -54,7 +80,8 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
   }) async {
-    final response = await _client.get(_uri(path, query), headers: _headers());
+    final response =
+        await _withTimeout(_client.get(_uri(path, query), headers: _headers()));
     return _decodeObject(response);
   }
 
@@ -62,11 +89,11 @@ class ApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final response = await _client.post(
+    final response = await _withTimeout(_client.post(
       _uri(path),
       headers: _headers(json: true),
       body: jsonEncode(body),
-    );
+    ));
     return _decodeObject(response);
   }
 
@@ -74,16 +101,17 @@ class ApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final response = await _client.patch(
+    final response = await _withTimeout(_client.patch(
       _uri(path),
       headers: _headers(json: true),
       body: jsonEncode(body),
-    );
+    ));
     return _decodeObject(response);
   }
 
   Future<void> delete(String path) async {
-    final response = await _client.delete(_uri(path), headers: _headers());
+    final response =
+        await _withTimeout(_client.delete(_uri(path), headers: _headers()));
     _ensureSuccess(response);
   }
 
@@ -117,8 +145,10 @@ class ApiClient {
       );
     }
 
-    final streamed = await _client.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final response = await _withTimeout(() async {
+      final streamed = await _client.send(request);
+      return http.Response.fromStream(streamed);
+    }());
     return _decodeObject(response);
   }
 

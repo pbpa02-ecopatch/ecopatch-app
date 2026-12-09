@@ -86,6 +86,16 @@ void main() {
       expect(listing.updatedAt, isNull);
     });
 
+    test('id yang hilang atau bertipe lain tidak menjatuhkan parsing', () {
+      final missing = SeedExchange.fromJson(_listingJson()..remove('id'));
+      final stringId = SeedExchange.fromJson(_listingJson()..['id'] = '7');
+
+      expect(missing.id, 0);
+      expect(missing.title, 'Bibit Mint');
+      expect(stringId.id, 0);
+      expect(stringId.title, 'Bibit Mint');
+    });
+
     test('status menentukan aksi yang tersedia', () {
       final available = SeedExchange.fromJson(_listingJson());
       final ownListing = SeedExchange.fromJson(_listingJson(isOwner: true));

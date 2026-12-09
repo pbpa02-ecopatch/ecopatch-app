@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/seed_exchange/models/seed_exchange.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_pill.dart';
-import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
@@ -12,6 +12,8 @@ class SeedExchangeCard extends StatelessWidget {
   const SeedExchangeCard({super.key, required this.listing, this.onTap});
 
   final SeedExchange listing;
+
+  /// Biasanya membuka halaman detail listing.
   final VoidCallback? onTap;
 
   @override
@@ -24,12 +26,12 @@ class SeedExchangeCard extends StatelessWidget {
         : listing.description;
 
     return Container(
-      decoration: AppTheme.card(),
+      decoration: SeedColors.card(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -48,7 +50,10 @@ class SeedExchangeCard extends StatelessWidget {
                             listing.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTheme.heading(fontSize: 18),
+                            style: AppTheme.heading(
+                              fontSize: 18,
+                              color: SeedColors.ink,
+                            ),
                           ),
                           const SizedBox(height: 3),
                           Row(
@@ -56,7 +61,7 @@ class SeedExchangeCard extends StatelessWidget {
                               const Icon(
                                 Icons.place_outlined,
                                 size: 14,
-                                color: AppColors.inkMuted,
+                                color: SeedColors.muted,
                               ),
                               const SizedBox(width: 4),
                               Expanded(
@@ -66,7 +71,7 @@ class SeedExchangeCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTheme.body(
                                     fontSize: 12.5,
-                                    color: AppColors.inkMuted,
+                                    color: SeedColors.muted,
                                   ),
                                 ),
                               ),
@@ -93,11 +98,11 @@ class SeedExchangeCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.body(
                     fontSize: 13,
-                    color: AppColors.inkMuted,
+                    color: SeedColors.muted,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Divider(color: AppColors.border, height: 1),
+                const Divider(color: SeedColors.lineSoft, height: 1),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -106,15 +111,15 @@ class SeedExchangeCard extends StatelessWidget {
                       height: 26,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                        color: AppColors.brand300,
+                        color: SeedColors.brandSoft,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
                         _initial(listing.owner),
                         style: AppTheme.body(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brand600,
+                          fontWeight: FontWeight.w800,
+                          color: SeedColors.brandStrong,
                           height: 1,
                         ),
                       ),
@@ -128,7 +133,7 @@ class SeedExchangeCard extends StatelessWidget {
                         style: AppTheme.body(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.inkMuted,
+                          color: SeedColors.muted,
                         ),
                       ),
                     ),
@@ -144,12 +149,14 @@ class SeedExchangeCard extends StatelessWidget {
     );
   }
 
+  /// Huruf pertama nama pemilik untuk avatar; "?" bila namanya kosong.
   static String _initial(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
   }
 }
 
+/// Foto listing 88 px; bila tidak ada atau gagal dimuat, tampil ikon cadangan.
 class _Media extends StatelessWidget {
   const _Media({required this.image});
 
@@ -158,7 +165,7 @@ class _Media extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         width: 88,
         height: 88,
@@ -175,13 +182,14 @@ class _Media extends StatelessWidget {
   }
 }
 
+/// Ikon Seed Exchange di atas latar hijau lembut sebagai pengganti foto.
 class _Placeholder extends StatelessWidget {
   const _Placeholder();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface300,
+      color: SeedColors.brandSoft,
       alignment: Alignment.center,
       child: const ModuleIcon(EcoModule.seedExchange, size: 34),
     );

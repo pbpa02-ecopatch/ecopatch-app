@@ -247,6 +247,23 @@ void main() {
       expect(listing.isAvailable, isTrue);
     });
 
+    test('clearBookings mengosongkan snapshot sesi', () {
+      final service = _service(
+        (request) async => http.Response('{}', 200),
+      );
+      service.rememberBooking(
+        SeedExchange.fromJson(_listingJson(id: 7, status: 'requested')),
+      );
+
+      expect(service.hasBooked(7), isTrue);
+      expect(service.bookedListings, hasLength(1));
+
+      service.clearBookings();
+
+      expect(service.hasBooked(7), isFalse);
+      expect(service.bookedListings, isEmpty);
+    });
+
     test('deleteListing mengirim DELETE ke detail', () async {
       late http.Request captured;
       final service = _service((request) async {
@@ -264,6 +281,32 @@ void main() {
   });
 
   group('SeedExchangeService error', () {
+    test('request yang menggantung berhenti dengan ApiException 408', () async {
+      final service = SeedExchangeService(
+        client: ApiClient(
+          client: MockClient((request) async {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            return http.Response('{}', 200, headers: _jsonHeaders);
+          }),
+          baseUrl: 'https://example.test/api/',
+          timeout: const Duration(milliseconds: 10),
+        ),
+      );
+
+      await expectLater(
+        service.fetchListings(),
+        throwsA(
+          isA<ApiException>()
+              .having((error) => error.statusCode, 'statusCode', 408)
+              .having(
+                (error) => error.message,
+                'message',
+                contains('terlalu lama'),
+              ),
+        ),
+      );
+    });
+
     test('error validasi per field menjadi ApiException', () async {
       final service = _service(
         (request) async => http.Response(

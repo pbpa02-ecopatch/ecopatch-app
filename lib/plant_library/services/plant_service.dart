@@ -119,6 +119,8 @@ class PlantService {
       'quantity': quantity,
       'planted_at': date,
     }).timeout(timeout);
+
+    _client.ecoPatchRevision.value++;
   }
 
   String _dateOnly(DateTime value) => value.toIso8601String().substring(0, 10);

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <!-- tiang -->
+  <rect x="14" y="40" width="8" height="150" rx="4" fill="#a96c3c"/>
+  <rect x="218" y="40" width="8" height="150" rx="4" fill="#a96c3c"/>
+  <!-- kanopi -->
+  <path d="M30 14h180l24 36H6Z" fill="#fffdf6"/>
+  <path d="M30 14h22.5l-18 36H6Z" fill="#2fbf5c"/>
+  <path d="M52.5 14H75l-12 36H34.5Z" fill="#fffdf6"/>
+  <path d="M75 14h22.5l-6 36H63Z" fill="#2fbf5c"/>
+  <path d="M97.5 14H120v36H91.5Z" fill="#fffdf6"/>
+  <path d="M120 14h22.5l6 36H120Z" fill="#2fbf5c"/>
+  <path d="M142.5 14H165l12 36h-28.5Z" fill="#fffdf6"/>
+  <path d="M165 14h22.5l18 36h-28.5Z" fill="#2fbf5c"/>
+  <path d="M187.5 14H210l24 36h-28.5Z" fill="#fffdf6"/>
+  <path d="M6 50a14.2 14.2 0 0 0 28.5 0Z" fill="#2fbf5c"/>
+  <path d="M34.5 50a14.2 14.2 0 0 0 28.5 0Z" fill="#fffdf6"/>
+  <path d="M63 50a14.2 14.2 0 0 0 28.5 0Z" fill="#2fbf5c"/>
+  <path d="M91.5 50a14.2 14.2 0 0 0 28.5 0Z" fill="#fffdf6"/>
+  <path d="M120 50a14.2 14.2 0 0 0 28.5 0Z" fill="#2fbf5c"/>
+  <path d="M148.5 50a14.2 14.2 0 0 0 28.5 0Z" fill="#fffdf6"/>
+  <path d="M177 50a14.2 14.2 0 0 0 28.5 0Z" fill="#2fbf5c"/>
+  <path d="M205.5 50a14.2 14.2 0 0 0 28.5 0Z" fill="#fffdf6"/>
+  <path d="M30 14h180" stroke="#167a38" stroke-width="3" stroke-linecap="round"/>
+  <!-- papan nama -->
+  <path d="M84 58v10M156 58v10" stroke="#a96c3c" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="62" y="66" width="116" height="38" rx="9" fill="#f8e7bd" stroke="#b57945" stroke-width="3"/>
+  <text x="120" y="83" text-anchor="middle" font-family="'Baloo 2','Trebuchet MS',sans-serif" font-size="13" font-weight="800" fill="#3f5744">TUKAR BIBIT</text>
+  <text x="120" y="97" text-anchor="middle" font-family="'Plus Jakarta Sans','Trebuchet MS',sans-serif" font-size="8" font-weight="700" fill="#7a8f57">bagi - tukar - tumbuh</text>
+  <!-- meja -->
+  <rect x="8" y="136" width="224" height="15" rx="7.5" fill="#d9a064"/>
+  <rect x="8" y="136" width="224" height="5" rx="2.5" fill="#e8bd86"/>
+  <rect x="16" y="151" width="208" height="40" rx="5" fill="#c98a52"/>
+  <path d="M16 164h208M16 177h208" stroke="#b57945" stroke-width="2"/>
+  <path d="M70 151v40M120 151v40M170 151v40" stroke="#b57945" stroke-width="1.6" opacity=".7"/>
+  <!-- toples -->
+  <rect x="26" y="108" width="20" height="28" rx="6" fill="#eaf5e4" stroke="#b7a26a" stroke-width="2"/>
+  <rect x="28" y="103" width="16" height="6" rx="3" fill="#d8b36a"/>
+  <circle cx="33" cy="124" r="2" fill="#8a6a4a"/><circle cx="39" cy="128" r="2" fill="#8a6a4a"/><circle cx="35" cy="131" r="2" fill="#8a6a4a"/>
+  <!-- pot -->
+  <g transform="translate(76 134) scale(1.15)"><path d="M0-6C-9-8-13-16-13-24c8 1 13 8 13 18Z" fill="#5ccf82"/><path d="M0-10C0-20 6-26 15-26c0 9-6 16-15 16Z" fill="#2fbf5c"/><path d="M-12 0h24l-4 16h-16Z" fill="#d98b5f"/><rect x="-14" y="-3" width="28" height="7" rx="3.5" fill="#c4744b"/></g>
+  <g transform="translate(118 134)"><path d="M0-6C-9-8-13-16-13-24c8 1 13 8 13 18Z" fill="#5ccf82"/><path d="M0-10C0-20 6-26 15-26c0 9-6 16-15 16Z" fill="#2fbf5c"/><path d="M-12 0h24l-4 16h-16Z" fill="#d98b5f"/><rect x="-14" y="-3" width="28" height="7" rx="3.5" fill="#c4744b"/></g>
+  <g transform="translate(156 134) scale(1.1)"><path d="M0-6C-9-8-13-16-13-24c8 1 13 8 13 18Z" fill="#5ccf82"/><path d="M0-10C0-20 6-26 15-26c0 9-6 16-15 16Z" fill="#2fbf5c"/><path d="M-12 0h24l-4 16h-16Z" fill="#d98b5f"/><rect x="-14" y="-3" width="28" height="7" rx="3.5" fill="#c4744b"/></g>
+  <!-- bungkus benih -->
+  <g transform="rotate(-8 196 122)"><rect x="182" y="106" width="28" height="32" rx="3" fill="#fbf0d4" stroke="#c7a76a" stroke-width="2"/><rect x="185" y="109" width="22" height="7" rx="2" fill="#2fbf5c"/><path d="M196 132v-8" stroke="#2f8f4e" stroke-width="2" stroke-linecap="round"/><path d="M196 129c-4 0-6-2-6-5 3 0 6 2 6 5Z" fill="#5ccf82"/><path d="M196 126c0-3 2-5 5-5 0 3-2 5-5 5Z" fill="#2fbf5c"/></g>
+  <g transform="rotate(7 218 128)"><rect x="204" y="112" width="28" height="32" rx="3" fill="#fbf0d4" stroke="#c7a76a" stroke-width="2"/><rect x="207" y="115" width="22" height="7" rx="2" fill="#ff9d2e"/><path d="M218 138v-8" stroke="#2f8f4e" stroke-width="2" stroke-linecap="round"/><path d="M218 135c-4 0-6-2-6-5 3 0 6 2 6 5Z" fill="#5ccf82"/><path d="M218 132c0-3 2-5 5-5 0 3-2 5-5 5Z" fill="#2fbf5c"/></g>
+</svg>

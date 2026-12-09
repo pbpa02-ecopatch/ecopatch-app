@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:ecopatch_app/core/api_client.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_book.dart';
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
+import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 
 /// Pemanggil REST API DRF untuk modul Garden Journal.
 ///
@@ -33,6 +34,105 @@ class JournalService {
     return '$cleanBase$cleanSub';
   }
 
+  /// Mengambil ringkasan rak buku dan status EcoPatch/tanaman user dari `GET /api/journals/books/`.
+  Future<JournalBooksResponse> fetchBooksSummary({String? sort}) async {
+    final query = <String, String>{};
+    if (sort != null && sort.trim().isNotEmpty) {
+      query['sort'] = sort.trim();
+    }
+    final json = await _client.getJson(_endpoint('books/'), query: query);
+    final rawBooks = json['books'] ?? json['results'];
+    final rawBookList = rawBooks is List
+        ? rawBooks
+            .map((e) => GardenJournalBook.fromJson(e as Map<String, dynamic>))
+            .toList()
+        : const <GardenJournalBook>[];
+
+    // Deduplikasi 1 buku per pasangan (plantName, ecopatchName).
+    final seenBookKeys = <String>{};
+    final books = <GardenJournalBook>[];
+    for (final b in rawBookList) {
+      final plantKey = b.plantName.trim().toLowerCase();
+      final patchKey = b.ecopatchName.trim().toLowerCase();
+      if (plantKey.isEmpty || !seenBookKeys.add('$plantKey::$patchKey')) {
+        continue;
+      }
+      books.add(b);
+    }
+
+    final hasUserPlantsField = json.containsKey('user_plants');
+    final rawPlants = json['user_plants'];
+    var userPlants = rawPlants is List
+        ? rawPlants
+            .map((e) => UserPatchPlant.fromJson(e as Map<String, dynamic>))
+            .toList()
+        : <UserPatchPlant>[];
+
+    var hasUserPlants = json.containsKey('has_user_plants')
+        ? (json['has_user_plants'] as bool? ?? false)
+        : books.isNotEmpty;
+    var hasEcoPatch = json.containsKey('has_ecopatch')
+        ? (json['has_ecopatch'] as bool? ?? false)
+        : (hasUserPlants || books.isNotEmpty);
+    var hasPlannedPlants = json['has_planned_plants'] as bool? ?? false;
+    final rawPatchNames = json['ecopatch_names'];
+    var ecopatchNames = rawPatchNames is List
+        ? rawPatchNames
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : <String>[];
+
+    // Fallback ke API My EcoPatch bila endpoint books/ belum mengirim `user_plants`
+    if (!hasUserPlantsField) {
+      try {
+        final patchService = EcoPatchService(client: _client);
+        final patches = await patchService.fetchPatches();
+        hasEcoPatch = patches.isNotEmpty || books.isNotEmpty;
+        ecopatchNames = patches
+            .map((p) => p.name.trim())
+            .where((n) => n.isNotEmpty)
+            .toList();
+        final plantLists = await Future.wait(
+          patches.map((p) => patchService.fetchPlants(p.id)),
+        );
+        final resolved = <UserPatchPlant>[];
+        final seen = <String>{};
+        var plannedFound = false;
+        for (var i = 0; i < patches.length; i++) {
+          final patch = patches[i];
+          for (final pp in plantLists[i]) {
+            if (pp.status == 'removed' || pp.name.trim().isEmpty) continue;
+            if (pp.status == 'planned') plannedFound = true;
+            final key = '${pp.name.trim().toLowerCase()}::${patch.id}';
+            if (seen.add(key)) {
+              resolved.add(UserPatchPlant(
+                plantName: pp.name.trim(),
+                ecopatchId: patch.id,
+                ecopatchName: patch.name,
+                status: pp.status,
+              ));
+            }
+          }
+        }
+        userPlants = resolved;
+        hasUserPlants = userPlants.isNotEmpty;
+        hasPlannedPlants = plannedFound;
+      } catch (_) {
+        // Biarkan fallback default dari `books` jika endpoint ecopatches tidak tersedia.
+      }
+    }
+
+    return JournalBooksResponse(
+      books: books,
+      hasEcoPatch: hasEcoPatch,
+      hasUserPlants: hasUserPlants,
+      hasPlannedPlants: hasPlannedPlants,
+      userPlants: userPlants,
+      ecopatchNames: ecopatchNames,
+    );
+  }
+
   /// Mengambil daftar rak buku per tanaman dari `GET /api/journals/books/`.
   Future<List<GardenJournalBook>> fetchBooks({String? sort}) async {
     final query = <String, String>{};
@@ -40,16 +140,9 @@ class JournalService {
       query['sort'] = sort.trim();
     }
     final json = await _client.getJson(_endpoint('books/'), query: query);
-    final rawBooks = json['books'];
+    final rawBooks = json['books'] ?? json['results'];
     if (rawBooks is List) {
       return rawBooks
-          .map((e) => GardenJournalBook.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-    // Fallback jika API mengembalikan results biasa
-    final rawResults = json['results'];
-    if (rawResults is List) {
-      return rawResults
           .map((e) => GardenJournalBook.fromJson(e as Map<String, dynamic>))
           .toList();
     }
@@ -77,14 +170,25 @@ class JournalService {
       query['sort'] = sort.trim();
     }
 
-    final json = await _client.getJson(_endpoint(), query: query);
-    final rawResults = json['results'];
-    if (rawResults is List) {
-      return rawResults
-          .map((e) => GardenJournalEntry.fromJson(e as Map<String, dynamic>))
-          .toList();
+    final allEntries = <GardenJournalEntry>[];
+    for (var page = 1; page <= 50; page++) {
+      final pageQuery = <String, String>{
+        ...query,
+        if (page > 1) 'page': '$page',
+      };
+      final json = await _client.getJson(_endpoint(), query: pageQuery);
+      final rawResults = json['results'];
+      if (rawResults is List) {
+        allEntries.addAll(
+          rawResults
+              .map((e) => GardenJournalEntry.fromJson(e as Map<String, dynamic>)),
+        );
+      }
+      if (json['next'] == null || rawResults is! List || rawResults.isEmpty) {
+        break;
+      }
     }
-    return const [];
+    return allEntries;
   }
 
   /// Mengambil detail satu catatan jurnal berdasarkan ID.

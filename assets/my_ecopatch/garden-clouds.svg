@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360">
+<g transform="translate(0 31) scale(0.6)" fill="#fffdf6">
+            <g class="mep-cloud mep-cloud--a"><path d="M90 96c0-17 14-31 31-31 5-19 22-33 42-33 23 0 42 17 45 39 16 2 28 15 28 32H90Z"/></g>
+            <g class="mep-cloud mep-cloud--b"><path d="M610 70c0-13 10-24 23-24 4-15 17-26 33-26 19 0 34 13 36 30 13 2 23 12 23 25H610Z"/></g>
+            <g class="mep-cloud mep-cloud--c"><path d="M930 112c0-11 9-20 20-20 3-13 14-22 28-22 15 0 28 11 30 25 11 2 19 10 19 20H930Z"/></g>
+        </g>
+</svg>
