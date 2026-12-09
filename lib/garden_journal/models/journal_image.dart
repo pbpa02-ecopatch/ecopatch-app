@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Kenali jenis foto sebelum dipakai untuk jurnal.
+// - Cek batas ukuran foto dan siapkan nama file untuk unggahan.
+// - Siapkan URL foto yang tersimpan agar bisa ditampilkan lagi.
+
 import 'dart:typed_data';
 
 import 'package:ecopatch_app/core/config.dart';
@@ -58,6 +63,7 @@ class JournalImage {
     return '$base.$extension';
   }
 
+  // Kembalikan pesan kalau jenis foto tidak didukung atau ukurannya melebihi 5 MB.
   /// Pesan error pertama, atau null bila foto valid.
   String? get error {
     if (!hasAllowedSize) return 'Ukuran foto maksimal 5 MB.';

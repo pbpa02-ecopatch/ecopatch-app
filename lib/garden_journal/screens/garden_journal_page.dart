@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Sinkronkan sesi saat halaman jurnal dibuka.
+// - Tampilkan tamu, status muat, error, atau rak sesuai keadaan akun.
+// - Cari dan filter buku, lalu buka buku atau mulai menulis dari rak.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -75,12 +80,14 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     super.dispose();
   }
 
+  // Pakai sesi aktif untuk memuat rak akun yang sedang membuka jurnal.
   void _syncAuthAndLoad() {
     final auth = context.read<AuthProvider?>();
     _journalProvider.service.token = auth?.token;
     _journalProvider.loadData();
   }
 
+  // Arahkan pengguna ke My EcoPatch untuk menyiapkan kebun dan tanaman.
   Future<void> _openMyEcoPatch() async {
     await Navigator.push<void>(
       context,
@@ -178,6 +185,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     );
   }
 
+  // Persempit rak dengan pencarian dan filter sebelum memilih buku.
   Widget _buildSearchAndFilters(JournalProvider provider) {
     return Column(
       children: [
@@ -417,6 +425,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     );
   }
 
+  // Pilih sampul di rak untuk membuka riwayat jurnal tanaman.
   Widget _buildBookGrid(JournalProvider provider) {
     final books = provider.filteredBooks;
 
@@ -511,6 +520,7 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     );
   }
 
+  // Menampilkan syarat yang perlu dipenuhi sebelum pengguna bisa menulis.
   Widget _buildOnboardingCard(JournalProvider provider) {
     final canWrite = provider.canWriteJournal;
 

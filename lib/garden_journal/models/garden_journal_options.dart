@@ -1,5 +1,11 @@
+// Ringkasan isi file:
+// - Sediakan pilihan kondisi tanaman untuk mengisi catatan.
+// - Sediakan pilihan motif dan warna polos untuk sampul.
+// - Cocokkan nilai yang tersimpan dengan opsi yang bisa tampil di aplikasi.
+
 import 'package:flutter/material.dart';
 
+// Pilihan kondisi dipakai untuk mencatat perkembangan dan menyaring jurnal.
 /// Pilihan kondisi tanaman sesuai `CONDITION_CHOICES` di model Django.
 class PlantConditionOption {
   final String value;
@@ -61,6 +67,7 @@ class PlantConditionOption {
   }
 }
 
+// Pilihan sampul bisa dipilih saat menyiapkan buku tanaman.
 /// Pilihan sampul buku jurnal sesuai `COVER_CHOICES` di model Django.
 class CoverPatternOption {
   final String value;

@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Sambut pengguna di halaman utama jurnal.
+// - Tampilkan ajakan untuk mulai menulis catatan.
+// - Aktifkan tombol tulis sesuai kesiapan EcoPatch dan tanaman pengguna.
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -186,6 +191,7 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
     );
   }
 
+  // Tombol tulis mengikuti kesiapan pengguna untuk membuat catatan.
   Widget _buildLeftContent(BuildContext context, {required bool isWide}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

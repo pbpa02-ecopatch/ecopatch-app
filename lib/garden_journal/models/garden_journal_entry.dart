@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Baca tanggal dan identitas tanaman di setiap catatan.
+// - Simpan isi, kondisi, dan tinggi untuk halaman buku dan grafik.
+// - Bawa foto dan pilihan sampul ke tampilan jurnal.
+
 import 'dart:convert';
 
 /// Model Dart untuk representasi catatan jurnal dari REST API DRF (`/journal/api/`).
@@ -42,6 +47,7 @@ class GardenJournalEntry {
     this.updatedAt,
   });
 
+  // Siapkan satu catatan dari API untuk dibaca di buku atau ditampilkan di grafik.
   factory GardenJournalEntry.fromJson(Map<String, dynamic> json) {
     return GardenJournalEntry(
       id: json['id'] as int,

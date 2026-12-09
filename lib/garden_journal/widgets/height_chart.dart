@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Ambil catatan dengan data tinggi di atas nol.
+// - Urutkan pengukuran berdasarkan tanggal agar perubahan mudah dibaca.
+// - Tampilkan grafik atau pesan jika belum ada pengukuran.
+
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -17,6 +22,7 @@ class HeightChart extends StatelessWidget {
     this.height = 130,
   });
 
+  // Grafik merangkum perkembangan tinggi tanaman dari catatan yang punya pengukuran.
   @override
   Widget build(BuildContext context) {
     // Ambil hanya entri yang memiliki data tinggi dan urutkan tanggal tertua -> terbaru

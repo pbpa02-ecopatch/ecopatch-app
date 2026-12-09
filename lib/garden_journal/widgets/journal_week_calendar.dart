@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Terima aktivitas jurnal tujuh hari terakhir.
+// - Tandai hari yang punya catatan dan hari ini.
+// - Tampilkan legenda untuk membantu pengguna membaca kalender.
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -129,6 +134,7 @@ class JournalWeekCalendar extends StatelessWidget {
     );
   }
 
+  // Status tiap hari menunjukkan kapan pengguna mencatat perkembangan tanaman.
   Widget _buildDayCol(WeekDayActivity day) {
     return Column(
       mainAxisSize: MainAxisSize.min,

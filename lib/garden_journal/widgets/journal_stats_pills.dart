@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Terima jumlah buku, catatan, dan hari menulis.
+// - Tampilkan masing-masing angka dalam kartu ringkas.
+// - Sesuaikan susunan kartu dengan lebar yang tersedia.
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/theme/app_colors.dart';
@@ -16,6 +21,7 @@ class JournalStatsPills extends StatelessWidget {
     required this.daysWritten,
   });
 
+  // Menampilkan jumlah buku, catatan, dan hari pengguna menulis.
   @override
   Widget build(BuildContext context) {
     return Wrap(
