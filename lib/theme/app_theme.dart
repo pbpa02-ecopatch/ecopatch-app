@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -65,6 +66,20 @@ class AppTheme {
     );
   }
 
+  /// Transisi halaman yang sama di semua platform: halaman baru memudar masuk
+  /// sambil bergeser sedikit dari kanan, lalu halaman lama memudar. Berlaku
+  /// untuk setiap `Navigator.push`, jadi tidak perlu diatur per layar.
+  static const PageTransitionsTheme pageTransitions = PageTransitionsTheme(
+    builders: <TargetPlatform, PageTransitionsBuilder>{
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+    },
+  );
+
   static ThemeData light() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.brand600,
@@ -101,6 +116,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.surface100,
       textTheme: textTheme,
+      pageTransitionsTheme: pageTransitions,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface200,
         foregroundColor: AppColors.ink,
