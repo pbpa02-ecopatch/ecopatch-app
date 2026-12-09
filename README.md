@@ -33,6 +33,8 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
 
 > **Lihat langsung.** Satu alur dari pertama kali membuka aplikasi sampai membagikan bibit, satu klip per bagian. Direkam dari aplikasi Flutter yang berjalan terhubung ke backend lokal dengan akun dan data demo terpisah.
 
+**Video demo lengkap:** [tonton di YouTube](https://youtu.be/uVzubsk5bH4) — alur aplikasi dari awal sampai membagikan bibit dalam satu video.
+
 <!--
   Klip di bawah adalah GIF di docs/readme/demo-*.gif dan foto di docs/readme/shot-*.png, direkam dari aplikasi
   (flutter build web) yang tersambung ke server Django lokal dengan database demo, dalam bingkai ponsel 380x660.
@@ -545,50 +547,127 @@ Setiap anggota memegang satu modul (PIC) beserta model utamanya, dan modul itu m
 
 ## Pengungkapan Penggunaan AI
 
-Catatan ini mendokumentasikan pekerjaan Haikal Rafka A Rahman pada My EcoPatch dan integrasinya. Rincian anggota lain mengikuti pengungkapan tim di README EcoPatch Web.
+Pengembangan aplikasi mobile EcoPatch memakai beberapa alat AI untuk membantu memahami kode, menyusun rancangan antarmuka, menulis dan merapikan implementasi, menelusuri galat, serta menyiapkan dokumentasi dan materi demo. Porsi dan pola pemakaiannya berbeda antaranggota. Anggota tetap menentukan fitur, alur, desain, batasan perubahan, dan hasil yang dipertahankan; keluaran AI diperiksa sebelum dipakai.
+
+### Ringkasan per anggota
+
+| Anggota | Modul | Alat AI | Pemanfaatan utama |
+| --- | --- | --- | --- |
+| Nurul Fikryati Bena | Plant Library & Recommendation | Claude, Antigravity | Memahami kode, eksplorasi desain di Figma, pengembangan UI, integrasi Flutter–Django, dan debugging |
+| Haikal Rafka A Rahman | My EcoPatch | Codex | CRUD kebun dan tanaman, integrasi token Django, validasi kepemilikan, pencarian dan filter, hero, serta tes |
+| Salwa Alifia Putri | Smart Care | Claude | Membangun dan mempelajari Smart Care, belajar Flutter, debugging, dan penyusunan video demo |
+| Nur Azizah | Garden Journal | Codex, Gemini | Dokumentasi, debugging logika dan tampilan, serta evaluasi desain dan pengujian |
+| Rheina Uliana | Seed Exchange | DeepSeek, Claude | Rancangan UI di Figma, draf widget, refactoring, dan debugging |
+
+Rincian setiap anggota ada di bawah ini.
 
 <details>
-<summary><b>1. Alat AI dan perannya</b></summary>
+<summary><b>Nurul Fikryati Bena · Plant Library & Recommendation</b> (Claude, Antigravity)</summary>
 
-Codex membantu membaca kode web dan Flutter, menulis perubahan serta tes, dan menjalankan perintah Git. Terminal, Flutter test, Django test, dan GitHub digunakan untuk verifikasi dan pengelolaan perubahan.
+<br>
+
+**Lingkup pengerjaan:** tampilan Plant Library, komponen informasi dan detail tanaman, antarmuka Plant Recommendation, penyesuaian visual agar konsisten dengan desain EcoPatch, serta integrasi Flutter dengan backend Django.
+
+| Tools AI | Konteks penggunaan | Bentuk bantuan dan keterbatasan |
+| --- | --- | --- |
+| Claude | Memahami implementasi Flutter | Menjelaskan fungsi file, widget, dan bagian kode agar implementasi dipahami sebelum diubah. Penerapannya tetap memerlukan pemahaman struktur proyek. |
+| Claude | Perancangan Plant Library | Membantu mengeksplorasi susunan komponen dan tampilan di Figma. Rancangan awal belum tentu sesuai identitas visual EcoPatch, sehingga disesuaikan kembali dengan referensi aplikasi. |
+| Claude | Debugging | Membantu membaca pesan error dan memberi alternatif perbaikan. Setiap saran tetap dicoba dan diperiksa kembali. |
+| Antigravity | Pengembangan komponen UI | Membantu membuat dan menyesuaikan widget Flutter. Hasilnya ditinjau agar tidak memengaruhi fitur lain. |
+| Antigravity | Integrasi dengan backend Django | Membantu menelusuri konfigurasi dan pertukaran data Flutter–Django. Keberhasilan integrasi tetap diperiksa lewat pengujian langsung. |
+| Antigravity | Perbaikan implementasi | Membantu menganalisis masalah dan mengusulkan perubahan kode. Setiap perubahan diperiksa agar tidak memunculkan masalah baru. |
+
+**Cara kerja:** AI dipakai lewat diskusi dan instruksi bertahap. Konteks, screenshot, potongan kode, dan hasil terminal disertakan, dan batas perubahan disebutkan di awal.
+
+**Verifikasi:** meninjau kode sebelum dan sesudah perubahan, menjalankan `flutter analyze` dan `flutter test`, membuka aplikasi langsung, memastikan komunikasi dengan Django berjalan, serta membandingkan tampilan dengan referensi desain.
 
 </details>
 
 <details>
-<summary><b>2. Area yang dibantu AI</b></summary>
+<summary><b>Haikal Rafka A Rahman · My EcoPatch</b> (Codex)</summary>
 
-Codex membantu implementasi CRUD kebun dan tanaman, integrasi token dengan Django, validasi kepemilikan, pencarian dan filter, rekomendasi Plant Library, serta penyesuaian hero dan ilustrasi dari aset web.
+<br>
 
-</details>
+**Lingkup pengerjaan:** CRUD kebun dan tanaman, integrasi token dengan Django, validasi kepemilikan, pencarian dan filter, rekomendasi Plant Library, serta penyesuaian hero dan ilustrasi dari aset web.
 
-<details>
-<summary><b>3. Strategi prompt dan alur kerja</b></summary>
+| Tools AI | Konteks penggunaan | Bentuk bantuan dan keterbatasan |
+| --- | --- | --- |
+| Codex | Memahami kode web dan Flutter | Membantu membaca dan membandingkan kode web dan Flutter. Kode web menjadi acuan perilaku, sedangkan modul Flutter yang sudah ada menjadi acuan desain. |
+| Codex | Implementasi CRUD kebun dan tanaman | Menulis model, layanan, daftar, form, dan pengelolaan tanaman. Pekerjaan dipecah per tahap (model dan layanan, daftar, CRUD, tanaman, lalu tes) dan dicek di setiap tahap. |
+| Codex | Integrasi token dan validasi kepemilikan | Membantu menghubungkan token dengan Django dan menyiapkan pembatasan akses berdasarkan pemilik kebun. Tes dengan mock Google tidak membuktikan konfigurasi OAuth produksi berfungsi. |
+| Codex | Pencarian, filter, dan rekomendasi Plant Library | Membuat komponen berdasarkan acuan modul Seed Exchange dan Plant Library, lalu disesuaikan dengan masukan Haikal. |
+| Codex | Hero dan ilustrasi | Versi awal hero terlihat gepeng dan belum bergerak. Setelah Haikal melihat hasilnya, Codex memperbaiki proporsi dan menambah animasi dengan dukungan pengaturan kurangi gerakan. |
+| Codex | Debugging daftar kebun | Daftar kebun sempat gagal dimuat karena endpoint belum tersedia. Respons 404 diverifikasi, lalu endpoint Django, tes kepemilikan, dan preview lokal ditambahkan. |
+| Codex | Tes dan Git | Menulis tes, menjalankan analisis dan tes Flutter, serta mengelola perubahan lewat Git. Dua PR Flutter (konfirmasi hapus dan alur tanaman) digabung melalui GitHub. |
 
-Kode web menjadi acuan perilaku dan modul Flutter yang sudah ada menjadi acuan desain. Pekerjaan dipecah menjadi model dan layanan, daftar, CRUD, tanaman, serta tes. Contoh instruksi: “pastikan cocokkan dengan design system modul lain agar tidak berbeda”.
+**Peran Haikal:** menentukan lingkup, mengonfirmasi tahap kerja, dan memberi umpan balik lewat screenshot.
 
-</details>
+**Verifikasi:** `flutter analyze`, `flutter test`, Django test, dan uji CRUD terhadap Django lokal dengan akun sementara.
 
-<details>
-<summary><b>4. Review manusia, implementasi, dan verifikasi</b></summary>
+**Contoh prompt yang benar-benar dipakai:**
 
-Haikal menentukan lingkup, mengonfirmasi tahap kerja, dan memberi umpan balik lewat screenshot. Codex mengimplementasikan perubahan, menjalankan analisis dan tes Flutter, serta menguji CRUD terhadap Django lokal dengan akun sementara. Dua PR Flutter untuk konfirmasi hapus dan alur tanaman digabung melalui GitHub. Tes dengan mock Google tidak membuktikan bahwa konfigurasi OAuth produksi berfungsi.
-
-</details>
-
-<details>
-<summary><b>5. Keterbatasan AI dan perbaikan</b></summary>
-
-Versi awal hero menghasilkan ilustrasi yang terlihat gepeng dan belum bergerak. Setelah Haikal melihatnya, Codex memperbaiki proporsi dan menambah animasi dengan dukungan pengaturan kurangi gerakan. Daftar kebun juga sempat gagal dimuat karena endpoint belum tersedia. Respons 404 diverifikasi sebelum endpoint Django, tes kepemilikan, dan preview lokal ditambahkan.
-
-</details>
-
-<details>
-<summary><b>6. Dokumentasi prompt</b></summary>
-
-Contoh prompt lain yang benar-benar dipakai:
-
+- “pastikan cocokkan dengan design system modul lain agar tidak berbeda”
 - “lihat design system search bar dan filter modul echange seed dan plant library.”
 - “kalo tanaman di tambah maka gambar di kebunnya jadi di tambahin jg tanamannya sesuai proses yang dipilih.”
+
+</details>
+
+<details>
+<summary><b>Salwa Alifia Putri · Smart Care</b> (Claude)</summary>
+
+<br>
+
+**Lingkup pengerjaan:** membangun modul Smart Care (daftar tugas perawatan, kartu cuaca, dan saran perawatan dari backend), mempelajari Flutter selama pengerjaan, serta menyusun video demo.
+
+| Tools AI | Konteks penggunaan | Bentuk bantuan dan keterbatasan |
+| --- | --- | --- |
+| Claude | Membangun dan mempelajari Smart Care | Membantu memahami alur modul, struktur kode, dan cara kerja widget serta integrasi dengan API sebelum perubahan dibuat. Saran tetap dicoba dan disesuaikan dengan struktur proyek. |
+| Claude | Belajar Flutter | Menjelaskan konsep Flutter dan Dart yang dipakai (widget, state, dan pemanggilan API) secara bertahap agar kode yang ditulis dapat dipahami, bukan sekadar disalin. |
+| Claude | Debugging | Membantu membaca pesan error dan mengusulkan kemungkinan penyebab serta langkah perbaikan. Setiap usulan diuji langsung di aplikasi. |
+| Claude | Pembuatan video demo dan presentasi | Membantu menyusun alur cerita, naskah narasi, dan urutan adegan agar fitur EcoPatch, termasuk Smart Care, tersampaikan runtut. Isi dan hasil akhirnya ditentukan dan ditinjau oleh Salwa. |
+
+**Peran Salwa:** menentukan fitur dan batasan perubahan, mencoba setiap saran, serta menyesuaikan hasilnya dengan desain dan modul lain.
+
+**Verifikasi:** menjalankan `flutter analyze` dan `flutter test`, memeriksa tampilan dan fungsi langsung di aplikasi, serta memastikan data cuaca dan tugas dari backend tampil sesuai. Tampilan dalam video berasal dari aplikasi yang benar-benar berjalan.
+
+</details>
+
+<details>
+<summary><b>Nur Azizah · Garden Journal</b> (Codex, Gemini)</summary>
+
+<br>
+
+| Tools AI | Konteks penggunaan | Bentuk bantuan dan keterbatasan |
+| --- | --- | --- |
+| Gemini | Debugging dan perbaikan logika Garden Journal | Membantu meninjau pencatatan jumlah buku jurnal berdasarkan nama tanaman. Implementasi awal belum mempertimbangkan perbedaan My EcoPatch atau kebun/lokasi, sehingga tanaman bernama sama di kebun berbeda dianggap sama. Developer kemudian mengevaluasi dan memperbaiki logika pencocokan agar identitas tanaman juga memperhitungkan konteks kebunnya. |
+| Gemini | Evaluasi desain fitur filter | Memberi pertimbangan agar filter foto tetap ditampilkan sejak awal, termasuk ketika buku jurnal belum memiliki foto. |
+| Gemini × Codex | Debugging antarmuka desktop | Membantu mengidentifikasi dan memperbaiki garis kuning (overflow) saat jendela desktop diperkecil. |
+| Gemini | Evaluasi pengujian | Membantu meninjau kelengkapan unit test dan mengidentifikasi bagian yang mungkin masih perlu diuji. |
+| Codex | Dokumentasi Garden Journal | Membantu menyusun dan melengkapi dokumentasi akhir setiap file pada modul Garden Journal. |
+
+</details>
+
+<details>
+<summary><b>Rheina Uliana · Seed Exchange</b> (DeepSeek, Claude)</summary>
+
+<br>
+
+**Lingkup pengerjaan:** daftar listing, tab Listing Saya, Booking Saya, dan Jelajahi, pencarian dan filter dropdown dengan tombol Reset, halaman detail listing, form tambah dan ubah listing, serta penyesuaian header dan navigasi yang terkait modul.
+
+| Tools AI | Konteks penggunaan | Bentuk bantuan |
+| --- | --- | --- |
+| Claude | Rancangan UI di Figma, brainstorming, dan review | Mengembangkan ide dan menyusun rancangan berdasarkan referensi desain web. Rancangan dipilih dan disesuaikan sendiri. |
+| DeepSeek | Kode Flutter | Membuat draf widget dan layout, refactoring, komentar dokumentasi, serta membantu menganalisis pesan error. |
+| Flutter Analyze dan Flutter Test | Verifikasi | Memeriksa kualitas kode dan menjalankan pengujian. |
+
+**Cara kerja:** konteks dan acuan desain web diberikan di awal, pekerjaan dipecah menjadi bagian kecil, dan file yang boleh disentuh dibatasi. Untuk desain, beberapa alternatif diminta lebih dulu sebelum satu dipilih. Saat debugging, output `flutter analyze` atau `flutter test` disertakan, dan AI diminta menunjukkan kekurangan atau risiko, bukan sekadar menyetujui.
+
+**Verifikasi:** membaca diff sebelum diterapkan, menjalankan `flutter analyze` dan `flutter test`, memeriksa tampilan di layar mobile, dan menentukan sendiri file yang masuk ke commit. Data pengguna dan kredensial tidak dimasukkan ke alat AI.
+
+**Contoh prompt:**
+
+- “Samakan bagian filter Seed Exchange dengan desain web. Dropdown dibuat sejajar dengan tombol Reset di sebelah kanan. Jangan mengubah modul lain.”
+- “Berikut output test yang gagal. Tolong analisis penyebabnya dan usulkan perbaikan yang diperlukan tanpa melakukan refactoring pada file lain.”
 
 </details>
 
