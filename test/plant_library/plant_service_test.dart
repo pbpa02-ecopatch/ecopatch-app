@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ecopatch_app/core/api_client.dart';
@@ -28,8 +29,10 @@ Map<String, dynamic> _plantJson({int id = 1, String name = 'Bayam Hijau'}) => {
 PlantService _service(
   Future<http.Response> Function(http.Request request) handler, {
   String? token,
+  Duration timeout = const Duration(seconds: 15),
 }) {
   return PlantService(
+    timeout: timeout,
     client: ApiClient(
       client: MockClient(handler),
       baseUrl: 'https://example.test/api/',
@@ -162,6 +165,19 @@ void main() {
                 ['Nama tanaman wajib diisi.'],
               ),
         ),
+      );
+    });
+
+    test('fetchPlants melempar TimeoutException bila server menggantung', () async {
+      final neverCompletes = Completer<http.Response>();
+      final service = _service(
+        (_) => neverCompletes.future,
+        timeout: const Duration(milliseconds: 50),
+      );
+
+      await expectLater(
+        service.fetchPlants(),
+        throwsA(isA<TimeoutException>()),
       );
     });
   });

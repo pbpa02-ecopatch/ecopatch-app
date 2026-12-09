@@ -31,6 +31,7 @@ class PlantLibraryController extends ChangeNotifier {
   int? _selectedPatchId;
 
   bool _isLoading = false;
+  bool _isRefreshing = false;
   bool _isLoadingMore = false;
   bool _isLoadingRecommendations = false;
   String? _error;
@@ -82,6 +83,7 @@ class PlantLibraryController extends ChangeNotifier {
     _isLoadingMore = false;
 
     final keepList = refresh && _plants.isNotEmpty;
+    _isRefreshing = keepList;
     if (!keepList) {
       _plants = const [];
       _isLoading = true;
@@ -104,13 +106,14 @@ class PlantLibraryController extends ChangeNotifier {
     } finally {
       if (generation == _catalogGeneration && !_disposed) {
         _isLoading = false;
+        _isRefreshing = false;
         _notify();
       }
     }
   }
 
   Future<void> loadMore() async {
-    if (_isLoading || _isLoadingMore || !_hasNext) return;
+    if (_isLoading || _isRefreshing || _isLoadingMore || !_hasNext) return;
     final generation = _catalogGeneration;
     _isLoadingMore = true;
     _error = null;
