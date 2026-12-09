@@ -234,6 +234,12 @@ void main() {
       await pumpPage(tester, api);
       await tester.tap(find.byKey(const Key('add-task')));
       await tester.pumpAndSettle();
+      final card = find.byKey(const Key('care-task-form-card'));
+      expect(card, findsOneWidget);
+      expect(
+          find.descendant(
+              of: card, matching: find.byKey(const Key('field-notes'))),
+          findsOneWidget);
       return api;
     }
 

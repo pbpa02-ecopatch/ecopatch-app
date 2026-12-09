@@ -49,7 +49,7 @@ void main() {
           body: MyEcoPatchPage(service: EcoPatchService(client: client))),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('0 tanaman'), findsOneWidget);
+    expect(find.text('0 tanaman', findRichText: true), findsOneWidget);
     expect(reads, 1);
     expect(find.byKey(const ValueKey('garden-plant-planned')), findsNothing);
 
@@ -60,7 +60,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(reads, 2);
-    expect(find.text('3 tanaman'), findsOneWidget);
+    expect(find.text('3 tanaman', findRichText: true), findsOneWidget);
     expect(find.text('1 rencana'), findsOneWidget);
     expect(find.byKey(const ValueKey('garden-plant-planned')), findsOneWidget);
   });

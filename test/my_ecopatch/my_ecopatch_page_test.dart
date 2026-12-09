@@ -41,7 +41,7 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
-    expect(find.text('3 sedang tumbuh'), findsOneWidget);
+    expect(find.text('3 sedang tumbuh', findRichText: true), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Kebun Balkon'), 150,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Kebun Balkon'), findsOneWidget);

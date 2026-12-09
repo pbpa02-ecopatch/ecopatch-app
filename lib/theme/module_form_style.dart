@@ -7,6 +7,13 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 class ModuleFormStyle {
   const ModuleFormStyle._();
 
+  static const backgroundColor = SeedColors.sheetTop;
+  static const appBarColor = SeedColors.cream;
+  static const appBarForeground = SeedColors.ink;
+  static const background = BoxDecoration(gradient: SeedColors.sheetGradient);
+
+  static BoxDecoration card() => SeedColors.card(radius: 24);
+
   static const fieldRadius = BorderRadius.all(Radius.circular(16));
   static const fieldLine = BorderSide(color: SeedColors.fieldLine, width: 1.5);
   static const fieldFill = SeedColors.cream;

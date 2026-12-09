@@ -7,6 +7,7 @@ import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/widgets/hero_stat_pill.dart';
 
 class EcoPatchHero extends StatefulWidget {
   static bool animateAmbient = true;
@@ -72,12 +73,21 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
         if (gardens != null) ...[
           const SizedBox(height: 12),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              _StatChip('${gardens.length} kebun'),
-              _StatChip('$plants tanaman'),
-              _StatChip('$growing sedang tumbuh'),
+              HeroStatPill(
+                  icon: Icons.yard_outlined,
+                  count: gardens.length,
+                  label: 'kebun'),
+              HeroStatPill(
+                  icon: Icons.eco_outlined,
+                  count: plants ?? 0,
+                  label: 'tanaman'),
+              HeroStatPill(
+                  icon: Icons.trending_up,
+                  count: growing ?? 0,
+                  label: 'sedang tumbuh'),
             ],
           ),
         ],
@@ -250,19 +260,4 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
         'invite' || 'seed' || 'sprout' || 'grow' || 'harvest' => stage,
         _ => 'bare',
       };
-}
-
-class _StatChip extends StatelessWidget {
-  const _StatChip(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Chip(
-        label: Text(label),
-        backgroundColor: AppColors.surface200,
-        side: const BorderSide(color: AppColors.border),
-        visualDensity: VisualDensity.compact,
-        labelStyle: AppTheme.body(fontSize: 11, fontWeight: FontWeight.w700),
-      );
 }

@@ -196,14 +196,14 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SeedColors.sheetTop,
+      backgroundColor: ModuleFormStyle.backgroundColor,
       appBar: AppBar(
+        backgroundColor: ModuleFormStyle.appBarColor,
+        foregroundColor: ModuleFormStyle.appBarForeground,
         title: Text(widget.isEditing ? 'Ubah Listing' : 'Buat Listing'),
-        backgroundColor: SeedColors.cream,
-        foregroundColor: SeedColors.ink,
       ),
-      body: Container(
-        decoration: const BoxDecoration(gradient: SeedColors.sheetGradient),
+      body: DecoratedBox(
+        decoration: ModuleFormStyle.background,
         child: Form(
           key: _formKey,
           child: ListView(
