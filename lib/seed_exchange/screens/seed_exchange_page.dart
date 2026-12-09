@@ -218,9 +218,7 @@ class _SeedExchangeViewState extends State<_SeedExchangeView> {
               // Ruang ekstra di bawah agar kartu terakhir tidak tertutup tombol.
               padding: const EdgeInsets.only(bottom: 96),
               children: [
-                SeedExchangeHero(
-                  onCreate: () => _openCreate(controller),
-                ),
+                const SeedExchangeHero(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: Column(

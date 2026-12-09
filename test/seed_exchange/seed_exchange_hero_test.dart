@@ -18,10 +18,8 @@ Future<void> _pumpHero(
       theme: AppTheme.light(),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
-        child: Scaffold(
-          body: SingleChildScrollView(
-            child: SeedExchangeHero(onCreate: () {}),
-          ),
+        child: const Scaffold(
+          body: SingleChildScrollView(child: SeedExchangeHero()),
         ),
       ),
     ),
@@ -40,7 +38,8 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Buat Listing'), findsOneWidget);
+    expect(find.text('Seed Exchange'), findsOneWidget);
+    expect(find.text('Buat Listing'), findsNothing);
   });
 
   testWidgets('hero tetap tampil normal pada ukuran teks standar', (
@@ -54,6 +53,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Seed Exchange'), findsOneWidget);
-    expect(find.text('Buat Listing'), findsOneWidget);
+    expect(find.text('Buat Listing'), findsNothing);
   });
 }

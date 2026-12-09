@@ -7,11 +7,11 @@ import 'package:ecopatch_app/theme/app_theme.dart';
 /// Hero halaman Seed Exchange, mengikuti `.seed-hero` di web: langit krem,
 /// matahari, awan, bendera hias, bukit, pagar, dan maskot Tukar Bibit di depan
 /// gerai bibit.
+///
+/// Tombol "Buat Listing" sengaja tidak lagi ditaruh di sini; aksi tersebut
+/// tetap tersedia lewat tombol mengambang di halaman daftar.
 class SeedExchangeHero extends StatelessWidget {
-  const SeedExchangeHero({super.key, required this.onCreate});
-
-  /// Dipanggil saat tombol "Buat Listing" ditekan.
-  final VoidCallback onCreate;
+  const SeedExchangeHero({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,9 @@ class SeedExchangeHero extends StatelessWidget {
         gradient: SeedColors.heroGradient,
       ),
       child: SizedBox(
-        height: 420,
+        // Dipangkas dari 420 supaya jarak hero ke pencarian tidak terlalu
+        // panjang, tetapi masih cukup untuk teks dan ilustrasi di bawahnya.
+        height: 332,
         child: Stack(
           children: [
             Positioned.fill(
@@ -73,21 +75,6 @@ class SeedExchangeHero extends StatelessWidget {
                         color: SeedColors.muted,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: onCreate,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: SeedColors.brandStrong,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      shape: const StadiumBorder(),
-                    ),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Buat Listing'),
                   ),
                 ],
               ),
