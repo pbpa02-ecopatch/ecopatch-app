@@ -861,86 +861,97 @@ class _SearchAndFilters extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
-            _PlantFilterMenu(
-              label: filter.category.isEmpty
-                  ? 'Semua kategori'
-                  : PlantOptions.labelOf(
-                      PlantOptions.categories,
-                      filter.category,
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _PlantFilterMenu(
+                      label: filter.category.isEmpty
+                          ? 'Semua kategori'
+                          : PlantOptions.labelOf(
+                              PlantOptions.categories,
+                              filter.category,
+                            ),
+                      active: filter.category.isNotEmpty,
+                      allLabel: 'Semua kategori',
+                      options: PlantOptions.categories,
+                      value: filter.category,
+                      onChanged: (value) => onFilterChanged(
+                        controller.filter.copyWith(category: value),
+                      ),
                     ),
-              active: filter.category.isNotEmpty,
-              allLabel: 'Semua kategori',
-              options: PlantOptions.categories,
-              value: filter.category,
-              onChanged: (value) => onFilterChanged(
-                controller.filter.copyWith(category: value),
+                    const SizedBox(width: 8),
+                    _PlantFilterMenu(
+                      label: filter.sunlight.isEmpty
+                          ? 'Semua cahaya'
+                          : PlantOptions.labelOf(
+                              PlantOptions.sunlights,
+                              filter.sunlight,
+                            ),
+                      active: filter.sunlight.isNotEmpty,
+                      allLabel: 'Semua cahaya',
+                      options: PlantOptions.sunlights,
+                      value: filter.sunlight,
+                      onChanged: (value) => onFilterChanged(
+                        controller.filter.copyWith(sunlight: value),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _PlantFilterMenu(
+                      label: filter.difficulty.isEmpty
+                          ? 'Semua tingkat'
+                          : PlantOptions.labelOf(
+                              PlantOptions.difficulties,
+                              filter.difficulty,
+                            ),
+                      active: filter.difficulty.isNotEmpty,
+                      allLabel: 'Semua tingkat',
+                      options: PlantOptions.difficulties,
+                      value: filter.difficulty,
+                      onChanged: (value) => onFilterChanged(
+                        controller.filter.copyWith(difficulty: value),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _PlantFilterMenu(
+                      label: filter.indoorOutdoor.isEmpty
+                          ? 'Semua penempatan'
+                          : PlantOptions.labelOf(
+                              PlantOptions.indoorOutdoors,
+                              filter.indoorOutdoor,
+                            ),
+                      active: filter.indoorOutdoor.isNotEmpty,
+                      allLabel: 'Semua penempatan',
+                      options: PlantOptions.indoorOutdoors,
+                      value: filter.indoorOutdoor,
+                      onChanged: (value) => onFilterChanged(
+                        controller.filter.copyWith(indoorOutdoor: value),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _PlantFilterMenu(
+                      label: filter.space.isEmpty
+                          ? 'Semua ruang'
+                          : PlantOptions.labelOf(
+                              PlantOptions.spaces,
+                              filter.space,
+                            ),
+                      active: filter.space.isNotEmpty,
+                      allLabel: 'Semua ruang',
+                      options: PlantOptions.spaces,
+                      value: filter.space,
+                      onChanged: (value) => onFilterChanged(
+                        controller.filter.copyWith(space: value),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            _PlantFilterMenu(
-              label: filter.sunlight.isEmpty
-                  ? 'Semua cahaya'
-                  : PlantOptions.labelOf(
-                      PlantOptions.sunlights,
-                      filter.sunlight,
-                    ),
-              active: filter.sunlight.isNotEmpty,
-              allLabel: 'Semua cahaya',
-              options: PlantOptions.sunlights,
-              value: filter.sunlight,
-              onChanged: (value) => onFilterChanged(
-                controller.filter.copyWith(sunlight: value),
-              ),
-            ),
-            _PlantFilterMenu(
-              label: filter.difficulty.isEmpty
-                  ? 'Semua tingkat'
-                  : PlantOptions.labelOf(
-                      PlantOptions.difficulties,
-                      filter.difficulty,
-                    ),
-              active: filter.difficulty.isNotEmpty,
-              allLabel: 'Semua tingkat',
-              options: PlantOptions.difficulties,
-              value: filter.difficulty,
-              onChanged: (value) => onFilterChanged(
-                controller.filter.copyWith(difficulty: value),
-              ),
-            ),
-            _PlantFilterMenu(
-              label: filter.indoorOutdoor.isEmpty
-                  ? 'Semua penempatan'
-                  : PlantOptions.labelOf(
-                      PlantOptions.indoorOutdoors,
-                      filter.indoorOutdoor,
-                    ),
-              active: filter.indoorOutdoor.isNotEmpty,
-              allLabel: 'Semua penempatan',
-              options: PlantOptions.indoorOutdoors,
-              value: filter.indoorOutdoor,
-              onChanged: (value) => onFilterChanged(
-                controller.filter.copyWith(indoorOutdoor: value),
-              ),
-            ),
-            _PlantFilterMenu(
-              label: filter.space.isEmpty
-                  ? 'Semua ruang'
-                  : PlantOptions.labelOf(
-                      PlantOptions.spaces,
-                      filter.space,
-                    ),
-              active: filter.space.isNotEmpty,
-              allLabel: 'Semua ruang',
-              options: PlantOptions.spaces,
-              value: filter.space,
-              onChanged: (value) => onFilterChanged(
-                controller.filter.copyWith(space: value),
-              ),
-            ),
+            const SizedBox(width: 2),
             TextButton.icon(
               onPressed: onResetAll,
               style: TextButton.styleFrom(
@@ -1026,14 +1037,12 @@ class _PlantFilterMenu extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: AppTheme.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: color,
-                      ),
+                  Text(
+                    label,
+                    style: AppTheme.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: color,
                     ),
                   ),
                   const SizedBox(width: 3),
