@@ -9,6 +9,7 @@ import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Form tambah/ubah tanaman (khusus admin `is_staff`).
 class PlantFormPage extends StatefulWidget {
@@ -402,6 +403,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
+                        style: ModuleFormStyle.primary,
                         onPressed: _submitting || _unavailable || _relogging
                             ? null
                             : _submit,
@@ -467,24 +469,10 @@ class _PlantFormPageState extends State<PlantFormPage> {
     String? hint,
     String? errorText,
   }) {
-    return InputDecoration(
+    return ModuleFormStyle.field(
       labelText: label,
       hintText: hint,
       errorText: errorText,
-      filled: true,
-      fillColor: AppColors.sideBackground,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
-      ),
     );
   }
 }

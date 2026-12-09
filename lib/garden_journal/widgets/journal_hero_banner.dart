@@ -12,6 +12,7 @@ import 'package:ecopatch_app/garden_journal/providers/journal_provider.dart';
 import 'package:ecopatch_app/garden_journal/widgets/journal_stats_pills.dart';
 import 'package:ecopatch_app/garden_journal/widgets/journal_week_calendar.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Warna teks utama di atas adegan, disamakan dengan Smart Care (`--care-fg`).
@@ -23,13 +24,9 @@ class JournalHeroBanner extends StatefulWidget {
   const JournalHeroBanner({
     super.key,
     required this.provider,
-    required this.onCreateTap,
-    this.onOpenMyEcoPatch,
   });
 
   final JournalProvider provider;
-  final VoidCallback? onCreateTap;
-  final VoidCallback? onOpenMyEcoPatch;
 
   @override
   State<JournalHeroBanner> createState() => _JournalHeroBannerState();
@@ -79,7 +76,7 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
     } else if (!hasEntries) {
       badgeText = 'Tanaman sudah siap';
       bubbleText =
-          'Tanamanmu sudah terdaftar! Yuk tulis catatan pertamamu dengan klik Tulis Jurnal Baru.';
+          'Tanamanmu sudah terdaftar! Yuk tulis catatan pertamamu dengan tekan tombol + di bawah.';
       pillBg = const Color(0xFFE2F4E5);
       pillFg = const Color(0xFF167A38);
     } else {
@@ -104,9 +101,7 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
           ],
           stops: [0.0, 0.22, 0.58, 1.0],
         ),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFD8C48D), width: 3),
-        ),
+        border: SeedColors.heroBorder,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -131,9 +126,9 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
               // Konten utama + Mascot Petak Mencatat
               Padding(
                 padding: EdgeInsets.fromLTRB(
-                  16,
-                  18,
-                  16,
+                  20,
+                  22,
+                  20,
                   isWide ? 24 : 18,
                 ),
                 child: isWide
@@ -169,7 +164,9 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               // Ruang untuk properti buku & mug pensil di sebelah kiri bawah
-                              const SizedBox(width: 112),
+                              SizedBox(
+                                  width: (constraints.maxWidth * .22)
+                                      .clamp(0.0, 112.0)),
                               Expanded(
                                 child: _buildMascotScene(
                                   badgeText: badgeText,
@@ -223,21 +220,6 @@ class _JournalHeroBannerState extends State<JournalHeroBanner>
         ),
         const SizedBox(height: 12),
         JournalWeekCalendar(days: widget.provider.last7Days),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: isWide ? null : double.infinity,
-          child: FilledButton.icon(
-            icon: const Icon(Icons.add, size: 20),
-            label: Text(
-              widget.provider.canWriteJournal
-                  ? 'Tulis Jurnal Baru'
-                  : 'Tambah Tanaman di My EcoPatch',
-            ),
-            onPressed: widget.provider.canWriteJournal
-                ? widget.onCreateTap
-                : widget.onOpenMyEcoPatch,
-          ),
-        ),
       ],
     );
   }
@@ -514,8 +496,10 @@ class _JournalHeroScenePainter extends CustomPainter {
     canvas.drawPath(frontHill, Paint()..color = const Color(0xFF6FBF8E));
 
     // Bunga kecil di padang rumput
-    _drawFlower(canvas, Offset(w * 0.24, deskTop - 16), const Color(0xFFFF8FA8));
-    _drawFlower(canvas, Offset(w * 0.62, deskTop - 18), const Color(0xFFFFFDF6));
+    _drawFlower(
+        canvas, Offset(w * 0.24, deskTop - 16), const Color(0xFFFF8FA8));
+    _drawFlower(
+        canvas, Offset(w * 0.62, deskTop - 18), const Color(0xFFFFFDF6));
 
     // 7. Meja kayu di bagian bawah (#EED29E -> #BA8D4F)
     final deskRect = Rect.fromLTWH(0, deskTop, w, deskHeight);
@@ -609,7 +593,8 @@ class _JournalHeroScenePainter extends CustomPainter {
     final path = Path()
       ..moveTo(p.dx - span, p.dy)
       ..quadraticBezierTo(p.dx - span * 0.5, p.dy - span * 0.65, p.dx, p.dy)
-      ..quadraticBezierTo(p.dx + span * 0.5, p.dy - span * 0.65, p.dx + span, p.dy);
+      ..quadraticBezierTo(
+          p.dx + span * 0.5, p.dy - span * 0.65, p.dx + span, p.dy);
     canvas.drawPath(path, paint);
   }
 

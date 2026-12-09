@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:ecopatch_app/smart_care/widgets/care_art.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 /// Warna teks dan label di atas adegan (`--care-fg`, `--care-muted`).
@@ -266,6 +267,7 @@ class _CareSceneState extends State<CareScene> with TickerProviderStateMixin {
                 height: 10,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    border: SeedColors.heroBorder,
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,

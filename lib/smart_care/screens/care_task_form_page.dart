@@ -7,6 +7,7 @@ import 'package:ecopatch_app/smart_care/services/care_service.dart';
 import 'package:ecopatch_app/smart_care/utils/care_format.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Form tambah atau ubah tugas. Mengembalikan `true` lewat `Navigator.pop`
 /// bila data tersimpan, supaya pemanggil memuat ulang daftar.
@@ -233,7 +234,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       key: const Key('field-plant'),
       initialValue: _plants.any((p) => p.id == _plantId) ? _plantId : null,
       isExpanded: true,
-      decoration: InputDecoration(
+      decoration: ModuleFormStyle.field(
         labelText: 'Tanaman',
         errorText: _serverError('patch_plant'),
       ),
@@ -269,13 +270,14 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
               DropdownButtonFormField<String>(
                 key: const Key('field-type'),
                 initialValue: _taskType,
-                decoration: InputDecoration(
+                decoration: ModuleFormStyle.field(
                   labelText: 'Jenis tugas',
                   errorText: _serverError('task_type'),
                 ),
                 items: [
                   for (final type in types)
-                    DropdownMenuItem(value: type.value, child: Text(type.label)),
+                    DropdownMenuItem(
+                        value: type.value, child: Text(type.label)),
                 ],
                 onChanged: _saving
                     ? null
@@ -289,9 +291,10 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                 borderRadius: BorderRadius.circular(12),
                 onTap: _saving ? null : _pickDate,
                 child: InputDecorator(
-                  decoration: InputDecoration(
+                  decoration: ModuleFormStyle.field(
                     labelText: 'Tanggal',
-                    helperText: 'Maksimal $careDateWindowDays hari dari hari ini.',
+                    helperText:
+                        'Maksimal $careDateWindowDays hari dari hari ini.',
                     suffixIcon: const Icon(Icons.calendar_today_outlined),
                     errorText: _serverError('due_date'),
                   ),
@@ -309,7 +312,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                 minLines: 2,
                 maxLines: 4,
                 maxLength: 500,
-                decoration: InputDecoration(
+                decoration: ModuleFormStyle.field(
                   labelText: 'Catatan (opsional)',
                   errorText: _serverError('notes'),
                 ),
@@ -324,6 +327,7 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
               ],
               const SizedBox(height: 16),
               FilledButton(
+                style: ModuleFormStyle.primary,
                 key: const Key('submit'),
                 onPressed: canSubmit ? _submit : null,
                 child: _saving

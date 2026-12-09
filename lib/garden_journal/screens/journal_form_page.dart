@@ -16,6 +16,7 @@ import 'package:ecopatch_app/garden_journal/widgets/book_cover_artwork.dart';
 import 'package:ecopatch_app/garden_journal/widgets/cover_picker_sheet.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Halaman form tambah / ubah catatan jurnal (matching web `form.html`).
 ///
@@ -851,6 +852,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
+              style: ModuleFormStyle.primary,
               onPressed: _goToStep2,
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -865,18 +867,10 @@ class _JournalFormPageState extends State<JournalFormPage> {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: TextButton(
+              style: ModuleFormStyle.cancel,
               onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              child: const Text(
-                'Batal',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              child: const Text('Batal'),
             ),
           ),
         ],
@@ -989,14 +983,14 @@ class _JournalFormPageState extends State<JournalFormPage> {
           _buildLabel('Tanggal *'),
           InkWell(
             onTap: _selectDate,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: ModuleFormStyle.fieldRadius,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+              decoration: const BoxDecoration(
+                color: ModuleFormStyle.fieldFill,
+                borderRadius: ModuleFormStyle.fieldRadius,
+                border: Border.fromBorderSide(ModuleFormStyle.fieldLine),
               ),
               child: Row(
                 children: [
@@ -1136,25 +1130,9 @@ class _JournalFormPageState extends State<JournalFormPage> {
           TextFormField(
             controller: _notesController,
             maxLines: 4,
-            decoration: InputDecoration(
+            decoration: ModuleFormStyle.field(
               hintText:
                   'Ada daun baru? Perlu disiram? Tulis apa yang kamu lihat hari ini.',
-              hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide:
-                    const BorderSide(color: AppColors.brand600, width: 1.6),
-              ),
             ),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -1292,24 +1270,17 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: TextButton(
+              style: ModuleFormStyle.cancel,
               onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              child: const Text(
-                'Batal',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              child: const Text('Batal'),
             ),
           ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
+              style: ModuleFormStyle.primary,
               onPressed: _isSubmitting ? null : _submit,
               icon: _isSubmitting
                   ? const SizedBox(
@@ -1462,14 +1433,14 @@ class _JournalFormPageState extends State<JournalFormPage> {
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: ModuleFormStyle.fieldRadius,
                   border: Border.all(
                     color: hasError
                         ? AppColors.danger
                         : (selected != null
                             ? AppColors.brand600
-                            : AppColors.border),
-                    width: (hasError || selected != null) ? 1.5 : 1.0,
+                            : ModuleFormStyle.fieldLine.color),
+                    width: ModuleFormStyle.fieldLine.width,
                   ),
                 ),
                 child: Row(
@@ -1580,24 +1551,6 @@ class _JournalFormPageState extends State<JournalFormPage> {
   }
 
   InputDecoration _inputDecoration({String? hint}) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: AppTheme.body(fontSize: 13, color: AppColors.inkMuted),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.brand600, width: 1.6),
-      ),
-    );
+    return ModuleFormStyle.field(hintText: hint);
   }
 }

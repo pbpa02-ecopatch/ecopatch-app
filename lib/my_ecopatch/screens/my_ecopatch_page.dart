@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ecopatch_app/widgets/module_create_action.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
@@ -249,59 +250,77 @@ class _PatchListState extends State<_PatchList> {
             (_space.isEmpty || patch.spaceType == _space) &&
             (patch.name.toLowerCase().contains(query) ||
                 patch.city.toLowerCase().contains(query)));
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-            children: [
-              EcoPatchHero(
-                  patches: snapshot.hasError ? null : snapshot.data,
-                  onCreate: _create),
-              const SizedBox(height: 16),
-              if (patches.isNotEmpty && !snapshot.hasError) _filters(),
-              if (snapshot.connectionState != ConnectionState.done &&
-                  patches.isEmpty)
-                const Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: 'Memuat daftar kebun',
-                  ),
-                )
-              else if (snapshot.hasError)
-                _ListMessage(
-                  message: 'Daftar kebun belum bisa dimuat.',
-                  action: OutlinedButton(
-                    onPressed: _reload,
-                    child: const Text('Coba lagi'),
-                  ),
-                )
-              else if (patches.isEmpty)
-                const _ListMessage(message: 'Kamu belum punya kebun.')
-              else if (visible.isEmpty)
-                _ListMessage(
-                  message: 'Tidak ada kebun yang cocok.',
-                  action: OutlinedButton(
-                      onPressed: _clearFilters,
-                      child: const Text('Reset filter')),
-                )
-              else
-                for (final patch in visible)
+        return Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(
+                    bottom: ModuleCreateAction.scrollClearance),
+                children: [
+                  EcoPatchHero(
+                      patches: snapshot.hasError ? null : snapshot.data),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Semantics(
-                      button: true,
-                      child: InkWell(
-                        onTap: () => _open(patch),
-                        borderRadius: BorderRadius.circular(28),
-                        child: _PatchCard(patch: patch),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (patches.isNotEmpty && !snapshot.hasError)
+                          _filters(),
+                        if (snapshot.connectionState != ConnectionState.done &&
+                            patches.isEmpty)
+                          const Center(
+                            child: CircularProgressIndicator(
+                              semanticsLabel: 'Memuat daftar kebun',
+                            ),
+                          )
+                        else if (snapshot.hasError)
+                          _ListMessage(
+                            message: 'Daftar kebun belum bisa dimuat.',
+                            action: OutlinedButton(
+                              onPressed: _reload,
+                              child: const Text('Coba lagi'),
+                            ),
+                          )
+                        else if (patches.isEmpty)
+                          const _ListMessage(message: 'Kamu belum punya kebun.')
+                        else if (visible.isEmpty)
+                          _ListMessage(
+                            message: 'Tidak ada kebun yang cocok.',
+                            action: OutlinedButton(
+                                onPressed: _clearFilters,
+                                child: const Text('Reset filter')),
+                          )
+                        else
+                          for (final patch in visible)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Semantics(
+                                button: true,
+                                child: InkWell(
+                                  onTap: () => _open(patch),
+                                  borderRadius: BorderRadius.circular(28),
+                                  child: _PatchCard(patch: patch),
+                                ),
+                              ),
+                            ),
+                        if (snapshot.hasData && !snapshot.hasError)
+                          EcoPatchSuggestions(
+                              library: widget.service.library,
+                              onReturn: _reload),
+                      ],
                     ),
                   ),
-              if (snapshot.hasData && !snapshot.hasError)
-                EcoPatchSuggestions(
-                    library: widget.service.library, onReturn: _reload),
-            ],
-          ),
+                ],
+              ),
+            ),
+            ModuleCreateAction(
+              heroTag: 'my-ecopatch-create',
+              tooltip: 'Tambah kebun',
+              onPressed: _create,
+            ),
+          ],
         );
       },
     );

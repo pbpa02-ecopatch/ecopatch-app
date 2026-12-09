@@ -12,8 +12,8 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(disableAnimations: still),
-          child: Scaffold(
-            body: EcoPatchHero(patches: const [], onCreate: () {}),
+          child: const Scaffold(
+            body: EcoPatchHero(patches: []),
           ),
         ),
       ));

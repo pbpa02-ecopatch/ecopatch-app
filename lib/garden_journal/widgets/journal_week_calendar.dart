@@ -32,7 +32,9 @@ class JournalWeekCalendar extends StatelessWidget {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 290;
+              final textScale =
+                  MediaQuery.textScalerOf(context).scale(13.5) / 13.5;
+              final isCompact = constraints.maxWidth < 380 * textScale;
               final titleWidget = Text(
                 '7 hari terakhir',
                 style: AppTheme.heading(
@@ -74,7 +76,18 @@ class JournalWeekCalendar extends StatelessWidget {
                 children: [
                   titleWidget,
                   const SizedBox(width: 12),
-                  Expanded(child: daysRow),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, dayConstraints) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                          constraints:
+                              BoxConstraints(minWidth: dayConstraints.maxWidth),
+                          child: daysRow,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               );
             },

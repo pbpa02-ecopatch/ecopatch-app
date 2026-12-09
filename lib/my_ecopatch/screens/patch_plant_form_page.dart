@@ -8,6 +8,7 @@ import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class PatchPlantFormPage extends StatefulWidget {
   const PatchPlantFormPage(
@@ -131,7 +132,7 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly
                         ],
-                        decoration: const InputDecoration(labelText: 'Jumlah'),
+                        decoration: ModuleFormStyle.field(labelText: 'Jumlah'),
                         validator: (value) =>
                             (int.tryParse(value ?? '') ?? 0) < 1
                                 ? 'Jumlah minimal 1.'
@@ -141,7 +142,7 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                       DropdownButtonFormField<String>(
                         initialValue: _status,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Status'),
+                        decoration: ModuleFormStyle.field(labelText: 'Status'),
                         items: [
                           for (final entry in PatchPlant.statuses.entries)
                             DropdownMenuItem(
@@ -179,6 +180,7 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                         ),
                       const SizedBox(height: 16),
                       FilledButton(
+                        style: ModuleFormStyle.primary,
                         onPressed: _saving ? null : _save,
                         child: Text(_saving ? 'Menyimpan…' : 'Simpan tanaman'),
                       ),

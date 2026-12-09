@@ -67,11 +67,7 @@ void main() {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  JournalHeroBanner(
-                    provider: provider,
-                    onCreateTap: () {},
-                    onOpenMyEcoPatch: () {},
-                  ),
+                  JournalHeroBanner(provider: provider),
                   const SizedBox(height: 16),
                   const JournalStatsPills(
                     totalBooks: 7,

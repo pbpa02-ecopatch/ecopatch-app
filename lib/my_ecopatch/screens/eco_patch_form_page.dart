@@ -7,6 +7,7 @@ import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class EcoPatchFormPage extends StatefulWidget {
   const EcoPatchFormPage({super.key, required this.service, this.patch});
@@ -68,7 +69,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
     }
   }
 
-  InputDecoration _requiredField(String label) => InputDecoration(
+  InputDecoration _requiredField(String label) => ModuleFormStyle.field(
         label: Text.rich(
           TextSpan(children: [
             TextSpan(text: label),
@@ -148,7 +149,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly
                         ],
-                        decoration: const InputDecoration(
+                        decoration: ModuleFormStyle.field(
                             labelText: 'Ukuran ruang (m²), opsional'),
                         validator: (value) => value != null &&
                                 value.isNotEmpty &&
@@ -163,7 +164,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                             ? _sunlight
                             : '',
                         isExpanded: true,
-                        decoration: const InputDecoration(
+                        decoration: ModuleFormStyle.field(
                             labelText: 'Paparan sinar matahari'),
                         items: [
                           const DropdownMenuItem(
@@ -182,7 +183,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                         controller: _goal,
                         enabled: !_saving,
                         maxLines: 3,
-                        decoration: const InputDecoration(
+                        decoration: ModuleFormStyle.field(
                             labelText: 'Tujuan berkebun, opsional'),
                       ),
                       const SizedBox(height: 12),
@@ -195,6 +196,7 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                       ],
                       const SizedBox(height: 16),
                       FilledButton(
+                          style: ModuleFormStyle.primary,
                           onPressed: _saving ? null : _save,
                           child: Text(_saving ? 'Menyimpan…' : 'Simpan kebun')),
                     ],

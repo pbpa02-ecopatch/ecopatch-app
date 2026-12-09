@@ -5,16 +5,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:ecopatch_app/my_ecopatch/models/eco_patch.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
 class EcoPatchHero extends StatefulWidget {
   static bool animateAmbient = true;
 
-  const EcoPatchHero(
-      {super.key, required this.patches, required this.onCreate});
+  const EcoPatchHero({super.key, required this.patches});
 
   final List<EcoPatch>? patches;
-  final VoidCallback onCreate;
 
   @override
   State<EcoPatchHero> createState() => _EcoPatchHeroState();
@@ -64,6 +63,7 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
     };
 
     final introduction = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('My EcoPatch', style: AppTheme.heading(fontSize: 32)),
@@ -81,16 +81,11 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
             ],
           ),
         ],
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: widget.onCreate,
-          icon: const Icon(Icons.add),
-          label: const Text('Tambah kebun'),
-        ),
       ],
     );
 
     final garden = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -167,7 +162,7 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: AppTheme.card(color: AppColors.surface100),
+      decoration: const BoxDecoration(border: SeedColors.heroBorder),
       child: Stack(
         children: [
           const Positioned.fill(
@@ -210,35 +205,39 @@ class _EcoPatchHeroState extends State<EcoPatchHero>
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 4),
             child: LayoutBuilder(builder: (context, constraints) {
-              if (constraints.maxWidth >= 580) {
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 244),
-                  child: Row(
-                    children: [
-                      Expanded(child: introduction),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: garden,
+              const contentHeight = 332.0 - 22 - 4;
+              final wide = constraints.maxWidth >= 580;
+
+              return ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: contentHeight),
+                child: wide
+                    ? Row(
+                        children: [
+                          Expanded(child: introduction),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 440),
+                                child: garden,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          introduction,
+                          const SizedBox(height: 12),
+                          garden,
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  introduction,
-                  const SizedBox(height: 12),
-                  garden,
-                ],
               );
             }),
           ),

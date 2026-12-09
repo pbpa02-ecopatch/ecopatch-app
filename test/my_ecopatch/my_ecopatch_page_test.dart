@@ -18,7 +18,10 @@ void main() {
     final service = EcoPatchService(
         client: ApiClient(
       baseUrl: 'https://ecopatch.example/api',
-      client: MockClient((_) async {
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/plants/')) {
+          return http.Response('[]', 200);
+        }
         if (++calls == 1) return http.Response('{}', 503);
         return http.Response(
           '[{"id":1,"name":"Kebun Balkon","space_type":"balcony","city":"Depok","size_m2":2,"plant_count":5,"growing_count":3,"stage":"grow"}]',
