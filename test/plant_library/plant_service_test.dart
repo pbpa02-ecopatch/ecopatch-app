@@ -43,6 +43,56 @@ PlantService _service(
 
 void main() {
   group('PlantService', () {
+    test('fetchUserPatches mengikuti pagination melalui origin API', () async {
+      final pages = <String?>[];
+      final service = _service((request) async {
+        expect(request.url.host, 'example.test');
+        expect(request.url.path, '/api/ecopatches/');
+        expect(request.headers['authorization'], 'Token token-user');
+        final page = request.url.queryParameters['page'];
+        pages.add(page);
+        return http.Response(
+            jsonEncode({
+              'results': [
+                {'id': page == null ? 1 : 2, 'name': 'Balkon'},
+              ],
+              'next': page == null
+                  ? 'http://legacy.example/api/ecopatches/?page=2'
+                  : null,
+            }),
+            200,
+            headers: _jsonHeaders);
+      }, token: 'token-user');
+
+      expect(
+          (await service.fetchUserPatches()).map((patch) => patch.id), [1, 2]);
+      expect(pages, [null, '2']);
+    });
+
+    test('fetchUserPatches berhenti jika token berubah saat request', () async {
+      final response = Completer<http.Response>();
+      final service = _service((_) => response.future, token: 'first');
+      final pending = service.fetchUserPatches();
+      final assertion = expectLater(
+        pending,
+        throwsA(isA<ApiException>()
+            .having((error) => error.statusCode, 'status', 401)),
+      );
+      service.token = 'second';
+      response.complete(http.Response(
+        '{"results":[],"next":"?page=2"}',
+        200,
+        headers: _jsonHeaders,
+      ));
+      await assertion;
+    });
+
+    test('fetchPlants menolak respons tanpa daftar results', () async {
+      final service = _service((_) async =>
+          http.Response('{"count":0}', 200, headers: _jsonHeaders));
+      await expectLater(service.fetchPlants(), throwsFormatException);
+    });
+
     test('fetchPlants mengirim query filter dan membaca pagination', () async {
       late http.Request captured;
       final service = _service((request) async {
@@ -142,7 +192,8 @@ void main() {
       });
     });
 
-    test('createPlant meneruskan validasi 400 DRF sebagai ApiException', () async {
+    test('createPlant meneruskan validasi 400 DRF sebagai ApiException',
+        () async {
       final service = _service(
         (_) async => http.Response(
           jsonEncode({
@@ -160,15 +211,16 @@ void main() {
           isA<ApiException>()
               .having((e) => e.statusCode, 'statusCode', 400)
               .having(
-                (e) => e.fields['name'],
-                'fields[name]',
-                ['Nama tanaman wajib diisi.'],
-              ),
+            (e) => e.fields['name'],
+            'fields[name]',
+            ['Nama tanaman wajib diisi.'],
+          ),
         ),
       );
     });
 
-    test('fetchPlants melempar TimeoutException bila server menggantung', () async {
+    test('fetchPlants melempar TimeoutException bila server menggantung',
+        () async {
       final neverCompletes = Completer<http.Response>();
       final service = _service(
         (_) => neverCompletes.future,

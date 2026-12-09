@@ -8,8 +8,10 @@ import 'package:ecopatch_app/plant_library/models/plant.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_detail_page.dart';
 import 'package:ecopatch_app/plant_library/screens/plant_form_page.dart';
+import 'package:ecopatch_app/plant_library/screens/plant_relogin.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/state/plant_library_controller.dart';
+import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_card.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_state_view.dart';
 import 'package:ecopatch_app/screens/login_screen.dart';
@@ -91,6 +93,7 @@ class _PlantLibraryView extends StatefulWidget {
 class _PlantLibraryViewState extends State<_PlantLibraryView> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
+  bool _relogging = false;
 
   @override
   void dispose() {
@@ -122,29 +125,37 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     controller.resetFilters();
   }
 
-  Future<void> _relogin(AuthProvider? auth) async {
-    await auth?.logout();
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-    );
+  Future<void> _relogin(PlantLibraryController controller) async {
+    if (_relogging) return;
+    _relogging = true;
+    try {
+      final signedIn = await reloginForPlantLibrary(context);
+      if (mounted && signedIn && controller.recommendationAuthExpired) {
+        await controller.loadRecommendations();
+      }
+    } finally {
+      _relogging = false;
+    }
   }
 
   Future<void> _openDetail(
     PlantLibraryController controller,
-    Plant plant,
-  ) async {
+    Plant plant, {
+    int? initialPatchId,
+  }) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => PlantDetailPage(
           plant: plant,
           service: controller.service,
+          onUnavailable: () => controller.removeUnavailablePlant(plant.id),
+          initialPatchId: initialPatchId,
         ),
       ),
     );
 
     if (!mounted || changed != true) return;
-    await controller.load(refresh: true);
+    await controller.refreshAfterMutation();
   }
 
   Future<void> _openCreate(PlantLibraryController controller) async {
@@ -157,7 +168,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${created.name} ditambahkan ke Plant Library.')),
     );
-    await controller.load(refresh: true);
+    await controller.refreshAfterMutation();
   }
 
   Future<void> _openFilterSheet(PlantLibraryController controller) async {
@@ -171,7 +182,9 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
       builder: (_) => _FilterSheet(initial: controller.filter),
     );
     if (!mounted || updated == null) return;
-    await controller.setFilter(updated);
+    _debounce?.cancel();
+    await controller
+        .setFilter(updated.copyWith(search: _searchController.text));
   }
 
   @override
@@ -253,7 +266,8 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
           message: controller.filter.isEmpty
               ? 'Belum ada data tanaman di katalog.'
               : 'Tidak ada tanaman yang cocok dengan pencarian atau filter.',
-          actionLabel: controller.filter.isEmpty ? 'Muat ulang' : 'Reset filter',
+          actionLabel:
+              controller.filter.isEmpty ? 'Muat ulang' : 'Reset filter',
           onAction: controller.filter.isEmpty
               ? () => controller.load()
               : () => _resetAll(controller),
@@ -284,6 +298,8 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         PlantCard(
           plant: plant,
           onTap: () => _openDetail(controller, plant),
+          onAddToPatch: () =>
+              showAddToPatch(context, plant, controller.service),
         ),
         const SizedBox(height: 12),
       ],
@@ -294,7 +310,8 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         ),
         const SizedBox(height: 12),
       ],
-      if (controller.hasNext && !(controller.error != null && controller.isLoadMoreError))
+      if (controller.hasNext &&
+          !(controller.error != null && controller.isLoadMoreError))
         Center(
           child: controller.isLoadingMore
               ? const Padding(
@@ -345,25 +362,26 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
       ];
     }
 
-    if (controller.recommendationError != null) {
-      if (controller.recommendationAuthExpired) {
-        return [
-          PlantStateView(
-            icon: Icons.lock_outline,
-            title: 'Sesi telah berakhir',
-            message: controller.recommendationError!,
-            actionLabel: 'Masuk ulang',
-            onAction: () => _relogin(auth),
-          ),
-        ];
-      }
+    if (controller.recommendationAuthExpired) {
+      return [
+        PlantStateView(
+          icon: Icons.lock_outline,
+          title: 'Sesi telah berakhir',
+          message: (controller.patchError ?? controller.recommendationError)!,
+          actionLabel: 'Masuk ulang',
+          onAction: () => _relogin(controller),
+        ),
+      ];
+    }
+
+    if (controller.patchError != null) {
       return [
         PlantStateView(
           icon: Icons.cloud_off_outlined,
-          title: 'Gagal memuat rekomendasi',
-          message: controller.recommendationError!,
+          title: 'Gagal memuat daftar EcoPatch',
+          message: controller.patchError!,
           actionLabel: 'Coba lagi',
-          onAction: () => controller.loadRecommendations(),
+          onAction: controller.loadRecommendations,
         ),
       ];
     }
@@ -384,6 +402,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         padding: const EdgeInsets.all(14),
         decoration: AppTheme.card(),
         child: DropdownButtonFormField<int>(
+          key: ValueKey(controller.selectedPatchId),
           initialValue: controller.selectedPatchId,
           isExpanded: true,
           decoration: InputDecoration(
@@ -408,17 +427,36 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         ),
       ),
       const SizedBox(height: 12),
-      if (controller.recommendations.isEmpty)
+      if (controller.recommendationError != null)
+        PlantStateView(
+          icon: Icons.cloud_off_outlined,
+          title: 'Gagal memuat rekomendasi',
+          message: controller.recommendationError!,
+          actionLabel: 'Coba lagi',
+          onAction: controller.loadRecommendations,
+        )
+      else if (controller.recommendations.isEmpty)
         const PlantStateView(
           icon: Icons.eco_outlined,
           title: 'Belum ada rekomendasi cocok',
-          message: 'Coba ubah kondisi ruang EcoPatch atau jelajahi semua tanaman.',
+          message:
+              'Coba ubah kondisi ruang EcoPatch atau jelajahi semua tanaman.',
         )
       else
         for (final plant in controller.recommendations) ...[
           PlantCard(
             plant: plant,
-            onTap: () => _openDetail(controller, plant),
+            onTap: () => _openDetail(
+              controller,
+              plant,
+              initialPatchId: controller.selectedPatchId,
+            ),
+            onAddToPatch: () => showAddToPatch(
+              context,
+              plant,
+              controller.service,
+              initialPatchId: controller.selectedPatchId,
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -519,7 +557,8 @@ class _HeaderCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Plant Library', style: AppTheme.heading(fontSize: 22)),
+                        Text('Plant Library',
+                            style: AppTheme.heading(fontSize: 22)),
                         const SizedBox(height: 2),
                         Text(
                           'Cari tanaman yang pas untuk ruang dan cahaya kebunmu.',
@@ -571,28 +610,34 @@ class _TabSwitcher extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: current == tab,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(tab),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: current == tab
-                            ? AppColors.brand600
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        tab.label,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.body(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: current == tab ? Colors.white : AppColors.inkMuted,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  decoration: BoxDecoration(
+                    color: current == tab
+                        ? AppColors.brand600
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: ValueKey(tab),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => onSelect(tab),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          tab.label,
+                          textAlign: TextAlign.center,
+                          style: AppTheme.body(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: current == tab
+                                ? Colors.white
+                                : AppColors.inkMuted,
+                          ),
                         ),
                       ),
                     ),
@@ -660,7 +705,8 @@ class _SearchAndFilters extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
-              borderSide: const BorderSide(color: AppColors.brand600, width: 1.5),
+              borderSide:
+                  const BorderSide(color: AppColors.brand600, width: 1.5),
             ),
           ),
         ),
@@ -674,9 +720,8 @@ class _SearchAndFilters extends StatelessWidget {
                 label: Text(
                   activeCount > 0 ? 'Filter ($activeCount)' : 'Filter',
                 ),
-                backgroundColor: activeCount > 0
-                    ? AppColors.brand300
-                    : AppColors.surface200,
+                backgroundColor:
+                    activeCount > 0 ? AppColors.brand300 : AppColors.surface200,
                 side: const BorderSide(color: AppColors.border),
                 onPressed: onOpenFilterSheet,
               ),
@@ -770,7 +815,8 @@ class _FilterSheetState extends State<_FilterSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text('Filter Tanaman', style: AppTheme.heading(fontSize: 22)),
+                  child: Text('Filter Tanaman',
+                      style: AppTheme.heading(fontSize: 22)),
                 ),
                 TextButton(
                   onPressed: () {
@@ -787,13 +833,15 @@ class _FilterSheetState extends State<_FilterSheet> {
               title: 'Kategori',
               options: PlantOptions.categories,
               selected: _draft.category,
-              onChanged: (v) => setState(() => _draft = _draft.copyWith(category: v)),
+              onChanged: (v) =>
+                  setState(() => _draft = _draft.copyWith(category: v)),
             ),
             _FilterGroup(
               title: 'Sinar Matahari',
               options: PlantOptions.sunlights,
               selected: _draft.sunlight,
-              onChanged: (v) => setState(() => _draft = _draft.copyWith(sunlight: v)),
+              onChanged: (v) =>
+                  setState(() => _draft = _draft.copyWith(sunlight: v)),
             ),
             _FilterGroup(
               title: 'Tingkat Kesulitan',
@@ -813,7 +861,8 @@ class _FilterSheetState extends State<_FilterSheet> {
               title: 'Kebutuhan Ruang',
               options: PlantOptions.spaces,
               selected: _draft.space,
-              onChanged: (v) => setState(() => _draft = _draft.copyWith(space: v)),
+              onChanged: (v) =>
+                  setState(() => _draft = _draft.copyWith(space: v)),
             ),
             const SizedBox(height: 12),
             SizedBox(

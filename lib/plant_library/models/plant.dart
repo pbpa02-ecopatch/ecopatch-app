@@ -288,13 +288,13 @@ class PlantPageResult {
 
   factory PlantPageResult.fromJson(Map<String, dynamic> json) {
     final rawResults = json['results'];
+    if (rawResults is! List) {
+      throw const FormatException('Daftar tanaman tidak valid.');
+    }
     final items = <Plant>[];
-    if (rawResults is List) {
-      for (final item in rawResults) {
-        if (item is Map<String, dynamic>) {
-          items.add(Plant.fromJson(item));
-        }
-      }
+    for (final item in rawResults.whereType<Map<String, dynamic>>()) {
+      final plant = Plant.fromJson(item);
+      if (plant.id > 0 && plant.name.isNotEmpty) items.add(plant);
     }
     return PlantPageResult(
       count: Plant._asInt(json['count']) ?? items.length,

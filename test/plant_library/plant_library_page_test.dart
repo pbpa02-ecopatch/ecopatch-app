@@ -13,8 +13,10 @@ import 'package:ecopatch_app/plant_library/screens/plant_library_page.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
 import 'package:ecopatch_app/plant_library/state/plant_library_controller.dart';
 import 'package:ecopatch_app/plant_library/widgets/plant_card.dart';
+import 'package:ecopatch_app/plant_library/widgets/add_to_patch_sheet.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -80,7 +82,446 @@ Future<AuthProvider> _authenticatedAuth({required bool isStaff}) async {
   return auth;
 }
 
+http.Response _json(Object payload, [int status = 200]) =>
+    http.Response(jsonEncode(payload), status,
+        headers: {'content-type': 'application/json'});
+
 void main() {
+  testWidgets('Rekomendasi: pilih patch kedua setelah error lalu tanam di sana',
+      (tester) async {
+    final auth = await _authenticatedAuth(isStaff: false);
+    addTearDown(auth.dispose);
+    final requested = <String?>[];
+    final posts = <http.Request>[];
+    final service = PlantService(
+        client: ApiClient(
+      baseUrl: 'https://example.test/api',
+      token: auth.token,
+      client: MockClient((request) async {
+        if (request.url.path == '/api/ecopatches/') {
+          return _json([
+            {'id': 5, 'name': 'Balkon'},
+            {'id': 7, 'name': 'Teras'},
+          ]);
+        }
+        if (request.url.path == '/api/plants/recommendations/') {
+          final patch = request.url.queryParameters['patch'];
+          requested.add(patch);
+          if (patch == '5') return _json({'detail': 'Gangguan sementara'}, 503);
+          return _json([
+            {..._plantJson(), 'reason': 'Cocok untuk teras terang'}
+          ]);
+        }
+        if (request.method == 'POST') {
+          posts.add(request);
+          return _json({'id': 10}, 201);
+        }
+        return _json([]);
+      }),
+    ));
+    final controller = PlantLibraryController(service: service);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+        _wrap(PlantLibraryPage(controller: controller), auth: auth));
+    await tester.tap(find.text('Rekomendasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal memuat rekomendasi'), findsOneWidget);
+    expect(find.text('Balkon'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Teras').last);
+    await tester.pumpAndSettle();
+    expect(requested, ['5', '7']);
+    expect(find.text('Cocok untuk teras terang'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Tambah ke EcoPatch'));
+    await tester.tap(find.text('Tambah ke EcoPatch'));
+    await tester.pumpAndSettle();
+    final sheetDropdown = find.byType(DropdownButtonFormField<int>).last;
+    expect(tester.state<FormFieldState<int>>(sheetDropdown).value, 7);
+    await tester.tap(find.text('Tanam di EcoPatch'));
+    await tester.pumpAndSettle();
+
+    expect(posts.single.url.path, '/api/ecopatches/7/plants/');
+    expect(jsonDecode(posts.single.body)['plant'], 1);
+    expect(posts.single.headers['authorization'], 'Token ${auth.token}');
+  });
+
+  testWidgets('Timeout POST hanya dapat diperiksa melalui GET', (tester) async {
+    final auth = await _authenticatedAuth(isStaff: false);
+    addTearDown(auth.dispose);
+    final pendingPost = Completer<http.Response>();
+    var posts = 0;
+    var checks = 0;
+    Map<String, dynamic>? payload;
+    final service = PlantService(
+      timeout: const Duration(seconds: 1),
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        token: auth.token,
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            posts += 1;
+            payload = jsonDecode(request.body) as Map<String, dynamic>;
+            return pendingPost.future;
+          }
+          if (request.url.path == '/api/ecopatches/5/plants/') {
+            checks += 1;
+            return _json([
+              if (checks > 1) {'id': 10, ...payload!},
+            ]);
+          }
+          return _json([
+            {'id': 5, 'name': 'Balkon'}
+          ]);
+        }),
+      ),
+    );
+    await tester.pumpWidget(_wrap(
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => showAddToPatch(
+                      context, Plant.fromJson(_plantJson()), service),
+                  child: const Text('Buka sheet'),
+                )),
+        auth: auth));
+    await tester.tap(find.text('Buka sheet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tanam di EcoPatch'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Catatan yang cocok belum terlihat'),
+        findsOneWidget);
+    final submit = find.widgetWithText(FilledButton, 'Tanam di EcoPatch');
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(posts, 1);
+    expect(checks, 1);
+
+    pendingPost.complete(_json({'id': 10}, 201));
+    await tester.tap(find.text('Periksa status'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ada catatan dengan tanaman'), findsOneWidget);
+    expect(posts, 1);
+    expect(checks, 2);
+  });
+
+  testWidgets('Masuk ulang dari sheet bisa dibatalkan tanpa request logout',
+      (tester) async {
+    final store = _MemoryTokenStore();
+    await store.write('expired');
+    var logoutRequests = 0;
+    final client = ApiClient(
+      baseUrl: 'https://example.test/api',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/auth/me/') {
+          return _json({'id': 1, 'username': 'nurul'});
+        }
+        if (request.url.path == '/api/auth/logout/') {
+          logoutRequests += 1;
+          return Completer<http.Response>().future;
+        }
+        return _json({'detail': 'Expired'}, 401);
+      }),
+    );
+    final auth = AuthProvider(client: client, store: store);
+    addTearDown(auth.dispose);
+    await auth.restore();
+    final service = PlantService(client: client);
+    await tester.pumpWidget(_wrap(
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => showAddToPatch(
+                      context, Plant.fromJson(_plantJson()), service),
+                  child: const Text('Buka sheet'),
+                )),
+        auth: auth));
+    await tester.tap(find.text('Buka sheet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masuk ulang'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('continue-guest')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tutup'));
+    await tester.pumpAndSettle();
+    expect(logoutRequests, 0);
+    expect(find.text('Tambah ke EcoPatch'), findsNothing);
+    expect(find.text('Buka sheet'), findsOneWidget);
+  });
+
+  testWidgets('Masuk ulang membersihkan header token yang ditolak Django',
+      (tester) async {
+    final store = _MemoryTokenStore();
+    await store.write('expired');
+    var profileRequests = 0;
+    var logins = 0;
+    final client = ApiClient(
+      baseUrl: 'https://example.test/api',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/auth/me/') {
+          profileRequests += 1;
+          return profileRequests == 1
+              ? _json({'id': 1, 'username': 'nurul'})
+              : _json({'detail': 'Invalid token'}, 401);
+        }
+        if (request.url.path == '/api/auth/login/') {
+          logins += 1;
+          expect(request.headers['authorization'], isNull);
+          return _json({
+            'token': 'new-token',
+            'user': {'id': 1, 'username': 'nurul'},
+          });
+        }
+        if (request.headers['authorization'] == 'Token new-token') {
+          return _json([
+            {'id': 5, 'name': 'Balkon'}
+          ]);
+        }
+        return _json({'detail': 'Invalid token'}, 401);
+      }),
+    );
+    final auth = AuthProvider(client: client, store: store);
+    addTearDown(auth.dispose);
+    await auth.restore();
+    final service = PlantService(client: client);
+    await tester.pumpWidget(_wrap(
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => showAddToPatch(
+                      context, Plant.fromJson(_plantJson()), service),
+                  child: const Text('Buka sheet'),
+                )),
+        auth: auth));
+    await tester.tap(find.text('Buka sheet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masuk ulang'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('login-username')), 'nurul');
+    await tester.enterText(
+        find.byKey(const Key('login-password')), 'example-password');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(logins, 1);
+    expect(find.text('Balkon'), findsOneWidget);
+  });
+
+  testWidgets('Detail 404 saat dibuka menghapus tanaman dari katalog',
+      (tester) async {
+    var catalogLoads = 0;
+    final controller = PlantLibraryController(
+        service: PlantService(
+            client: ApiClient(
+      baseUrl: 'https://example.test/api',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/plants/1/') {
+          return _json({'detail': 'Not found'}, 404);
+        }
+        catalogLoads += 1;
+        return _json(catalogLoads == 1 ? [_plantJson()] : []);
+      }),
+    )));
+    addTearDown(controller.dispose);
+    await controller.load();
+    await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
+    await tester.ensureVisible(find.text('Bayam Hijau'));
+    await tester.tap(find.text('Bayam Hijau'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tanaman tidak tersedia'), findsOneWidget);
+    expect(find.text('Tambah ke EcoPatch'), findsNothing);
+    expect(controller.plants, isEmpty);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(catalogLoads, 2);
+    expect(find.text('Tanaman tidak ditemukan'), findsOneWidget);
+  });
+
+  testWidgets('Kartu katalog menyediakan aksi tambah ke EcoPatch',
+      (tester) async {
+    final controller = PlantLibraryController(
+        service: PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async => http.Response(
+              jsonEncode([_plantJson()]),
+              200,
+              headers: {'content-type': 'application/json'},
+            )),
+      ),
+    ));
+    addTearDown(controller.dispose);
+    await controller.load();
+    await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
+    final add = find.descendant(
+      of: find.byType(PlantCard),
+      matching: find.text('Tambah ke EcoPatch'),
+    );
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk untuk menanam'), findsOneWidget);
+    expect(find.text('Detail Tanaman'), findsNothing);
+  });
+
+  test('Pagination melanjutkan halaman setelah refresh gagal', () async {
+    final pages = <int>[];
+    final controller = PlantLibraryController(
+        service: PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async {
+          final page =
+              int.tryParse(request.url.queryParameters['page'] ?? '') ?? 1;
+          pages.add(page);
+          if (pages.length == 3) return http.Response('', 503);
+          return http.Response(
+              jsonEncode({
+                'count': 3,
+                'next': page < 3 ? '?page=${page + 1}' : null,
+                'results': [_plantJson(id: page)],
+              }),
+              200,
+              headers: {'content-type': 'application/json'});
+        }),
+      ),
+    ));
+    addTearDown(controller.dispose);
+    await controller.load();
+    await controller.loadMore();
+    await controller.load(refresh: true);
+    expect(controller.plants.map((plant) => plant.id), [1, 2]);
+    await controller.loadMore();
+    expect(pages, [1, 2, 1, 3]);
+    expect(controller.plants.map((plant) => plant.id), [1, 2, 3]);
+  });
+
+  test('Mutasi menyegarkan katalog dan rekomendasi aktif', () async {
+    var plant = _plantJson();
+    final controller = PlantLibraryController(
+        service: PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        token: 'user-token',
+        client: MockClient((request) async {
+          final results = request.url.path == '/api/ecopatches/'
+              ? [
+                  {'id': 1, 'name': 'Balkon'}
+                ]
+              : [plant];
+          return http.Response(jsonEncode(results), 200,
+              headers: {'content-type': 'application/json'});
+        }),
+      ),
+    ));
+    addTearDown(controller.dispose);
+    await controller.setTab(PlantLibraryTab.recommendations);
+    plant = _plantJson(name: 'Bayam Segar');
+    await controller.refreshAfterMutation();
+    expect(controller.recommendations.single.name, 'Bayam Segar');
+    expect(controller.plants.single.name, 'Bayam Segar');
+  });
+
+  testWidgets('Filter mempertahankan teks pencarian yang sedang diketik',
+      (tester) async {
+    final queries = <Map<String, String>>[];
+    final controller = PlantLibraryController(
+        service: PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async {
+          queries.add(request.url.queryParameters);
+          return http.Response('[]', 200,
+              headers: {'content-type': 'application/json'});
+        }),
+      ),
+    ));
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_wrap(PlantLibraryPage(controller: controller)));
+    await tester.enterText(find.byType(TextField), 'bayam');
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sayuran'));
+    final apply = find.text('Terapkan Filter');
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(queries.last, {'search': 'bayam', 'category': 'vegetables'});
+  });
+
+  testWidgets('Form admin membatasi nama dan menerima deskripsi kosong',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1300));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Map<String, dynamic>? payload;
+    final service = PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        client: MockClient((request) async {
+          payload = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(jsonEncode(_plantJson()), 201,
+              headers: {'content-type': 'application/json'});
+        }),
+      ),
+    );
+    final auth = await _authenticatedAuth(isStaff: true);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(_wrap(PlantFormPage(service: service), auth: auth));
+    final name = find.widgetWithText(TextFormField, 'Nama tanaman *');
+    final save = find.text('Simpan Tanaman');
+
+    await tester.enterText(name, List.filled(101, 'a').join());
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(payload, isNull);
+    expect(find.text('Maksimal 100 karakter.'), findsOneWidget);
+
+    await tester.ensureVisible(name);
+    await tester.enterText(name, '  Bayam Hijau  ');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(payload?['name'], 'Bayam Hijau');
+    expect(payload?['description'], '');
+  });
+
+  test('Rekomendasi memilih patch yang masih dimiliki saat patch lama hilang',
+      () async {
+    final requestedPatches = <String?>[];
+    var ownedPatch = 1;
+    final controller = PlantLibraryController(
+        service: PlantService(
+      client: ApiClient(
+        baseUrl: 'https://example.test/api',
+        token: 'user-token',
+        client: MockClient((request) async {
+          final isPatchList = request.url.path == '/api/ecopatches/';
+          if (!isPatchList) {
+            requestedPatches.add(request.url.queryParameters['patch']);
+          }
+          return http.Response(
+            jsonEncode(isPatchList
+                ? [
+                    {'id': ownedPatch, 'name': 'Balkon'}
+                  ]
+                : [_plantJson()]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      ),
+    ));
+    addTearDown(controller.dispose);
+    await controller.setTab(PlantLibraryTab.recommendations);
+    ownedPatch = 2;
+    await controller.loadRecommendations(patchId: 1);
+    expect(controller.selectedPatchId, 2);
+    expect(requestedPatches, ['1', '2']);
+  });
+
   testWidgets('PlantLibraryPage menampilkan daftar tanaman dari API', (
     tester,
   ) async {
@@ -158,7 +599,8 @@ void main() {
         baseUrl: 'https://example.test/api/',
         client: MockClient((_) async {
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -209,7 +651,8 @@ void main() {
         baseUrl: 'https://example.test/api/',
         client: MockClient((_) async {
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -286,7 +729,9 @@ void main() {
     expect(find.text('Hapus'), findsOneWidget);
   });
 
-  testWidgets('Guest tidak melihat tombol admin dan diajak login saat tambah ke EcoPatch', (
+  testWidgets(
+      'Guest tidak melihat tombol admin dan diajak login saat tambah ke EcoPatch',
+      (
     tester,
   ) async {
     final service = PlantService(
@@ -294,7 +739,8 @@ void main() {
         baseUrl: 'https://example.test/api/',
         client: MockClient((_) async {
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -343,7 +789,9 @@ void main() {
     expect(find.text('Masuk untuk menanam'), findsOneWidget);
   });
 
-  testWidgets('User biasa (is_staff false) tanpa tombol admin tapi bisa tambah ke EcoPatch', (
+  testWidgets(
+      'User biasa (is_staff false) tanpa tombol admin tapi bisa tambah ke EcoPatch',
+      (
     tester,
   ) async {
     final auth = await _authenticatedAuth(isStaff: false);
@@ -353,7 +801,8 @@ void main() {
         token: auth.token,
         client: MockClient((_) async {
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -421,7 +870,8 @@ void main() {
     expect(find.text('Balkon Kos'), findsOneWidget);
   });
 
-  testWidgets('Error loadMore menampilkan banner coba lagi dan pagination habis', (
+  testWidgets(
+      'Error loadMore menampilkan banner coba lagi dan pagination habis', (
     tester,
   ) async {
     var page2Attempts = 0;
@@ -496,7 +946,8 @@ void main() {
             );
           }
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -517,7 +968,9 @@ void main() {
     expect(find.text('Masuk ulang'), findsOneWidget);
   });
 
-  testWidgets('Tambah ke EcoPatch: belum punya patch dan submit gagal mempertahankan form', (
+  testWidgets(
+      'Tambah ke EcoPatch: belum punya patch dan submit gagal mempertahankan form',
+      (
     tester,
   ) async {
     final auth = await _authenticatedAuth(isStaff: false);
@@ -531,7 +984,8 @@ void main() {
         client: MockClient((request) async {
           if (request.url.path == '/api/ecopatches/') {
             return http.Response(
-              jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+              jsonEncode(
+                  {'count': 0, 'next': null, 'previous': null, 'results': []}),
               200,
               headers: {'content-type': 'application/json'},
             );
@@ -565,7 +1019,8 @@ void main() {
     await tester.tap(find.text('Tambah ke EcoPatch'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Buat EcoPatch dulu di tab Patch'), findsOneWidget);
+    expect(
+        find.textContaining('Buat EcoPatch dulu di tab Patch'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
@@ -652,7 +1107,9 @@ void main() {
     expect(patchFetchCount, 1);
   });
 
-  testWidgets('PlantFormPage memetakan error 400 ke field dan non_field_errors ke banner umum', (
+  testWidgets(
+      'PlantFormPage memetakan error 400 ke field dan non_field_errors ke banner umum',
+      (
     tester,
   ) async {
     final service = PlantService(
@@ -680,7 +1137,7 @@ void main() {
       'Bayam Hijau',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Deskripsi tanaman *'),
+      find.widgetWithText(TextFormField, 'Deskripsi tanaman'),
       'Tanaman hijau.',
     );
 
@@ -733,12 +1190,13 @@ void main() {
           'Bayam Hijau',
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Deskripsi tanaman *'),
+          find.widgetWithText(TextFormField, 'Deskripsi tanaman'),
           'Tanaman hijau.',
         );
       }
 
-      final buttonLabel = entry.$1 == 404 ? 'Simpan Perubahan' : 'Simpan Tanaman';
+      final buttonLabel =
+          entry.$1 == 404 ? 'Simpan Perubahan' : 'Simpan Tanaman';
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
       await tester.tap(find.text(buttonLabel));
@@ -832,7 +1290,8 @@ void main() {
         );
 
     // 1. Halaman daftar + filter sheet
-    await tester.pumpWidget(scaleWrap(PlantLibraryPage(controller: controller)));
+    await tester
+        .pumpWidget(scaleWrap(PlantLibraryPage(controller: controller)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
@@ -879,7 +1338,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Aksesibilitas: TabSwitcher >= 48dp dengan Semantics dan tombol jumlah ber-tooltip', (
+  testWidgets(
+      'Aksesibilitas: TabSwitcher >= 48dp dengan Semantics dan tombol jumlah ber-tooltip',
+      (
     tester,
   ) async {
     final auth = await _authenticatedAuth(isStaff: false);
@@ -903,7 +1364,8 @@ void main() {
             );
           }
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -917,22 +1379,39 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final tabBox = tester.getSize(find.text('Semua Tanaman'));
+    final catalog = find.byKey(const ValueKey(PlantLibraryTab.catalog));
+    final recommendation =
+        find.byKey(const ValueKey(PlantLibraryTab.recommendations));
     final semantics = tester.getSemantics(find.text('Semua Tanaman'));
     expect(semantics.flagsCollection.isButton, isTrue);
     expect(semantics.flagsCollection.isSelected, Tristate.isTrue);
+    expect(tester.getSize(catalog).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(recommendation).height, greaterThanOrEqualTo(48));
+
+    bool tabHasFocus(Finder tab) {
+      final target = tester.element(tab);
+      var focused = false;
+      FocusManager.instance.primaryFocus?.context
+          ?.visitAncestorElements((element) {
+        focused = element == target;
+        return !focused;
+      });
+      return focused;
+    }
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(tabHasFocus(catalog), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(tabHasFocus(recommendation), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.tab, PlantLibraryTab.recommendations);
     expect(
-      tester
-          .getSize(
-            find.ancestor(
-              of: find.text('Semua Tanaman'),
-              matching: find.byType(GestureDetector),
-            ).first,
-          )
-          .height,
-      greaterThanOrEqualTo(48),
+      tester.getSemantics(find.text('Rekomendasi')).flagsCollection.isSelected,
+      Tristate.isTrue,
     );
-    expect(tabBox.height, greaterThan(0));
 
     await tester.pumpWidget(
       _wrap(
@@ -957,7 +1436,8 @@ void main() {
     expect(find.byTooltip('Tambah jumlah'), findsOneWidget);
   });
 
-  test('Respons usang rekomendasi diabaikan setelah onAuthChanged logout', () async {
+  test('Respons usang rekomendasi diabaikan setelah onAuthChanged logout',
+      () async {
     final patchCompleter = Completer<http.Response>();
     final service = PlantService(
       client: ApiClient(
@@ -968,7 +1448,8 @@ void main() {
             return patchCompleter.future;
           }
           return http.Response(
-            jsonEncode({'count': 0, 'next': null, 'previous': null, 'results': []}),
+            jsonEncode(
+                {'count': 0, 'next': null, 'previous': null, 'results': []}),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -1001,7 +1482,8 @@ void main() {
     expect(controller.recommendations, isEmpty);
   });
 
-  testWidgets('Image.network mengirim header User-Agent deskriptif untuk Wikimedia', (
+  testWidgets(
+      'Image.network mengirim header User-Agent deskriptif untuk Wikimedia', (
     tester,
   ) async {
     final plant = Plant.fromJson({
@@ -1078,7 +1560,9 @@ void main() {
     expect(controller.plants.single.name, 'Bayam Segar');
   });
 
-  testWidgets('PlantFormPage memvalidasi URL gambar dan mengosongkan image_url saat edit', (
+  testWidgets(
+      'PlantFormPage memvalidasi URL gambar dan mengosongkan image_url saat edit',
+      (
     tester,
   ) async {
     Map<String, dynamic>? sentPayload;
@@ -1133,10 +1617,11 @@ void main() {
     expect(sentPayload?['image_url'], '');
   });
 
-  testWidgets('PlantDetailPage menampilkan SnackBar 404 saat pull-to-refresh gagal', (
+  testWidgets('Detail 404 menonaktifkan aksi dan memberi tahu daftar induk', (
     tester,
   ) async {
     var calls = 0;
+    var unavailable = false;
     final service = PlantService(
       client: ApiClient(
         baseUrl: 'https://example.test/api/',
@@ -1163,6 +1648,7 @@ void main() {
         PlantDetailPage(
           plant: Plant.fromJson(_plantJson()),
           service: service,
+          onUnavailable: () => unavailable = true,
         ),
       ),
     );
@@ -1175,57 +1661,86 @@ void main() {
       find.text('Tanaman tidak ditemukan atau sudah dihapus.'),
       findsOneWidget,
     );
+    expect(unavailable, isTrue);
+    expect(find.text('Tambah ke EcoPatch'), findsNothing);
   });
 
-  testWidgets('Tambah ke EcoPatch menampilkan pemilih tanggal tanam', (
-    tester,
-  ) async {
+  testWidgets('Tanggal tanam dan jumlah bertahan ketika patch dihapus',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final auth = await _authenticatedAuth(isStaff: false);
+    addTearDown(auth.dispose);
+    var patchAvailable = true;
+    final submissions = <({String path, Map<String, dynamic> body})>[];
     final service = PlantService(
       client: ApiClient(
         baseUrl: 'https://example.test/api/',
         token: auth.token,
         client: MockClient((request) async {
-          if (request.url.path == '/api/ecopatches/') {
-            return http.Response(
-              jsonEncode({
-                'count': 1,
-                'next': null,
-                'previous': null,
-                'results': [
-                  {'id': 5, 'name': 'Balkon'},
-                ],
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
+          if (request.method == 'POST') {
+            submissions.add((
+              path: request.url.path,
+              body: jsonDecode(request.body) as Map<String, dynamic>,
+            ));
+            if (patchAvailable) {
+              patchAvailable = false;
+              return _json({'detail': 'Not found'}, 404);
+            }
+            return _json({'id': 10}, 201);
           }
-          return http.Response(
-            jsonEncode(_plantJson()),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
+          if (request.url.path == '/api/ecopatches/') {
+            return _json([
+              if (patchAvailable) {'id': 5, 'name': 'Balkon'},
+              {'id': 7, 'name': 'Teras'},
+            ]);
+          }
+          return _json(_plantJson());
         }),
       ),
     );
 
-    await tester.pumpWidget(
-      _wrap(
-        PlantDetailPage(
-          plant: Plant.fromJson(_plantJson()),
-          service: service,
-        ),
-        auth: auth,
-      ),
-    );
+    await tester.pumpWidget(_wrap(
+      Builder(
+          builder: (context) => TextButton(
+                onPressed: () => showAddToPatch(
+                    context, Plant.fromJson(_plantJson()), service),
+                child: const Text('Buka sheet'),
+              )),
+      auth: auth,
+    ));
+    await tester.tap(find.text('Buka sheet'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tambah jumlah'));
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to input'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '06/15/2026');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026-06-15'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    final submit = find.text('Tanam di EcoPatch');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tambah ke EcoPatch'));
-    await tester.pumpAndSettle();
+    expect(find.text('Teras'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('2026-06-15'), findsOneWidget);
 
-    expect(find.text('Tanggal tanam'), findsOneWidget);
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(submissions.map((entry) => entry.path),
+        ['/api/ecopatches/5/plants/', '/api/ecopatches/7/plants/']);
+    expect(submissions.map((entry) => entry.body), [
+      {'plant': 1, 'quantity': 2, 'planted_at': '2026-06-15'},
+      {'plant': 1, 'quantity': 2, 'planted_at': '2026-06-15'},
+    ]);
   });
 
   testWidgets('PlantDetailPage langsung membuka sheet setelah guest login', (

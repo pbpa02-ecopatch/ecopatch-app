@@ -11,10 +11,12 @@ class PlantCard extends StatelessWidget {
     super.key,
     required this.plant,
     required this.onTap,
+    this.onAddToPatch,
   });
 
   final Plant plant;
   final VoidCallback onTap;
+  final VoidCallback? onAddToPatch;
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +142,15 @@ class PlantCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (onAddToPatch != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: onAddToPatch,
+                      icon: const Icon(Icons.add_circle_outline),
+                      label: const Text('Tambah ke EcoPatch'),
+                    ),
+                  ),
               ],
             ),
           ),
