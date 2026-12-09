@@ -98,42 +98,28 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = !_busy && !widget.disabled;
+    final addButton = FilledButton.icon(
+      onPressed: enabled ? _add : null,
+      icon: const Icon(Icons.add),
+      label: const Text('Tambah tanaman'),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Tanaman di kebun', style: AppTheme.heading(fontSize: 20)),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: _busy || widget.disabled ? null : _add,
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah tanaman'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: AppTheme.card(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Dari tanam ke perawatan',
-                  style: AppTheme.heading(fontSize: 17)),
-              Text(
-                'Setelah menambah tanaman, atur tahap tumbuhnya. Tanaman berstatus '
-                'Sudah ditanam atau Sedang tumbuh bisa dipilih saat membuat tugas di Smart Care.',
-                style: AppTheme.body(color: AppColors.inkMuted),
-              ),
-              if (widget.onOpenSmartCare != null)
-                TextButton.icon(
-                  onPressed:
-                      widget.disabled || _busy ? null : widget.onOpenSmartCare,
-                  icon: const Icon(Icons.arrow_forward),
-                  label: const Text('Buka Smart Care'),
-                ),
-            ],
-          ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Tanaman di kebun',
+                  style: AppTheme.heading(fontSize: 22)),
+            ),
+            addButton,
+          ],
         ),
         const SizedBox(height: 12),
         FutureBuilder<List<PatchPlant>>(
@@ -143,14 +129,34 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return OutlinedButton(
-                  onPressed: _reload,
-                  child: const Text('Coba muat tanaman lagi'));
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Daftar tanaman gagal dimuat.', style: AppTheme.body()),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _reload,
+                    child: const Text('Coba muat tanaman lagi'),
+                  ),
+                ],
+              );
             }
             final plants = snapshot.data ?? [];
             if (plants.isEmpty) {
-              return Text('Belum ada tanaman di kebun ini.',
-                  style: AppTheme.body(color: AppColors.inkMuted));
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: AppTheme.card(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Belum ada tanaman di kebun ini.',
+                        style: AppTheme.heading(fontSize: 18)),
+                    Text(
+                        'Tambahkan tanaman untuk mulai mencatat tahap tumbuhnya.',
+                        style: AppTheme.body(color: AppColors.inkMuted)),
+                  ],
+                ),
+              );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,59 +170,91 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(plant.name.isEmpty ? 'Tanaman' : plant.name,
-                              style: AppTheme.heading(fontSize: 18)),
-                          Text('Jumlah ${plant.quantity}',
-                              style: AppTheme.body(color: AppColors.inkMuted)),
-                          if (DateTime.tryParse(plant.plantedAt ?? '')
-                              case final date?)
-                            Text(
-                                'Mulai tanam ${MaterialLocalizations.of(context).formatMediumDate(date)}',
-                                style:
-                                    AppTheme.body(color: AppColors.inkMuted)),
-                          if (plant.status != 'removed') ...[
-                            const SizedBox(height: 12),
-                            _GrowthProgress(status: plant.status),
-                          ],
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                          Row(
                             children: [
-                              PopupMenuButton<String>(
-                                enabled: !_busy && !widget.disabled,
-                                tooltip: 'Ubah status tanaman',
-                                onSelected: (status) {
-                                  if (status != plant.status) {
-                                    _run(() => widget.service
-                                        .updatePlantStatus(plant.id, status));
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  for (final entry
-                                      in PatchPlant.statuses.entries)
-                                    PopupMenuItem(
-                                        value: entry.key,
-                                        child: Text(entry.value)),
-                                ],
-                                child: Chip(
-                                    avatar: plant.status == 'removed'
-                                        ? const Icon(
-                                            Icons.remove_circle_outline,
-                                            size: 16)
-                                        : null,
-                                    label: Text(
-                                        PatchPlant.statuses[plant.status] ??
-                                            plant.status)),
+                              Expanded(
+                                child: Text(
+                                    plant.name.isEmpty ? 'Tanaman' : plant.name,
+                                    style: AppTheme.heading(fontSize: 20)),
                               ),
-                              TextButton(
-                                onPressed: _busy || widget.disabled
-                                    ? null
-                                    : () => _delete(plant),
-                                child: const Text('Hapus tanaman'),
+                              PopupMenuButton<bool>(
+                                enabled: enabled,
+                                tooltip: 'Kelola tanaman',
+                                onSelected: (_) => _delete(plant),
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    value: true,
+                                    child: Text('Hapus tanaman',
+                                        style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error)),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text('Jumlah ${plant.quantity}',
+                                  style:
+                                      AppTheme.body(color: AppColors.inkMuted)),
+                              if (DateTime.tryParse(plant.plantedAt ?? '')
+                                  case final date?)
+                                Text(
+                                    'Mulai tanam ${MaterialLocalizations.of(context).formatMediumDate(date)}',
+                                    style: AppTheme.body(
+                                        color: AppColors.inkMuted)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          PopupMenuButton<String>(
+                            enabled: enabled,
+                            tooltip: 'Ubah status tanaman',
+                            initialValue: plant.status,
+                            onSelected: (status) {
+                              if (status != plant.status) {
+                                _run(() => widget.service
+                                    .updatePlantStatus(plant.id, status));
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              for (final entry in PatchPlant.statuses.entries)
+                                PopupMenuItem(
+                                    value: entry.key, child: Text(entry.value)),
+                            ],
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: ShapeDecoration(
+                                color: enabled && plant.status != 'removed'
+                                    ? AppColors.brand300.withValues(alpha: .55)
+                                    : AppColors.surface100,
+                                shape: const StadiumBorder(),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                        PatchPlant.statuses[plant.status] ??
+                                            plant.status,
+                                        style: AppTheme.body(
+                                            fontWeight: FontWeight.w700)),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.expand_more, size: 20),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (plant.status != 'removed') ...[
+                            const SizedBox(height: 10),
+                            _GrowthProgress(status: plant.status),
+                          ],
                         ],
                       ),
                     ),
@@ -224,6 +262,27 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
               ],
             );
           },
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: AppTheme.card(color: AppColors.sideBackground),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Smart Care', style: AppTheme.heading(fontSize: 18)),
+              Text(
+                'Tanaman berstatus Sudah ditanam atau Sedang tumbuh dapat dipilih saat membuat tugas.',
+                style: AppTheme.body(color: AppColors.inkMuted),
+              ),
+              if (widget.onOpenSmartCare != null)
+                TextButton.icon(
+                  onPressed: enabled ? widget.onOpenSmartCare : null,
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('Buka Smart Care'),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -245,45 +304,62 @@ class _GrowthProgress extends StatelessWidget {
       label:
           'Tahap tumbuh ${current + 1} dari 4: ${PatchPlant.statuses[status]}',
       excludeSemantics: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var step = 0; step < _stages.length; step++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Column(
-                  children: [
-                    Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: step == current
-                            ? AppColors.brand600
-                            : step < current
-                                ? AppColors.brand300
-                                : AppColors.surface300,
-                        borderRadius: BorderRadius.circular(4),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final showLabels =
+            constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(192);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var step = 0; step < _stages.length; step++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: step == current
+                                  ? AppColors.brand600
+                                  : step < current
+                                      ? AppColors.brand300
+                                      : AppColors.surface300,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          if (showLabels) const SizedBox(height: 4),
+                          if (showLabels)
+                            Text(
+                              _labels[step],
+                              textAlign: TextAlign.center,
+                              style: AppTheme.body(
+                                fontSize: 11,
+                                fontWeight: step == current
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                color: step == current
+                                    ? AppColors.ink
+                                    : AppColors.inkMuted,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _labels[step],
-                      textAlign: TextAlign.center,
-                      style: AppTheme.body(
-                        fontSize: 11,
-                        fontWeight:
-                            step == current ? FontWeight.w800 : FontWeight.w500,
-                        color: step == current
-                            ? AppColors.ink
-                            : AppColors.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
-        ],
-      ),
+            if (!showLabels) ...[
+              const SizedBox(height: 4),
+              Text('Tahap ${current + 1} dari 4',
+                  style:
+                      AppTheme.body(fontSize: 12, color: AppColors.inkMuted)),
+            ],
+          ],
+        );
+      }),
     );
   }
 }
