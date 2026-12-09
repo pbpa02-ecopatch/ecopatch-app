@@ -15,3 +15,15 @@ const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: '$ecoPatchWebUrl/api',
 );
+
+/// Web client ID Google OAuth yang sama dengan `GOOGLE_CLIENT_ID` di server.
+///
+/// Dipakai sebagai `serverClientId` supaya ID token dari Google ditujukan ke
+/// server EcoPatch. Kosong berarti tombol "Lanjut dengan Google" disembunyikan:
+///
+/// ```bash
+/// flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com
+/// ```
+const String googleServerClientId = String.fromEnvironment(
+  'GOOGLE_SERVER_CLIENT_ID',
+);
