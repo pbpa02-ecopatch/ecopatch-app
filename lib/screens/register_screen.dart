@@ -7,6 +7,7 @@ import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/screens/profile_screen.dart' show profileCities;
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/widgets/google_auth_button.dart';
 
 class _StepInfo {
   const _StepInfo({
@@ -300,6 +301,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 12),
               ..._stepContent(),
               if (_step == 0) ...[
+                const SizedBox(height: 16),
+                GoogleAuthButton(
+                  label: 'Daftar dengan Google',
+                  onSignedIn: () => Navigator.of(context).pop(true),
+                ),
                 const SizedBox(height: 4),
                 TextButton(
                   key: const Key('go-login'),
