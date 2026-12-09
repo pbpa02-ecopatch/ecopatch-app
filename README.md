@@ -519,7 +519,7 @@ Setiap modul punya folder sendiri di bawah `lib/`, mengikuti nama modul di web. 
 ## Tautan desain & rilis
 
 - **Desain UI/UX (Figma):** [Desain Figma EcoPatch](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)
-- **APK release (GitHub Releases):** belum tersedia. Tautan akan ditambahkan menjelang pengumpulan akhir.
+- **APK release (GitHub Releases):** [Unduh EcoPatch terbaru](https://github.com/pbpa02-ecopatch/ecopatch-app/releases/latest) (`ecopatch.apk`)
 - **Video promosi (YouTube):** <https://youtu.be/uVzubsk5bH4>
 - **Website & sumber data:** <https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/>
 
