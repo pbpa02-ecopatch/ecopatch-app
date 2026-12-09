@@ -112,7 +112,7 @@ Aplikasi sudah berjalan end-to-end: onboarding, daftar dan masuk (termasuk Googl
 | Plant Library, My EcoPatch, Smart Care, Garden Journal, Seed Exchange | Berfungsi terhubung ke API, dengan tes widget per modul |
 | Unggah foto | Garden Journal memakai pemilih foto dan Seed Exchange mengirim foto lewat multipart |
 | Endpoint Django REST Framework | Auth, modul, dan dokumentasi Swagger/Redoc sudah di PWS dengan token auth, throttling, dan galat seragam |
-| Tes otomatis | `flutter analyze` bersih dan 325 tes lulus di CI |
+| Tes otomatis | `flutter analyze` bersih dan 328 tes lulus di CI |
 | Nama dan ikon launcher | Selesai: "EcoPatch" dengan logo kelompok |
 | Rilis APK | Dibangun GitHub Actions dan dilampirkan ke GitHub Releases saat tag `v*` didorong; belum ada rilis |
 
