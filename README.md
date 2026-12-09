@@ -387,6 +387,14 @@ flutter run -d chrome      # cara cepat untuk melihat tampilan
 
 ---
 
+## Alur kerja Git
+
+- **Branch per fitur.** Setiap orang bekerja di branch sendiri (`feature/...`, `fix/...`, `chore/...`) dan tidak langsung ke `main`.
+- **Commit mengikuti Conventional Commits**, misalnya `feat(garden-journal): ...` atau `fix(auth): ...`.
+- **Semua perubahan lewat Pull Request** ke `dev` atau `main`. [Template PR](.github/pull_request_template.md) meminta ringkasan, bukti pengujian, dan minimal satu review dari anggota lain.
+- **CI** (`.github/workflows/ci.yml`) menjalankan `flutter analyze` dan `flutter test` di setiap PR. PR baru digabung setelah CI hijau dan review selesai.
+- Bila AI dipakai untuk meninjau PR, komentarnya ditanggapi di PR: diterima atau ditolak beserta alasannya.
+
 ## Struktur repository
 
 ```text
