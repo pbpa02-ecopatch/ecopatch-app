@@ -12,7 +12,12 @@ import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_place_art.dart';
 
 class EcoPatchDetailPage extends StatefulWidget {
   const EcoPatchDetailPage(
-      {super.key, required this.patchId, required this.service});
+      {super.key,
+      required this.patchId,
+      required this.service,
+      this.canOpenSmartCare = false});
+
+  final bool canOpenSmartCare;
 
   final int patchId;
   final EcoPatchService service;
@@ -148,6 +153,9 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                   patchId: patch.id,
                   service: widget.service,
                   disabled: _deleting,
+                  onOpenSmartCare: widget.canOpenSmartCare
+                      ? () => Navigator.pop(context, true)
+                      : null,
                 ),
                 if (!_deleting)
                   EcoPatchSuggestions(
