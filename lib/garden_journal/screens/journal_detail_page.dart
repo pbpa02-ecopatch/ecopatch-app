@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Buka satu catatan dan lihat informasi tanaman, isi jurnal, serta foto bila ada.
+// - Masuk ke formulir edit dari catatan yang sedang dibaca.
+// - Konfirmasi penghapusan sebelum kembali dari detail.
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_entry.dart';
@@ -19,6 +24,7 @@ class JournalDetailPage extends StatelessWidget {
     required this.provider,
   });
 
+  // Sajikan isi catatan lengkap dan akses ke tindakan edit atau hapus.
   @override
   Widget build(BuildContext context) {
     final condOpt = PlantConditionOption.fromValue(entry.plantCondition);
@@ -237,6 +243,7 @@ class JournalDetailPage extends StatelessWidget {
     );
   }
 
+  // Hapus catatan hanya setelah pengguna menyetujui dialog.
   void _confirmDelete(BuildContext context) {
     showDialog(
       context: context,

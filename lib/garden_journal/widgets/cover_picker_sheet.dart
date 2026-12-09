@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Buka pemilih dengan sampul yang sedang dipakai.
+// - Coba motif, warna polos, atau warna kustom sambil melihat pratinjau.
+// - Kembalikan pilihan ke formulir setelah pengguna menyetujuinya.
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
@@ -107,6 +112,7 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
     return '#$r$g$b'.toUpperCase();
   }
 
+  // Buat warna sampul sendiri dari dialog warna.
   Future<void> _openCustomColorDialog() async {
     var hsv = HSVColor.fromColor(_parseHex(_color));
     final initial = hsv.toColor();
@@ -567,6 +573,7 @@ class _CoverPickerSheetState extends State<CoverPickerSheet> {
     );
   }
 
+  // Menampilkan pratinjau sampul saat pengguna mengubah pilihannya.
   Widget _buildLiveBookPreview() {
     return Container(
       width: 96,

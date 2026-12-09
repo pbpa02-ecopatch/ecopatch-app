@@ -1,7 +1,13 @@
+// Ringkasan isi file:
+// - Terima pilihan motif dan warna sampul.
+// - Gambar tampilan sampul sesuai pilihan tersebut.
+// - Pakai tampilan yang sama saat memilih sampul dan saat melihat buku.
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_options.dart';
 
+// Hubungkan pilihan sampul dengan tampilan yang dilihat pengguna.
 /// Merender motif sampul buku jurnal sesuai CSS `journal_books.css` di web.
 class BookCoverArtwork extends StatelessWidget {
   final String pattern;

@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Baca ringkasan buku dan identitas tanaman dari API.
+// - Bawa data sampul dan jumlah catatan ke rak.
+// - Bawa daftar tanaman dan status EcoPatch untuk alur mulai menulis.
+
 /// Model representasi satu buku jurnal per tanaman dari `GET /journal/api/books/`.
 class GardenJournalBook {
   final String plantName;
@@ -81,6 +86,7 @@ class UserPatchPlant {
   }
 }
 
+// Data rak dan kesiapan menulis tersedia dalam hasil ringkasan yang sama.
 /// Respons lengkap dari `GET /api/journals/books/`.
 class JournalBooksResponse {
   final List<GardenJournalBook> books;

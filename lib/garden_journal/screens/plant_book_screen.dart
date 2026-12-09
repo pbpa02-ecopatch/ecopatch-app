@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Buka riwayat catatan untuk tanaman di buku yang dipilih.
+// - Saring catatan berdasarkan tanggal dan pindah antar halaman buku.
+// - Lihat ringkasan tinggi tanaman, lalu tambah, edit, hapus, atau unggah foto.
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -47,6 +52,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
         ecopatchName: widget.ecopatchName,
       );
 
+  // Pilihan tanggal menentukan catatan yang bisa dibuka di halaman buku.
   List<GardenJournalEntry> get _filteredEntries {
     return _allPlantEntries.where((e) {
       final matchCond = _selectedCondition == null ||
@@ -144,6 +150,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     }
   }
 
+  // Tambahkan foto ke catatan yang sudah ada langsung dari halaman buku.
   Future<void> _quickPhotoUpload(int entryId) async {
     final picker = ImagePicker();
     final source = await showModalBottomSheet<ImageSource>(
@@ -226,6 +233,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     }
   }
 
+  // Minta konfirmasi sebelum menghapus halaman catatan dari buku.
   void _confirmDelete(GardenJournalEntry entry) {
     showDialog(
       context: context,
@@ -510,6 +518,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     );
   }
 
+  // Menampilkan ringkasan dan grafik perkembangan tanaman.
   Widget _buildLeftSummarySection({
     required List<GardenJournalEntry> allEntries,
     required List<GardenJournalEntry> entries,
@@ -1115,6 +1124,7 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
     );
   }
 
+  // Baca isi halaman, pindah catatan, atau pilih aksi untuk catatan yang terbuka.
   Widget _buildPageContent(
     GardenJournalEntry entry,
     int total, {

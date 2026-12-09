@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Ambil rak buku, data tanaman pengguna, dan catatan dari API jurnal.
+// - Ubah respons API menjadi data yang bisa dipakai layar jurnal.
+// - Kirim catatan baru, perubahan, foto, dan permintaan hapus ke server.
+
 import 'dart:typed_data';
 
 import 'package:ecopatch_app/core/api_client.dart';
@@ -34,6 +39,7 @@ class JournalService {
     return '$cleanBase$cleanSub';
   }
 
+  // Ambil data untuk mengisi rak dan menentukan apakah pengguna sudah siap menulis.
   /// Mengambil ringkasan rak buku dan status EcoPatch/tanaman user dari `GET /api/journals/books/`.
   Future<JournalBooksResponse> fetchBooksSummary({String? sort}) async {
     final query = <String, String>{};
@@ -197,6 +203,7 @@ class JournalService {
     return GardenJournalEntry.fromJson(json);
   }
 
+  // Buat catatan lewat JSON atau lewat multipart kalau pengguna menyertakan foto.
   /// Membuat catatan jurnal baru. Jika ada foto ([image]), dikirim lewat multipart.
   Future<GardenJournalEntry> createEntry({
     required String plantName,
@@ -238,6 +245,7 @@ class JournalService {
     }
   }
 
+  // Perbarui catatan yang dipilih dan sertakan foto jika pengguna memilih foto baru.
   /// Mengubah catatan jurnal yang sudah ada.
   Future<GardenJournalEntry> updateEntry(
     int id, {
@@ -280,6 +288,7 @@ class JournalService {
     }
   }
 
+  // Kirim foto saja saat pengguna memilih unggah cepat dari halaman buku.
   /// Mengunggah foto cepat ke catatan yang sudah ada.
   Future<GardenJournalEntry> quickUploadPhoto(
     int id,

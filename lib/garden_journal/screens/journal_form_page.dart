@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Siapkan formulir sesuai mode buku baru, tambah catatan, atau edit.
+// - Untuk buku baru, pilih EcoPatch, tanaman, dan sampul sebelum menulis.
+// - Isi perkembangan tanaman dan foto opsional, lalu simpan catatan.
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -92,6 +97,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
+  // Isi data awal sesuai mode agar pengguna bisa lanjut dari buku atau catatan yang dibuka.
   @override
   void initState() {
     super.initState();
@@ -190,6 +196,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     super.dispose();
   }
 
+  // Cek jenis dan ukuran foto dari kamera atau galeri sebelum dipakai.
   Future<void> _pickImage(ImageSource source) async {
     try {
       final picker = ImagePicker();
@@ -328,6 +335,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     }
   }
 
+  // Pastikan pilihan di langkah pertama sudah valid sebelum masuk ke isi catatan.
   void _goToStep2() {
     if (!_step1FormKey.currentState!.validate()) return;
     setState(() {
@@ -335,6 +343,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     });
   }
 
+  // Validasi catatan, kirim sesuai mode tambah atau edit, lalu kembali saat berhasil.
   Future<void> _submit() async {
     if (!_step2FormKey.currentState!.validate()) return;
 
@@ -613,6 +622,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     );
   }
 
+  // Pilih EcoPatch dan tanaman, lalu atur tampilan sampul buku.
   Widget _buildStep1Setup() {
     final patches = _ecopatchOptions;
     final plants = _plantsForEcopatch(_selectedEcopatch);
@@ -874,6 +884,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
     );
   }
 
+  // Catat kondisi dan perkembangan tanaman. Foto dan tinggi bisa ditambahkan bila ada.
   Widget _buildStep2Notes() {
     final plantLabel = _selectedPlant ?? '';
     final patchLabel = _selectedEcopatch ?? '';

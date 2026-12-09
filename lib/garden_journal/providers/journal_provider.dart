@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Kelola data rak, catatan, dan kesiapan akun untuk menulis.
+// - Terapkan pencarian, filter, dan urutan serta hitung aktivitas jurnal.
+// - Teruskan aksi simpan, unggah foto, dan hapus ke layanan jurnal.
+
 import 'package:flutter/foundation.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
@@ -60,6 +65,7 @@ class JournalProvider extends ChangeNotifier {
   bool get hasPlannedPlants => _hasPlannedPlants;
   List<UserPatchPlant> get userPlants => _userPlants;
   List<String> get ecopatchNames => _ecopatchNames ?? const [];
+  // Pengguna bisa menulis kalau sudah punya EcoPatch dan tanaman yang memenuhi syarat.
   bool get canWriteJournal => _hasEcoPatch && _hasUserPlants;
 
   /// Daftar buku tersaring (pencarian, EcoPatch, kondisi, foto) dan terurut sesuai [selectedSort].
@@ -164,6 +170,7 @@ class JournalProvider extends ChangeNotifier {
     return uniqueDays.length;
   }
 
+  // Siapkan aktivitas tujuh hari terakhir untuk kalender di halaman jurnal.
   /// Data aktivitas 7 hari terakhir untuk strip kalender.
   List<WeekDayActivity> get last7Days {
     final now = DateTime.now();
@@ -191,6 +198,7 @@ class JournalProvider extends ChangeNotifier {
     return days;
   }
 
+  // Ambil ringkasan rak dan catatan bersama untuk menyiapkan tampilan akun.
   /// Memuat data rak buku dan seluruh entri jurnal dari API.
   Future<void> loadData({bool silent = false}) async {
     if (_service.token == null || _service.token!.isEmpty) {
@@ -291,6 +299,7 @@ class JournalProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Pakai pilihan pengguna untuk menyaring dan mengurutkan catatan yang sudah dimuat.
   void _applyLocalFilters() {
     final ecopatchFilter = _selectedEcopatch?.trim().toLowerCase();
     _filteredEntries = _allEntries.where((entry) {
@@ -352,6 +361,7 @@ class JournalProvider extends ChangeNotifier {
     return list;
   }
 
+  // Simpan catatan baru lewat layanan jurnal agar bisa muncul di rak.
   /// Membuat entri baru dan memuat ulang data.
   Future<GardenJournalEntry> createEntry({
     required String plantName,
@@ -383,6 +393,7 @@ class JournalProvider extends ChangeNotifier {
     return created;
   }
 
+  // Muat ulang rak setelah perubahan catatan tersimpan.
   /// Mengubah entri dan memuat ulang data.
   Future<GardenJournalEntry> updateEntry(
     int id, {
@@ -416,6 +427,7 @@ class JournalProvider extends ChangeNotifier {
     return updated;
   }
 
+  // Muat ulang jurnal setelah foto baru tersimpan agar tampil di catatan.
   /// Upload foto cepat untuk satu catatan.
   Future<GardenJournalEntry> quickUploadPhoto(
     int id,
@@ -427,6 +439,7 @@ class JournalProvider extends ChangeNotifier {
     return updated;
   }
 
+  // Setelah server menghapus catatan, muat ulang data untuk memperbarui rak.
   /// Menghapus satu entri dan memuat ulang data.
   Future<void> deleteEntry(int id) async {
     await _service.deleteEntry(id);

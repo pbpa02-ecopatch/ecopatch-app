@@ -1,3 +1,8 @@
+// Ringkasan isi file:
+// - Tampilkan sampul dan identitas buku di rak jurnal.
+// - Teruskan ketukan pada buku untuk membuka riwayat tanaman.
+// - Tampilkan kartu untuk membuat buku baru dari rak.
+
 import 'package:flutter/material.dart';
 
 import 'package:ecopatch_app/garden_journal/models/garden_journal_book.dart';
@@ -255,6 +260,7 @@ class BookCoverTile extends StatelessWidget {
   }
 }
 
+// Kartu tambah buku jadi pintasan untuk mulai mencatat dari rak.
 /// Kartu putus-putus untuk aksi "Buku Baru" di rak buku.
 class AddBookCoverTile extends StatelessWidget {
   final VoidCallback onTap;
