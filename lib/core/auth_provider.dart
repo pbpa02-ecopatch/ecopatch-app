@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/config.dart';
+import 'package:ecopatch_app/core/google_sign_in_service.dart';
 import 'package:ecopatch_app/core/token_store.dart';
 
 /// Data akun dari `GET /api/auth/me/`.
@@ -61,13 +63,22 @@ class AuthUser {
 class AuthResult {
   const AuthResult.ok()
       : message = null,
+        cancelled = false,
         fields = const {};
-  const AuthResult.failed(this.message, [this.fields = const {}]);
+  const AuthResult.failed(this.message, [this.fields = const {}])
+      : cancelled = false;
+
+  /// Pengguna menutup pemilih akun Google: bukan sukses, tetapi juga bukan galat.
+  const AuthResult.cancelled()
+      : message = null,
+        cancelled = true,
+        fields = const {};
 
   final String? message;
   final Map<String, List<String>> fields;
+  final bool cancelled;
 
-  bool get success => message == null;
+  bool get success => message == null && !cancelled;
 }
 
 enum AuthStatus { unknown, guest, authenticated }
@@ -78,12 +89,26 @@ enum AuthStatus { unknown, guest, authenticated }
 /// [client] ini (`context.read<AuthProvider>().client`) supaya token otomatis
 /// ikut terkirim, dan berubah sendiri saat login atau logout.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({ApiClient? client, TokenStore? store})
-      : client = client ?? ApiClient(),
-        _store = store ?? SecureTokenStore();
+  /// [googleIdToken] mengambil ID token Google. Bawaannya aktif hanya bila
+  /// `GOOGLE_SERVER_CLIENT_ID` diisi dan bukan di web (tombol Google bawaan
+  /// plugin belum dipakai di sana).
+  AuthProvider({
+    ApiClient? client,
+    TokenStore? store,
+    GoogleIdTokenFetcher? googleIdToken,
+  })  : client = client ?? ApiClient(),
+        _store = store ?? SecureTokenStore(),
+        _googleIdToken = googleIdToken ??
+            (googleServerClientId.isNotEmpty && !kIsWeb
+                ? fetchGoogleIdToken
+                : null);
 
   final ApiClient client;
   final TokenStore _store;
+  final GoogleIdTokenFetcher? _googleIdToken;
+
+  /// Apakah tombol "Lanjut dengan Google" boleh ditampilkan.
+  bool get googleAvailable => _googleIdToken != null;
 
   AuthStatus _status = AuthStatus.unknown;
   AuthUser? _user;
@@ -163,6 +188,25 @@ class AuthProvider extends ChangeNotifier {
       'username': username.trim(),
       'password': password,
     });
+  }
+
+  /// Masuk atau daftar dengan akun Google. Server membuat akun baru bila perlu.
+  Future<AuthResult> loginWithGoogle() async {
+    final fetch = _googleIdToken;
+    if (fetch == null) {
+      return const AuthResult.failed('Login dengan Google belum tersedia.');
+    }
+    if (_busy) return const AuthResult.failed('Sedang memproses.');
+    final String? idToken;
+    try {
+      idToken = await fetch();
+    } catch (_) {
+      return const AuthResult.failed(
+        'Tidak bisa masuk dengan Google. Coba lagi atau pakai username dan password.',
+      );
+    }
+    if (idToken == null || idToken.isEmpty) return const AuthResult.cancelled();
+    return _authenticate('/auth/google/', {'id_token': idToken});
   }
 
   Future<AuthResult> register({
