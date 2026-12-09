@@ -10,7 +10,7 @@
 ![APK](https://img.shields.io/badge/APK-GitHub%20Releases-8a6a4a?style=for-the-badge)
 ![PBP](https://img.shields.io/badge/PBP_AAS-2026%2F2027-8a6a4a?style=for-the-badge)
 
-**<a id="unduh-apk"></a>[Unduh APK](#tautan-desain--rilis)** &nbsp;·&nbsp; **[Desain di Figma](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)** &nbsp;·&nbsp; **[Demo](#demo)** &nbsp;·&nbsp; **[Jalankan lokal](#jalankan-di-lokal)** &nbsp;·&nbsp; **[Tim](#tim)**
+**<a id="unduh-apk"></a>[Unduh APK](#tautan-desain--rilis)** &nbsp;·&nbsp; **[Desain di Figma](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)** &nbsp;·&nbsp; **[Video promosi](https://youtu.be/uVzubsk5bH4)** &nbsp;·&nbsp; **[Demo](#demo)** &nbsp;·&nbsp; **[Jalankan lokal](#jalankan-di-lokal)** &nbsp;·&nbsp; **[Tim](#tim)**
 
 </div>
 
@@ -23,6 +23,13 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
 ---
 
 ## Demo
+
+<div align="center">
+
+<a href="https://youtu.be/uVzubsk5bH4"><img src="https://i.ytimg.com/vi/uVzubsk5bH4/hqdefault.jpg" alt="Tonton video promosi EcoPatch di YouTube" width="560"/></a><br/>
+<b>▶ <a href="https://youtu.be/uVzubsk5bH4">EcoPatch: Small Spaces, Greener Living</a></b> (video promosi, ±1:42)
+
+</div>
 
 > **Lihat langsung.** Satu alur dari pertama kali membuka aplikasi sampai membagikan bibit, satu klip per bagian. Direkam dari aplikasi Flutter yang berjalan terhubung ke backend lokal dengan akun dan data demo terpisah.
 
@@ -513,6 +520,7 @@ Setiap modul punya folder sendiri di bawah `lib/`, mengikuti nama modul di web. 
 
 - **Desain UI/UX (Figma):** [Desain Figma EcoPatch](https://www.figma.com/design/oIDtpZy29QWfdudwhSFNb5/Untitled?node-id=0-1&t=LuUIQFP3lihxES26-1)
 - **APK release (GitHub Releases):** belum tersedia. Tautan akan ditambahkan menjelang pengumpulan akhir.
+- **Video promosi (YouTube):** <https://youtu.be/uVzubsk5bH4>
 - **Website & sumber data:** <https://salwa-alifia-eco-patch.pws.cs.ui.ac.id/>
 
 ---
