@@ -45,9 +45,9 @@ Ini adalah aplikasi **mobile** EcoPatch yang dibangun dengan **Flutter** untuk P
 <table>
   <tr>
     <td width="50%" valign="top" align="center">
-      <img src="docs/readme/demo-1-onboarding.gif" alt="Onboarding: ketuk panggung untuk menyiram, lalu slide terakhir berisi pilihan masuk" width="260"/><br/>
-      <b>① Onboarding yang bisa diajak main</b><br/>
-      <sub>Ketuk panggung untuk menyiram, Petak menjawab sesuai slide. Slide terakhir langsung menjadi pintu masuk: Google, Buat akun, Masuk, atau Lihat-lihat dulu.</sub>
+      <img src="docs/readme/demo-1-onboarding.gif" alt="Onboarding bersama Petak: empat slide, slide terakhir berisi pilihan masuk" width="260"/><br/>
+      <b>① Onboarding bersama Petak</b><br/>
+      <sub>Empat slide dengan Petak yang berganti ekspresi dan warna latar. Slide terakhir langsung menjadi pintu masuk: Mulai berkebun, Masuk, atau Lihat-lihat dulu.</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <img src="docs/readme/demo-2-daftar.gif" alt="Pendaftaran tiga langkah dengan Petak, pilihan kota, meter kekuatan password, dan confetti" width="260"/><br/>
@@ -342,6 +342,8 @@ Guest tidak bisa mengubah atau menghapus data milik pengguna lain, dan tombol ya
 | Bottom navigation | Lima modul dalam lima tab: Library, My EcoPatch, Smart Care, Journal, Exchange. Perpindahan tab memakai `IndexedStack`, jadi posisi daftar tidak hilang saat berpindah |
 | Drawer | Menu yang sama bisa dibuka dari kiri atas, berguna saat layar lebar atau saat tab bawah sedang disembunyikan |
 | Tampilan | Design system web dipakai ulang: token warna `:root` di CSS, judul Baloo 2, teks Plus Jakarta Sans, kartu putih bergaris earthy, dan ikon modul dari repo web |
+| Bar atas | Logo dan nama EcoPatch di kiri, tombol Masuk atau avatar akun di kanan, dipisah garis tipis dari hero tiap modul |
+| Form seragam | Semua form memakai field, dropdown, dan tombol yang sama (`ModuleFormStyle`): judul cukup di app bar, Simpan lalu Batal di bawah, dan dialog hapus dengan Batal serta Hapus merah. Filter di Library, Journal, dan Exchange memakai pill yang sama |
 | Kartu tanaman | Dibuka jadi halaman detail, dan tombol tambah ada di kartu maupun di detail |
 | Konfirmasi hapus | Selalu lewat dialog konfirmasi, bukan langsung menghapus |
 | Data dari server | Tarik untuk menyegarkan, indikator memuat, dan pesan galat yang bisa dicoba ulang |
