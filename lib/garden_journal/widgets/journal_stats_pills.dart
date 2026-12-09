@@ -60,30 +60,34 @@ class JournalStatsPills extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: AppColors.brand600),
-          const SizedBox(width: 6),
-          Text(
-            '$count ',
-            style: AppTheme.body(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-              height: 1.2,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: AppColors.brand600),
+            const SizedBox(width: 6),
+            Text(
+              '$count ',
+              style: AppTheme.body(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+                height: 1.2,
+              ),
             ),
-          ),
-          Text(
-            label,
-            style: AppTheme.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkMuted,
-              height: 1.2,
+            Text(
+              label,
+              style: AppTheme.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkMuted,
+                height: 1.2,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

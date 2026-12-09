@@ -454,9 +454,14 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 18.0;
-        final cardWidth = constraints.maxWidth >= 360
-            ? 168.0
-            : (constraints.maxWidth - spacing) / 2;
+        final double cardWidth;
+        if (constraints.maxWidth >= 360) {
+          cardWidth = 168.0;
+        } else if (constraints.maxWidth >= 250) {
+          cardWidth = (constraints.maxWidth - spacing) / 2;
+        } else {
+          cardWidth = constraints.maxWidth.clamp(0.0, 168.0).toDouble();
+        }
         final cardHeight = cardWidth / 0.64;
 
         return Center(

@@ -25,25 +25,54 @@ class JournalWeekCalendar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 290;
+              final titleWidget = Text(
                 '7 hari terakhir',
                 style: AppTheme.heading(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: days.map((day) => _buildDayCol(day)).toList(),
-                ),
-              ),
-            ],
+              );
+              final daysRow = Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: days.map((day) => _buildDayCol(day)).toList(),
+              );
+
+              if (isCompact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleWidget,
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: constraints.maxWidth,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: constraints.maxWidth,
+                          ),
+                          child: daysRow,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  titleWidget,
+                  const SizedBox(width: 12),
+                  Expanded(child: daysRow),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
           Divider(
@@ -153,13 +182,15 @@ class JournalWeekCalendar extends StatelessWidget {
       children: [
         dot,
         const SizedBox(width: 5),
-        Text(
-          text,
-          style: AppTheme.body(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.inkMuted,
-            height: 1.2,
+        Flexible(
+          child: Text(
+            text,
+            style: AppTheme.body(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkMuted,
+              height: 1.2,
+            ),
           ),
         ),
       ],
