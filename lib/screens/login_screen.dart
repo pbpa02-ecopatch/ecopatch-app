@@ -141,10 +141,17 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  _error!.message!,
-                  key: const Key('login-error'),
-                  style: AppTheme.body(color: AppColors.danger),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!.message!,
+                    key: const Key('login-error'),
+                    style: AppTheme.body(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.error
+                          : const Color(0xFFA32929),
+                    ),
+                  ),
                 ),
               ],
               const SizedBox(height: 24),
