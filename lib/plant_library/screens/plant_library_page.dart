@@ -122,6 +122,14 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     controller.resetFilters();
   }
 
+  Future<void> _relogin(AuthProvider? auth) async {
+    await auth?.logout();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> _openDetail(
     PlantLibraryController controller,
     Plant plant,
@@ -254,6 +262,13 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     }
 
     return [
+      if (controller.error != null && !controller.isLoadMoreError) ...[
+        _InlineErrorBanner(
+          message: controller.error!,
+          onRetry: () => controller.load(refresh: true),
+        ),
+        const SizedBox(height: 12),
+      ],
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 10),
         child: Text(
@@ -272,7 +287,14 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         ),
         const SizedBox(height: 12),
       ],
-      if (controller.hasNext)
+      if (controller.error != null && controller.isLoadMoreError) ...[
+        _InlineErrorBanner(
+          message: controller.error!,
+          onRetry: controller.loadMore,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (controller.hasNext && !(controller.error != null && controller.isLoadMoreError))
         Center(
           child: controller.isLoadingMore
               ? const Padding(
@@ -324,6 +346,17 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
     }
 
     if (controller.recommendationError != null) {
+      if (controller.recommendationAuthExpired) {
+        return [
+          PlantStateView(
+            icon: Icons.lock_outline,
+            title: 'Sesi telah berakhir',
+            message: controller.recommendationError!,
+            actionLabel: 'Masuk ulang',
+            onAction: () => _relogin(auth),
+          ),
+        ];
+      }
       return [
         PlantStateView(
           icon: Icons.cloud_off_outlined,
@@ -341,7 +374,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
           icon: Icons.yard_outlined,
           title: 'Belum ada EcoPatch',
           message:
-              'Buat EcoPatch terlebih dahulu di tab Patch untuk melihat rekomendasi tanaman yang paling cocok.',
+              'Buat EcoPatch dulu di tab Patch untuk melihat rekomendasi tanaman yang paling cocok.',
         ),
       ];
     }
@@ -352,6 +385,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
         decoration: AppTheme.card(),
         child: DropdownButtonFormField<int>(
           initialValue: controller.selectedPatchId,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: 'Rekomendasi untuk EcoPatch',
             filled: true,
@@ -365,7 +399,7 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
             for (final patch in controller.patches)
               DropdownMenuItem<int>(
                 value: patch.id,
-                child: Text(patch.name),
+                child: Text(patch.name, overflow: TextOverflow.ellipsis),
               ),
           ],
           onChanged: (value) {
@@ -392,6 +426,50 @@ class _PlantLibraryViewState extends State<_PlantLibraryView> {
   }
 }
 
+class _InlineErrorBanner extends StatelessWidget {
+  const _InlineErrorBanner({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTheme.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeaderCard extends StatelessWidget {
   const _HeaderCard({
     required this.isAdmin,
@@ -403,53 +481,69 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final addButton = FilledButton.icon(
+      onPressed: onCreatePressed,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+      ),
+      icon: const Icon(Icons.add, size: 18),
+      label: const Text('Tambah'),
+    );
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: AppTheme.card(),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.brand300,
-              shape: BoxShape.circle,
-            ),
-            child: const ModuleIcon(EcoModule.plantLibrary, size: 28),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Plant Library', style: AppTheme.heading(fontSize: 22)),
-                const SizedBox(height: 2),
-                Text(
-                  'Cari tanaman yang pas untuk ruang dan cahaya kebunmu.',
-                  style: AppTheme.body(
-                    fontSize: 12.5,
-                    color: AppColors.inkMuted,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = isAdmin && constraints.maxWidth < 300;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.brand300,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const ModuleIcon(EcoModule.plantLibrary, size: 28),
                   ),
-                ),
-              ],
-            ),
-          ),
-          if (isAdmin) ...[
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: onCreatePressed,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Plant Library', style: AppTheme.heading(fontSize: 22)),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Cari tanaman yang pas untuk ruang dan cahaya kebunmu.',
+                          style: AppTheme.body(
+                            fontSize: 12.5,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isAdmin && !compact) ...[
+                    const SizedBox(width: 8),
+                    addButton,
+                  ],
+                ],
               ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tambah'),
-            ),
-          ],
-        ],
+              if (compact) ...[
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: addButton),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -474,24 +568,33 @@ class _TabSwitcher extends StatelessWidget {
         children: [
           for (final tab in PlantLibraryTab.values)
             Expanded(
-              child: GestureDetector(
-                onTap: () => onSelect(tab),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: current == tab
-                        ? AppColors.brand600
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    tab.label,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.body(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: current == tab ? Colors.white : AppColors.inkMuted,
+              child: Semantics(
+                button: true,
+                selected: current == tab,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(tab),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: current == tab
+                            ? AppColors.brand600
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        tab.label,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.body(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: current == tab ? Colors.white : AppColors.inkMuted,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -666,8 +769,9 @@ class _FilterSheetState extends State<_FilterSheet> {
           children: [
             Row(
               children: [
-                Text('Filter Tanaman', style: AppTheme.heading(fontSize: 22)),
-                const Spacer(),
+                Expanded(
+                  child: Text('Filter Tanaman', style: AppTheme.heading(fontSize: 22)),
+                ),
                 TextButton(
                   onPressed: () {
                     setState(() {

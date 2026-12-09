@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/api_client.dart';
+import 'package:ecopatch_app/core/auth_provider.dart';
 import 'package:ecopatch_app/plant_library/models/plant.dart';
 import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/plant_library/services/plant_service.dart';
+import 'package:ecopatch_app/screens/login_screen.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 
@@ -39,7 +42,21 @@ class _PlantFormPageState extends State<PlantFormPage> {
   late String _space;
   late String _watering;
 
+  static const Set<String> _knownFields = {
+    'name',
+    'scientific_name',
+    'category',
+    'sunlight',
+    'difficulty',
+    'indoor_outdoor',
+    'space_requirement',
+    'watering',
+    'image_url',
+    'description',
+  };
+
   bool _submitting = false;
+  bool _authExpired = false;
   String? _generalError;
   Map<String, List<String>> _fieldErrors = const {};
 
@@ -101,10 +118,19 @@ class _PlantFormPageState extends State<PlantFormPage> {
     return errors.join('\n');
   }
 
+  Future<void> _relogin() async {
+    await context.read<AuthProvider?>()?.logout();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     setState(() {
       _generalError = null;
+      _authExpired = false;
       _fieldErrors = const {};
     });
 
@@ -133,10 +159,38 @@ class _PlantFormPageState extends State<PlantFormPage> {
       Navigator.of(context).pop(saved);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _fieldErrors = error.fields;
-        _generalError = error.fields.isEmpty ? error.message : null;
-      });
+      if (error.statusCode == 401) {
+        setState(() {
+          _authExpired = true;
+          _generalError = 'Sesi kamu sudah berakhir. Silakan masuk ulang.';
+        });
+      } else if (error.statusCode == 403) {
+        setState(() {
+          _generalError = 'Akses ditolak: akun ini bukan admin.';
+        });
+      } else if (error.statusCode == 404) {
+        setState(() {
+          _generalError = 'Tanaman tidak ditemukan atau sudah dihapus.';
+        });
+      } else {
+        final fieldErrors = <String, List<String>>{};
+        final generalMessages = <String>[];
+        error.fields.forEach((key, messages) {
+          if (_knownFields.contains(key)) {
+            fieldErrors[key] = messages;
+          } else {
+            generalMessages.addAll(messages);
+          }
+        });
+        if (generalMessages.isEmpty && fieldErrors.isEmpty) {
+          generalMessages.add(error.message);
+        }
+        setState(() {
+          _fieldErrors = fieldErrors;
+          _generalError =
+              generalMessages.isEmpty ? null : generalMessages.join('\n');
+        });
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -178,13 +232,25 @@ class _PlantFormPageState extends State<PlantFormPage> {
                           color: AppColors.danger.withValues(alpha: 0.4),
                         ),
                       ),
-                      child: Text(
-                        _generalError!,
-                        style: AppTheme.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.danger,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _generalError!,
+                            style: AppTheme.body(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.danger,
+                            ),
+                          ),
+                          if (_authExpired) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: _relogin,
+                              child: const Text('Masuk ulang'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -332,7 +398,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
         for (final option in options)
           DropdownMenuItem<String>(
             value: option.value,
-            child: Text(option.label),
+            child: Text(option.label, overflow: TextOverflow.ellipsis),
           ),
       ],
       onChanged: (next) {

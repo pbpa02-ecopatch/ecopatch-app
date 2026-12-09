@@ -165,6 +165,9 @@ class _PlantThumb extends StatelessWidget {
             ? Image.network(
                 imageUrl!,
                 fit: BoxFit.cover,
+                cacheWidth: 240,
+                loadingBuilder: (_, child, progress) =>
+                    progress == null ? child : const _ThumbPlaceholder(),
                 errorBuilder: (_, __, ___) => const _ThumbPlaceholder(),
               )
             : const _ThumbPlaceholder(),
@@ -260,7 +263,6 @@ class _InfoPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.body(
                 fontSize: 11.5,

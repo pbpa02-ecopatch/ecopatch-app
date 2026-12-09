@@ -34,7 +34,9 @@ class PlantLibraryController extends ChangeNotifier {
   bool _isLoadingMore = false;
   bool _isLoadingRecommendations = false;
   String? _error;
+  bool _isLoadMoreError = false;
   String? _recommendationError;
+  bool _recommendationAuthExpired = false;
   int _page = 1;
   bool _hasNext = false;
   int _total = 0;
@@ -54,7 +56,9 @@ class PlantLibraryController extends ChangeNotifier {
   bool get isLoadingMore => _isLoadingMore;
   bool get isLoadingRecommendations => _isLoadingRecommendations;
   String? get error => _error;
+  bool get isLoadMoreError => _isLoadMoreError;
   String? get recommendationError => _recommendationError;
+  bool get recommendationAuthExpired => _recommendationAuthExpired;
   bool get hasNext => _hasNext;
   int get total => _total;
 
@@ -74,6 +78,7 @@ class PlantLibraryController extends ChangeNotifier {
     final generation = ++_catalogGeneration;
     _page = 1;
     _error = null;
+    _isLoadMoreError = false;
     _isLoadingMore = false;
 
     final keepList = refresh && _plants.isNotEmpty;
@@ -108,6 +113,8 @@ class PlantLibraryController extends ChangeNotifier {
     if (_isLoading || _isLoadingMore || !_hasNext) return;
     final generation = _catalogGeneration;
     _isLoadingMore = true;
+    _error = null;
+    _isLoadMoreError = false;
     _notify();
 
     try {
@@ -121,6 +128,7 @@ class PlantLibraryController extends ChangeNotifier {
     } catch (err) {
       if (generation != _catalogGeneration || _disposed) return;
       _error = _messageFor(err);
+      _isLoadMoreError = true;
     } finally {
       if (generation == _catalogGeneration && !_disposed) {
         _isLoadingMore = false;
@@ -163,19 +171,21 @@ class PlantLibraryController extends ChangeNotifier {
 
   /// Memuat daftar EcoPatch user dan rekomendasi tanaman untuk patch terpilih.
   Future<void> loadRecommendations({int? patchId}) async {
+    final generation = ++_recGeneration;
     if (_service.token == null || _service.token!.isEmpty) {
       _patches = const [];
       _selectedPatchId = null;
       _recommendations = const [];
       _recommendationError = null;
+      _recommendationAuthExpired = false;
       _isLoadingRecommendations = false;
       _notify();
       return;
     }
 
-    final generation = ++_recGeneration;
     _isLoadingRecommendations = true;
     _recommendationError = null;
+    _recommendationAuthExpired = false;
     _notify();
 
     try {
@@ -199,7 +209,13 @@ class PlantLibraryController extends ChangeNotifier {
       _recommendations = recs;
     } catch (err) {
       if (generation != _recGeneration || _disposed) return;
-      _recommendationError = _messageFor(err);
+      if (err is ApiException && err.statusCode == 401) {
+        _recommendationAuthExpired = true;
+        _recommendationError =
+            'Sesi kamu sudah berakhir. Silakan masuk ulang untuk melihat rekomendasi EcoPatch.';
+      } else {
+        _recommendationError = _messageFor(err);
+      }
     } finally {
       if (generation == _recGeneration && !_disposed) {
         _isLoadingRecommendations = false;
@@ -218,10 +234,12 @@ class PlantLibraryController extends ChangeNotifier {
     if (_tab == PlantLibraryTab.recommendations) {
       await loadRecommendations();
     } else {
+      ++_recGeneration;
       _patches = const [];
       _selectedPatchId = null;
       _recommendations = const [];
       _recommendationError = null;
+      _recommendationAuthExpired = false;
       _notify();
     }
   }

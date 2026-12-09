@@ -151,8 +151,30 @@ class _PlantDetailPageState extends State<PlantDetailPage> {
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      final String message;
+      SnackBarAction? action;
+      if (error.statusCode == 401) {
+        message = 'Sesi kamu sudah berakhir. Silakan masuk ulang.';
+        action = SnackBarAction(
+          label: 'Masuk ulang',
+          onPressed: () async {
+            final navigator = Navigator.of(context);
+            await context.read<AuthProvider?>()?.logout();
+            if (!mounted) return;
+            await navigator.push(
+              MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+            );
+          },
+        );
+      } else if (error.statusCode == 403) {
+        message = 'Akses ditolak: akun ini bukan admin.';
+      } else if (error.statusCode == 404) {
+        message = 'Tanaman tidak ditemukan atau sudah dihapus.';
+      } else {
+        message = error.message;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
+        SnackBar(content: Text(message), action: action),
       );
     } catch (_) {
       if (!mounted) return;
@@ -355,6 +377,9 @@ class _HeroImage extends StatelessWidget {
           ? Image.network(
               imageUrl!,
               fit: BoxFit.cover,
+              cacheWidth: 960,
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : const _HeroPlaceholder(),
               errorBuilder: (_, __, ___) => const _HeroPlaceholder(),
             )
           : const _HeroPlaceholder(),
@@ -447,7 +472,9 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
   int _quantity = 1;
   bool _loading = true;
   bool _submitting = false;
-  String? _error;
+  String? _loadError;
+  String? _submitError;
+  bool _authExpired = false;
 
   @override
   void initState() {
@@ -455,10 +482,23 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
     _loadPatches();
   }
 
+  Future<void> _relogin() async {
+    final auth = context.read<AuthProvider?>();
+    await auth?.logout();
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> _loadPatches() async {
     setState(() {
       _loading = true;
-      _error = null;
+      _loadError = null;
+      _submitError = null;
+      _authExpired = false;
     });
     try {
       final patches = await widget.service.fetchUserPatches();
@@ -469,10 +509,15 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
       });
     } on ApiException catch (err) {
       if (!mounted) return;
-      setState(() => _error = err.message);
+      setState(() {
+        _authExpired = err.statusCode == 401;
+        _loadError = _authExpired
+            ? 'Sesi kamu sudah berakhir. Silakan masuk ulang.'
+            : err.message;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Gagal memuat daftar EcoPatch.');
+      setState(() => _loadError = 'Gagal memuat daftar EcoPatch.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -483,7 +528,8 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
     if (patchId == null || _submitting) return;
     setState(() {
       _submitting = true;
-      _error = null;
+      _submitError = null;
+      _authExpired = false;
     });
     try {
       await widget.service.addToEcoPatch(
@@ -500,10 +546,17 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
       );
     } on ApiException catch (err) {
       if (!mounted) return;
-      setState(() => _error = err.message);
+      setState(() {
+        _authExpired = err.statusCode == 401;
+        _submitError = _authExpired
+            ? 'Sesi kamu sudah berakhir. Silakan masuk ulang.'
+            : err.message;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Gagal menambahkan tanaman ke EcoPatch.');
+      setState(
+        () => _submitError = 'Gagal menambahkan tanaman ke EcoPatch.',
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -546,9 +599,9 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                 child: CircularProgressIndicator(color: AppColors.brand600),
               ),
             )
-          else if (_error != null) ...[
+          else if (_loadError != null) ...[
             Text(
-              _error!,
+              _loadError!,
               style: AppTheme.body(
                 color: AppColors.danger,
                 fontWeight: FontWeight.w600,
@@ -556,17 +609,18 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
             ),
             const SizedBox(height: 12),
             OutlinedButton(
-              onPressed: _loadPatches,
-              child: const Text('Coba lagi'),
+              onPressed: _authExpired ? _relogin : _loadPatches,
+              child: Text(_authExpired ? 'Masuk ulang' : 'Coba lagi'),
             ),
           ] else if (_patches.isEmpty)
             Text(
-              'Kamu belum punya EcoPatch. Buat EcoPatch dulu di tab Patch sebelum menambahkan tanaman.',
+              'Kamu belum punya EcoPatch. Buat EcoPatch dulu di tab Patch untuk menambahkan tanaman ini.',
               style: AppTheme.body(color: AppColors.inkMuted),
             )
           else ...[
             DropdownButtonFormField<int>(
               initialValue: _selectedPatchId,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Pilih EcoPatch',
                 filled: true,
@@ -580,7 +634,7 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                 for (final patch in _patches)
                   DropdownMenuItem<int>(
                     value: patch.id,
-                    child: Text(patch.name),
+                    child: Text(patch.name, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => setState(() => _selectedPatchId = value),
@@ -588,12 +642,14 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
             const SizedBox(height: 14),
             Row(
               children: [
-                Text(
-                  'Jumlah tanaman',
-                  style: AppTheme.body(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    'Jumlah tanaman',
+                    style: AppTheme.body(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                const Spacer(),
                 IconButton(
+                  tooltip: 'Kurangi jumlah',
                   onPressed: _quantity > 1
                       ? () => setState(() => _quantity -= 1)
                       : null,
@@ -604,11 +660,46 @@ class _AddToPatchSheetState extends State<_AddToPatchSheet> {
                   style: AppTheme.heading(fontSize: 18),
                 ),
                 IconButton(
+                  tooltip: 'Tambah jumlah',
                   onPressed: () => setState(() => _quantity += 1),
                   icon: const Icon(Icons.add_circle_outline),
                 ),
               ],
             ),
+            if (_submitError != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.danger.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.danger.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _submitError!,
+                      style: AppTheme.body(
+                        fontSize: 13,
+                        color: AppColors.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: _submitting
+                          ? null
+                          : (_authExpired ? _relogin : _submit),
+                      child: Text(_authExpired ? 'Masuk ulang' : 'Coba lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
