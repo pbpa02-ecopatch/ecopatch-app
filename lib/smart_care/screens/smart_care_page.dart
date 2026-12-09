@@ -19,6 +19,7 @@ import 'package:ecopatch_app/smart_care/widgets/care_week_strip.dart';
 import 'package:ecopatch_app/smart_care/models/weather_forecast.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Halaman Smart Care: tugas perawatan per tanggal dan cuaca 7 hari.
 class SmartCarePage extends StatelessWidget {
@@ -132,13 +133,14 @@ class _SmartCareView extends StatelessWidget {
         ),
         actions: [
           TextButton(
+            style: ModuleFormStyle.dialogCancel,
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Batal'),
           ),
-          TextButton(
+          FilledButton(
             key: const Key('confirm-delete'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: ModuleFormStyle.dialogDelete,
             child: const Text('Hapus'),
           ),
         ],

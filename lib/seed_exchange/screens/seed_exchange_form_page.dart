@@ -209,8 +209,11 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              _Header(isEditing: widget.isEditing),
-              const SizedBox(height: 14),
+              Text(
+                '* wajib diisi',
+                style: AppTheme.body(fontSize: 12, color: SeedColors.muted),
+              ),
+              const SizedBox(height: 10),
               _SectionCard(
                 title: 'Detail bibit',
                 children: [
@@ -355,8 +358,8 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
                         ),
                 ),
               ),
-              const SizedBox(height: 8),
-              TextButton(
+              const SizedBox(height: 10),
+              OutlinedButton(
                 style: ModuleFormStyle.cancel,
                 onPressed:
                     _isSubmitting ? null : () => Navigator.of(context).pop(),
@@ -372,68 +375,6 @@ class _SeedExchangeFormPageState extends State<SeedExchangeFormPage> {
   /// Dekorasi field teks bergaya web: label di atas dan garis 1,5 px.
   InputDecoration _decoration({required String label, String? hint}) {
     return ModuleFormStyle.field(labelText: label, hintText: hint);
-  }
-}
-
-/// Kepala form: tombol kembali, judul, dan subjudul sesuai mode buat atau ubah.
-class _Header extends StatelessWidget {
-  const _Header({required this.isEditing});
-
-  final bool isEditing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: SeedColors.formCard(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isEditing ? 'Komunitas · ubah listing' : 'Komunitas · listing baru',
-            style: AppTheme.body(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: SeedColors.brandStrong,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: SeedColors.brandSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: const ModuleIcon(EcoModule.seedExchange, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  isEditing ? 'Ubah Listing' : 'Buat Listing',
-                  style: AppTheme.heading(fontSize: 24, color: SeedColors.ink),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            isEditing
-                ? 'Segarkan foto dan detail listingmu, biar makin gampang ketemu tetangga.'
-                : 'Bagikan atau tukar bibit, stek, biji, dan tanamanmu.',
-            style: AppTheme.body(fontSize: 13, color: SeedColors.muted),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '* wajib diisi',
-            style: AppTheme.body(fontSize: 12, color: SeedColors.muted),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -11,6 +11,7 @@ import 'package:ecopatch_app/plant_library/models/plant_options.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/my_ecopatch/widgets/eco_patch_place_art.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class EcoPatchDetailPage extends StatefulWidget {
   const EcoPatchDetailPage(
@@ -60,11 +61,11 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
             'Kebun ${patch.name} akan dihapus beserta tanamannya, catatan Garden Journal yang terkait, dan tugas Smart Care untuk tanaman di kebun ini. Penghapusan ini permanen.'),
         actions: [
           TextButton(
+              style: ModuleFormStyle.dialogCancel,
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Batal')),
           FilledButton(
-            style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error),
+            style: ModuleFormStyle.dialogDelete,
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Hapus kebun'),
           ),
@@ -113,13 +114,23 @@ class _EcoPatchDetailPageState extends State<EcoPatchDetailPage> {
                     itemBuilder: (context) => [
                       const PopupMenuItem(
                         value: _PatchAction.edit,
-                        child: Text('Edit kebun'),
+                        child: Row(children: [
+                          Icon(Icons.edit_outlined, size: 18),
+                          SizedBox(width: 10),
+                          Flexible(child: Text('Edit kebun')),
+                        ]),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: _PatchAction.delete,
-                        child: Text('Hapus kebun',
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.error)),
+                        child: Row(children: [
+                          Icon(Icons.delete_outline,
+                              size: 18, color: AppColors.danger),
+                          SizedBox(width: 10),
+                          Flexible(
+                            child: Text('Hapus kebun',
+                                style: TextStyle(color: AppColors.danger)),
+                          ),
+                        ]),
                       ),
                     ],
                   ),

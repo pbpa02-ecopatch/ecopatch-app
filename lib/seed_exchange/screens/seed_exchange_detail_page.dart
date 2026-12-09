@@ -14,6 +14,7 @@ import 'package:ecopatch_app/seed_exchange/widgets/seed_exchange_pill.dart';
 import 'package:ecopatch_app/theme/app_icons.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
 import 'package:ecopatch_app/widgets/module_icon.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Aksi pemilik listing di menu titik tiga.
 enum _ListingMenuAction { edit, delete }
@@ -137,11 +138,12 @@ class _SeedExchangeDetailPageState extends State<SeedExchangeDetailPage> {
         ),
         actions: [
           TextButton(
+            style: ModuleFormStyle.dialogCancel,
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: SeedColors.late),
+            style: ModuleFormStyle.dialogDelete,
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Hapus'),
           ),

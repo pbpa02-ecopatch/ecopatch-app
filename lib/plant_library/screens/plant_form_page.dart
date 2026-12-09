@@ -429,6 +429,14 @@ class _PlantFormPageState extends State<PlantFormPage> {
                                   ),
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        OutlinedButton(
+                          style: ModuleFormStyle.cancel,
+                          onPressed: _submitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: const Text('Batal'),
+                        ),
                       ],
                     ),
                   ),
@@ -449,6 +457,9 @@ class _PlantFormPageState extends State<PlantFormPage> {
     return DropdownButtonFormField<String>(
       initialValue: value,
       isExpanded: true,
+      dropdownColor: ModuleFormStyle.menuColor,
+      borderRadius: ModuleFormStyle.menuRadius,
+      icon: ModuleFormStyle.dropdownIcon,
       decoration: _inputDecoration(label: label, errorText: errorText),
       items: [
         for (final option in options)

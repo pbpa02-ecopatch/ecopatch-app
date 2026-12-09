@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'package:ecopatch_app/smart_care/widgets/care_state_view.dart';
 import 'package:ecopatch_app/widgets/module_create_action.dart';
 import 'package:provider/provider.dart';
 
@@ -940,14 +942,11 @@ class _EmptyState extends StatelessWidget {
               child: const Text('Hapus filter'),
             )
           else
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: SeedColors.brandStrong,
-                foregroundColor: Colors.white,
-              ),
+            // Sama persis dengan "Tambah Care Task" di Smart Care.
+            CarePillButton(
+              label: 'Buat Listing',
+              icon: 'plus',
               onPressed: onCreate,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Buat Listing'),
             ),
         ],
       ),
