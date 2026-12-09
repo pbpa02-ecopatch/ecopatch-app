@@ -14,6 +14,7 @@ import 'package:ecopatch_app/garden_journal/screens/journal_form_page.dart';
 import 'package:ecopatch_app/garden_journal/widgets/height_chart.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 /// Halaman membaca buku jurnal per tanaman (matching web `plant_history.html`).
 class PlantBookScreen extends StatefulWidget {
@@ -250,18 +251,12 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
         ),
         actions: [
           TextButton(
+            style: ModuleFormStyle.dialogCancel,
             onPressed: () => Navigator.pop(ctx),
-            child:
-                Text('Batal', style: AppTheme.body(fontWeight: FontWeight.w600)),
+            child: const Text('Batal'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+          FilledButton(
+            style: ModuleFormStyle.dialogDelete,
             onPressed: () async {
               Navigator.pop(ctx);
               try {
@@ -1407,12 +1402,10 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
               ),
             ),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              style: ModuleFormStyle.edit.copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
+                padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 12)),
               ),
               icon: const Icon(Icons.edit_outlined, size: 15),
               label: const Text('Edit', style: TextStyle(fontSize: 12.5)),
@@ -1433,12 +1426,10 @@ class _PlantBookScreenState extends State<PlantBookScreen> {
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                shape: const StadiumBorder(),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              style: ModuleFormStyle.delete.copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
+                padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 12)),
               ),
               icon: const Icon(Icons.delete_outline, size: 15),
               label: const Text('Hapus', style: TextStyle(fontSize: 12.5)),

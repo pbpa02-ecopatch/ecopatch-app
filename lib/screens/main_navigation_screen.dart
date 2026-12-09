@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ecopatch_app/core/auth_provider.dart';
@@ -78,14 +79,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         bottom: false,
         child: Column(
           children: [
-            // Bar atas tipis: nama app dan tombol akun (masuk / profil / keluar).
-            // Diberi jarak kecil di bawah supaya tidak menempel ke hero/konten.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+            // Bar atas tipis: logo, nama app, dan tombol akun (masuk / profil /
+            // keluar). Garis tipis di bawahnya memisahkan bar dari hero tiap modul.
+            Container(
+              height: 56,
+              padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
+              decoration: const BoxDecoration(
+                color: AppColors.surface100,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.sideLine),
+                ),
+              ),
               child: Row(
                 children: [
-                  Text('EcoPatch', style: AppTheme.heading(fontSize: 20)),
-                  const Spacer(),
+                  SvgPicture.asset('assets/images/logo.svg', height: 28),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'EcoPatch',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.heading(
+                        fontSize: 20,
+                        color: AppColors.sideActiveEdge,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   const AccountButton(),
                 ],
               ),

@@ -234,6 +234,9 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
       key: const Key('field-plant'),
       initialValue: _plants.any((p) => p.id == _plantId) ? _plantId : null,
       isExpanded: true,
+      dropdownColor: ModuleFormStyle.menuColor,
+      borderRadius: ModuleFormStyle.menuRadius,
+      icon: ModuleFormStyle.dropdownIcon,
       decoration: ModuleFormStyle.field(
         labelText: 'Tanaman',
         errorText: _serverError('patch_plant'),
@@ -283,6 +286,9 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                         DropdownButtonFormField<String>(
                           key: const Key('field-type'),
                           isExpanded: true,
+                          dropdownColor: ModuleFormStyle.menuColor,
+                          borderRadius: ModuleFormStyle.menuRadius,
+                          icon: ModuleFormStyle.dropdownIcon,
                           initialValue: _taskType,
                           decoration: ModuleFormStyle.field(
                             labelText: 'Jenis tugas',
@@ -360,6 +366,13 @@ class _CareTaskFormPageState extends State<CareTaskFormPage> {
                             ),
                           )
                         : Text(_isEdit ? 'Simpan perubahan' : 'Simpan tugas'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    style: ModuleFormStyle.cancel,
+                    onPressed:
+                        _saving ? null : () => Navigator.of(context).pop(),
+                    child: const Text('Batal'),
                   ),
                 ],
               ),

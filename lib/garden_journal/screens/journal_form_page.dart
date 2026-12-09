@@ -472,14 +472,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           icon: const Icon(Icons.arrow_back, color: AppColors.ink),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'Kembali ke Garden Journal',
-          style: AppTheme.body(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.inkMuted,
-          ),
-        ),
+        title: Text(headerTitle),
       ),
       body: DecoratedBox(
           decoration: ModuleFormStyle.background,
@@ -488,10 +481,10 @@ class _JournalFormPageState extends State<JournalFormPage> {
               listenable: widget.provider,
               builder: (context, _) {
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(18),
                       decoration: AppTheme.card(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,18 +494,13 @@ class _JournalFormPageState extends State<JournalFormPage> {
                             const SizedBox(height: 18),
                           ],
                           Text(
-                            headerTitle,
-                            style: AppTheme.heading(fontSize: 22),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Catat pertumbuhan tanamanmu bersama Petak',
+                            '* wajib diisi',
                             style: AppTheme.body(
-                              fontSize: 13,
+                              fontSize: 12,
                               color: AppColors.inkMuted,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 12),
                           if (_needsTwoStepSetup && _currentStep == 1)
                             _buildStep1Setup()
                           else
@@ -873,7 +861,7 @@ class _JournalFormPageState extends State<JournalFormPage> {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: TextButton(
+            child: OutlinedButton(
               style: ModuleFormStyle.cancel,
               onPressed: () => Navigator.pop(context),
               child: const Text('Batal'),
@@ -1281,15 +1269,6 @@ class _JournalFormPageState extends State<JournalFormPage> {
 
           SizedBox(
             width: double.infinity,
-            child: TextButton(
-              style: ModuleFormStyle.cancel,
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
             child: FilledButton.icon(
               style: ModuleFormStyle.primary,
               onPressed: _isSubmitting ? null : _submit,
@@ -1306,6 +1285,15 @@ class _JournalFormPageState extends State<JournalFormPage> {
               label: Text(
                 _isEdit ? 'Simpan Perubahan' : 'Simpan ke Buku',
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              style: ModuleFormStyle.cancel,
+              onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+              child: const Text('Batal'),
             ),
           ),
         ],
@@ -1358,167 +1346,48 @@ class _JournalFormPageState extends State<JournalFormPage> {
     required FormFieldValidator<String> validator,
     bool showExistingBadge = false,
   }) {
-    return FormField<String>(
+    // Dropdown standar form (lihat ModuleFormStyle), sama dengan form lain.
+    Widget option(String name, {required bool inMenu}) {
+      final existing = showExistingBadge
+          ? _findExistingBook(name, ecopatchName: _selectedEcopatch)
+          : null;
+      final label = Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTheme.body(fontSize: 14, color: AppColors.ink),
+      );
+      if (existing == null || existing.totalEntries == 0) return label;
+      return Row(
+        children: [
+          Flexible(child: label),
+          const SizedBox(width: 8),
+          _existingBookBadge(existing.totalEntries),
+        ],
+      );
+    }
+
+    return DropdownButtonFormField<String>(
       key: key,
       initialValue: value,
+      isExpanded: true,
+      dropdownColor: ModuleFormStyle.menuColor,
+      borderRadius: ModuleFormStyle.menuRadius,
+      icon: ModuleFormStyle.dropdownIcon,
+      decoration: ModuleFormStyle.field(hintText: hint),
       validator: validator,
-      builder: (state) {
-        final hasError = state.hasError;
-        final selected = state.value;
-        final existingSelected = showExistingBadge && selected != null
-            ? _findExistingBook(selected, ecopatchName: _selectedEcopatch)
-            : null;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LayoutBuilder(
-              builder: (context, fieldConstraints) {
-                return PopupMenuButton<String>(
-                  enabled: options.isNotEmpty,
-                  color: AppColors.surface200,
-                  elevation: 6,
-                  offset: const Offset(0, 6),
-                  position: PopupMenuPosition.under,
-                  constraints: BoxConstraints(
-                    minWidth: fieldConstraints.maxWidth,
-                    maxWidth: fieldConstraints.maxWidth,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  onSelected: (val) {
-                    state.didChange(val);
-                    onSelected(val);
-                  },
-                  itemBuilder: (ctx) => options.map((name) {
-                    final isSelected = name == selected;
-                    final existing = showExistingBadge
-                        ? _findExistingBook(name,
-                            ecopatchName: _selectedEcopatch)
-                        : null;
-                    return PopupMenuItem<String>(
-                      value: name,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.brand300.withValues(alpha: 0.45)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              name,
-                              style: AppTheme.body(
-                                fontSize: 13.5,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? AppColors.brand600
-                                    : AppColors.ink,
-                              ),
-                            ),
-                            if (existing != null &&
-                                existing.totalEntries > 0) ...[
-                              const SizedBox(height: 4),
-                              _existingBookBadge(existing.totalEntries),
-                            ],
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: ModuleFormStyle.fieldRadius,
-                      border: Border.all(
-                        color: hasError
-                            ? AppColors.danger
-                            : (selected != null
-                                ? AppColors.brand600
-                                : ModuleFormStyle.fieldLine.color),
-                        width: ModuleFormStyle.fieldLine.width,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: selected == null
-                              ? Text(
-                                  hint,
-                                  style: AppTheme.body(
-                                    fontSize: 13.5,
-                                    color: AppColors.inkMuted,
-                                  ),
-                                )
-                              : Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        selected,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTheme.body(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.ink,
-                                        ),
-                                      ),
-                                    ),
-                                    if (existingSelected != null &&
-                                        existingSelected.totalEntries > 0) ...[
-                                      const SizedBox(width: 8),
-                                      _existingBookBadge(
-                                        existingSelected.totalEntries,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                        ),
-                        const Icon(
-                          Icons.keyboard_arrow_down,
-                          size: 20,
-                          color: AppColors.inkMuted,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            if (hasError) ...[
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  state.errorText!,
-                  style: AppTheme.body(
-                    fontSize: 11.5,
-                    color: AppColors.danger,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+      items: [
+        for (final name in options)
+          DropdownMenuItem(value: name, child: option(name, inMenu: true)),
+      ],
+      selectedItemBuilder: (context) => [
+        for (final name in options) option(name, inMenu: false),
+      ],
+      onChanged: options.isEmpty
+          ? null
+          : (val) {
+              if (val != null) onSelected(val);
+            },
     );
   }
 

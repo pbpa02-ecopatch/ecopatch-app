@@ -4,6 +4,9 @@
 // - Cari dan filter buku, lalu buka buku atau mulai menulis dari rak.
 
 import 'package:flutter/material.dart';
+
+import 'package:ecopatch_app/seed_exchange/widgets/seed_colors.dart';
+import 'package:ecopatch_app/seed_exchange/widgets/seed_menu.dart';
 import 'package:ecopatch_app/widgets/module_create_action.dart';
 import 'package:provider/provider.dart';
 
@@ -372,72 +375,69 @@ class _GardenJournalPageState extends State<GardenJournalPage> {
     required List<MapEntry<String, String>> options,
     required ValueChanged<String> onSelected,
   }) {
-    return PopupMenuButton<String>(
-      onSelected: onSelected,
-      color: AppColors.surface200,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      itemBuilder: (context) => options.map((entry) {
-        final isSelected = entry.key == selectedValue;
-        return PopupMenuItem<String>(
-          value: entry.key,
-          height: 40,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.brand600.withValues(alpha: 0.14)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              entry.value,
-              style: AppTheme.body(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.brand600 : AppColors.ink,
-              ),
-            ),
+    // Pill dan menu yang sama dengan filter Seed Exchange dan Plant Library.
+    final color = isActive ? SeedColors.brandStrong : SeedColors.muted;
+    return SeedMenu(
+      items: [
+        for (final entry in options)
+          SeedMenuItem(
+            label: entry.value,
+            value: entry.key,
+            selected: entry.key == selectedValue,
           ),
-        );
-      }).toList(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.brand300.withValues(alpha: 0.35)
-              : const Color(0xFFFAF8F3),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: isActive ? AppColors.brand600 : AppColors.border,
+      ],
+      onSelected: (value) {
+        if (value != null) onSelected(value);
+      },
+      builder: (context, isOpen, toggle) => Material(
+        color: isActive ? SeedColors.brandSoft : SeedColors.cream,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: isActive ? SeedColors.brandStrong : SeedColors.lineSoft,
+            width: 1.5,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: AppTheme.body(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive ? AppColors.brand600 : AppColors.ink,
+        child: InkWell(
+          onTap: toggle,
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isActive) ...[
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: SeedColors.brandStrong,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 3),
+                Icon(
+                  isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  size: 15,
+                  color: color,
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 18,
-              color: isActive ? AppColors.brand600 : AppColors.inkMuted,
-            ),
-          ],
+          ),
         ),
       ),
     );

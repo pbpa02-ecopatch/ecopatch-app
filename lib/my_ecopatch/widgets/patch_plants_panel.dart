@@ -6,6 +6,7 @@ import 'package:ecopatch_app/my_ecopatch/screens/patch_plant_form_page.dart';
 import 'package:ecopatch_app/my_ecopatch/services/eco_patch_service.dart';
 import 'package:ecopatch_app/theme/app_colors.dart';
 import 'package:ecopatch_app/theme/app_theme.dart';
+import 'package:ecopatch_app/theme/module_form_style.dart';
 
 class PatchPlantsPanel extends StatefulWidget {
   const PatchPlantsPanel(
@@ -80,11 +81,11 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
             '${plant.name} akan dihapus dari kebun ini. Tugas Smart Care yang terkait dengan tanaman ini juga ikut terhapus.'),
         actions: [
           TextButton(
+              style: ModuleFormStyle.dialogCancel,
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Batal')),
           FilledButton(
-            style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error),
+            style: ModuleFormStyle.dialogDelete,
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Hapus tanaman'),
           ),
@@ -182,13 +183,18 @@ class _PatchPlantsPanelState extends State<PatchPlantsPanel> {
                                 tooltip: 'Kelola tanaman',
                                 onSelected: (_) => _delete(plant),
                                 itemBuilder: (context) => [
-                                  PopupMenuItem(
+                                  const PopupMenuItem(
                                     value: true,
-                                    child: Text('Hapus tanaman',
-                                        style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error)),
+                                    child: Row(children: [
+                                      Icon(Icons.delete_outline,
+                                          size: 18, color: AppColors.danger),
+                                      SizedBox(width: 10),
+                                      Flexible(
+                                        child: Text('Hapus tanaman',
+                                            style: TextStyle(
+                                                color: AppColors.danger)),
+                                      ),
+                                    ]),
                                   ),
                                 ],
                               ),

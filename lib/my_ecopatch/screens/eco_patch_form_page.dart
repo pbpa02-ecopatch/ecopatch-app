@@ -128,6 +128,9 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                                     ? _space
                                     : null,
                             isExpanded: true,
+                            dropdownColor: ModuleFormStyle.menuColor,
+                            borderRadius: ModuleFormStyle.menuRadius,
+                            icon: ModuleFormStyle.dropdownIcon,
                             decoration: _requiredField('Tipe ruang'),
                             items: [
                               for (final option in spaces)
@@ -170,6 +173,9 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                                 ? _sunlight
                                 : '',
                             isExpanded: true,
+                            dropdownColor: ModuleFormStyle.menuColor,
+                            borderRadius: ModuleFormStyle.menuRadius,
+                            icon: ModuleFormStyle.dropdownIcon,
                             decoration: ModuleFormStyle.field(
                                 labelText: 'Paparan sinar matahari'),
                             items: [
@@ -207,6 +213,14 @@ class _EcoPatchFormPageState extends State<EcoPatchFormPage> {
                               onPressed: _saving ? null : _save,
                               child: Text(
                                   _saving ? 'Menyimpan…' : 'Simpan kebun')),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            style: ModuleFormStyle.cancel,
+                            onPressed: _saving
+                                ? null
+                                : () => Navigator.of(context).pop(),
+                            child: const Text('Batal'),
+                          ),
                         ],
                       ),
                     ),

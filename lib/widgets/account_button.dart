@@ -34,9 +34,13 @@ class AccountButton extends StatelessWidget {
             MaterialPageRoute(builder: (_) => const LoginScreen()),
           ),
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
             backgroundColor: AppColors.brand300,
             foregroundColor: AppColors.sideActiveEdge,
+            textStyle: AppTheme.body(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           icon: const Icon(Icons.person_outline, size: 18),
           label: const Text('Masuk'),
@@ -47,15 +51,23 @@ class AccountButton extends StatelessWidget {
           key: const Key('account-avatar'),
           radius: 24,
           onTap: () => _openSheet(context),
-          child: CircleAvatar(
-            radius: 18,
-            backgroundColor: AppColors.brand600,
-            child: Text(
-              name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-              style: AppTheme.body(
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                height: 1.2,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.brand300,
+            ),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.brand600,
+              child: Text(
+                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                style: AppTheme.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
@@ -115,7 +127,8 @@ class _AccountSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(user?.displayName ?? '', style: AppTheme.heading(fontSize: 22)),
+            Text(user?.displayName ?? '',
+                style: AppTheme.heading(fontSize: 22)),
             if (user != null && user.displayName != user.username)
               Text(
                 '@${user.username}',
@@ -130,7 +143,8 @@ class _AccountSheet extends StatelessWidget {
                   const Icon(Icons.location_on_outlined,
                       size: 16, color: AppColors.inkMuted),
                   const SizedBox(width: 4),
-                  Text(user.city, style: AppTheme.body(color: AppColors.inkMuted)),
+                  Text(user.city,
+                      style: AppTheme.body(color: AppColors.inkMuted)),
                 ],
               ),
             ],

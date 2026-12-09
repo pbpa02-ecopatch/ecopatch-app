@@ -129,7 +129,7 @@ void main() {
     await _pumpForm(tester);
 
     expect(find.text('Buat Listing'), findsWidgets);
-    expect(find.text('Komunitas · listing baru'), findsOneWidget);
+    expect(find.text('* wajib diisi'), findsOneWidget);
     expect(find.text('Detail bibit'), findsOneWidget);
     expect(find.text('Lokasi & kontak'), findsOneWidget);
     expect(find.text('Foto & catatan'), findsOneWidget);
@@ -297,7 +297,7 @@ void main() {
     await _pumpForm(tester, listing: listing, service: service);
 
     expect(find.text('Ubah Listing'), findsWidgets);
-    expect(find.text('Komunitas · ubah listing'), findsOneWidget);
+    expect(find.text('* wajib diisi'), findsOneWidget);
     expect(find.text('Bibit Mint'), findsOneWidget);
     expect(find.text('Lokasi & kontak'), findsOneWidget);
     expect(find.text('Ganti foto listing'), findsOneWidget);

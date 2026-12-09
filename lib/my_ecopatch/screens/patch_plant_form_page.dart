@@ -151,6 +151,9 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                           DropdownButtonFormField<String>(
                             initialValue: _status,
                             isExpanded: true,
+                            dropdownColor: ModuleFormStyle.menuColor,
+                            borderRadius: ModuleFormStyle.menuRadius,
+                            icon: ModuleFormStyle.dropdownIcon,
                             decoration:
                                 ModuleFormStyle.field(labelText: 'Status'),
                             items: [
@@ -195,6 +198,14 @@ class _PatchPlantFormPageState extends State<PatchPlantFormPage> {
                             onPressed: _saving ? null : _save,
                             child:
                                 Text(_saving ? 'Menyimpan…' : 'Simpan tanaman'),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            style: ModuleFormStyle.cancel,
+                            onPressed: _saving
+                                ? null
+                                : () => Navigator.of(context).pop(),
+                            child: const Text('Batal'),
                           ),
                         ],
                       ),
