@@ -537,67 +537,50 @@ Setiap anggota memegang satu modul (PIC) beserta model utamanya, dan modul itu m
 
 ## Pengungkapan Penggunaan AI
 
-_Placeholder._
+Catatan ini mendokumentasikan pekerjaan Haikal Rafka A Rahman pada My EcoPatch dan integrasinya. Rincian anggota lain mengikuti pengungkapan tim di README EcoPatch Web.
 
 <details>
-<summary><b>1. Tools AI dan perannya</b></summary>
+<summary><b>1. Alat AI dan perannya</b></summary>
 
-<br>
-
-| Tool | Digunakan oleh | Peran umum |
-| --- | --- | --- |
-|  |  |  |
+Codex membantu membaca kode web dan Flutter, menulis perubahan serta tes, dan menjalankan perintah Git. Terminal, Flutter test, Django test, dan GitHub digunakan untuk verifikasi dan pengelolaan perubahan.
 
 </details>
 
 <details>
 <summary><b>2. Area yang dibantu AI</b></summary>
 
-<br>
-
-| Area | Contoh aktivitas |
-| --- | --- |
-|  |  |
+Codex membantu implementasi CRUD kebun dan tanaman, integrasi token dengan Django, validasi kepemilikan, pencarian dan filter, rekomendasi Plant Library, serta penyesuaian hero dan ilustrasi dari aset web.
 
 </details>
 
 <details>
 <summary><b>3. Strategi prompt dan alur kerja</b></summary>
 
-<br>
-
-| Strategi | Contoh |
-| --- | --- |
-|  |  |
+Kode web menjadi acuan perilaku dan modul Flutter yang sudah ada menjadi acuan desain. Pekerjaan dipecah menjadi model dan layanan, daftar, CRUD, tanaman, serta tes. Contoh instruksi: “pastikan cocokkan dengan design system modul lain agar tidak berbeda”.
 
 </details>
 
 <details>
 <summary><b>4. Review manusia, implementasi, dan verifikasi</b></summary>
 
-<br>
-
-_Placeholder._
+Haikal menentukan lingkup, mengonfirmasi tahap kerja, dan memberi umpan balik lewat screenshot. Codex mengimplementasikan perubahan, menjalankan analisis dan tes Flutter, serta menguji CRUD terhadap Django lokal dengan akun sementara. Dua PR Flutter untuk konfirmasi hapus dan alur tanaman digabung melalui GitHub. Tes dengan mock Google tidak membuktikan bahwa konfigurasi OAuth produksi berfungsi.
 
 </details>
 
 <details>
-<summary><b>5. Keterbatasan AI dan perbaikan manual</b></summary>
+<summary><b>5. Keterbatasan AI dan perbaikan</b></summary>
 
-<br>
-
-| Temuan | Cara diketahui dan tindakan korektif |
-| --- | --- |
-|  |  |
+Versi awal hero menghasilkan ilustrasi yang terlihat gepeng dan belum bergerak. Setelah Haikal melihatnya, Codex memperbaiki proporsi dan menambah animasi dengan dukungan pengaturan kurangi gerakan. Daftar kebun juga sempat gagal dimuat karena endpoint belum tersedia. Respons 404 diverifikasi sebelum endpoint Django, tes kepemilikan, dan preview lokal ditambahkan.
 
 </details>
 
 <details>
 <summary><b>6. Dokumentasi prompt</b></summary>
 
-<br>
+Contoh prompt lain yang benar-benar dipakai:
 
-_Placeholder._
+- “lihat design system search bar dan filter modul echange seed dan plant library.”
+- “kalo tanaman di tambah maka gambar di kebunnya jadi di tambahin jg tanamannya sesuai proses yang dipilih.”
 
 </details>
 
