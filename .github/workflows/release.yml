@@ -57,11 +57,11 @@ jobs:
           # Sidik jari bukan rahasia; ini yang didaftarkan di Google Cloud Console.
           keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS"             -storepass "$KEYSTORE_PASSWORD" | grep -E "SHA1|SHA256"
 
-      # GOOGLE_SERVER_CLIENT_ID (Web client ID) bukan rahasia, jadi disimpan sebagai
-      # Variable repo. Kosong berarti tombol Google disembunyikan.
+      # GOOGLE_SERVER_CLIENT_ID (Web client ID) bukan rahasia; boleh disimpan sebagai
+      # Variable (disarankan) atau Secret repo. Kosong berarti tombol Google disembunyikan.
       - name: Bangun APK
         env:
-          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || secrets.GOOGLE_SERVER_CLIENT_ID }}
         run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
 
       - name: Beri nama APK
